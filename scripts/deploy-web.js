@@ -1,9 +1,15 @@
 const { execFileSync } = require("node:child_process");
-const { writeFileSync } = require("node:fs");
+const { writeFileSync, mkdirSync } = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
+
+// Projeto "ticketpark-app" na Vercel (rodrigos-projects-49d47660), alias
+// estável https://ticketpark-app.vercel.app.
+const VERCEL_PROJECT_ID = "prj_1h37V9FnSv8G2m7UfdWKcTrH8SVD";
+const VERCEL_ORG_ID = "team_QfLe6213t020rN9ehPHxRiYG";
+const STABLE_ALIAS = "ticketpark-app.vercel.app";
 
 execFileSync("npx", ["expo", "export", "--platform", "web"], { cwd: root, stdio: "inherit", shell: true });
 
@@ -13,4 +19,25 @@ execFileSync("npx", ["expo", "export", "--platform", "web"], { cwd: root, stdio:
 // etc.) somem em produção (404) mesmo existindo localmente.
 writeFileSync(path.join(dist, ".vercelignore"), "!assets/node_modules\n!assets/node_modules/**\n");
 
-execFileSync("npx", ["vercel", "--prod", "--yes"], { cwd: dist, stdio: "inherit", shell: true });
+// expo export recria dist/ do zero a cada vez, apagando o .vercel/project.json
+// que vincula ao projeto "ticketpark-app" — sem isso a Vercel cria um projeto
+// novo (e vazio) chamado "dist" a cada deploy em vez de atualizar o existente.
+mkdirSync(path.join(dist, ".vercel"), { recursive: true });
+writeFileSync(
+  path.join(dist, ".vercel", "project.json"),
+  JSON.stringify({ projectId: VERCEL_PROJECT_ID, orgId: VERCEL_ORG_ID, projectName: "ticketpark-app" })
+);
+
+const deployOutput = execFileSync("npx", ["vercel", "--prod", "--yes"], { cwd: dist, encoding: "utf8", shell: true });
+process.stdout.write(deployOutput);
+
+// O alias fixo não segue deploys novos sozinho — sem repetir esse comando,
+// https://ticketpark-app.vercel.app continuaria servindo o build anterior.
+// A saída mistura texto de progresso com um bloco JSON no final; extrai só o JSON.
+const jsonBlock = deployOutput.slice(deployOutput.indexOf("{"), deployOutput.lastIndexOf("}") + 1);
+const deploymentUrl = JSON.parse(jsonBlock).deployment.url;
+execFileSync("npx", ["vercel", "alias", "set", deploymentUrl, STABLE_ALIAS], {
+  cwd: dist,
+  stdio: "inherit",
+  shell: true,
+});
