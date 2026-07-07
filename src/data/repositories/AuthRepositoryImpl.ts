@@ -13,6 +13,10 @@ export class AuthRepositoryImpl implements IAuthRepository {
     return this.dataSource.login(email, password);
   }
 
+  loginWithGoogle(email: string): Promise<User> {
+    return this.dataSource.loginWithGoogle(email);
+  }
+
   logout(): Promise<void> {
     return this.dataSource.logout();
   }

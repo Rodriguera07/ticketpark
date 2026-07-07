@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/presentation/contexts/AuthContext";
+import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { APP_NAME } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
@@ -19,14 +20,53 @@ import { showAlert } from "@/shared/utils/alert";
 type Mode = "login" | "register";
 
 export function AuthScreen() {
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleGoogleSuccess = useCallback(
+    async (googleEmail: string) => {
+      setError(null);
+      setGoogleSubmitting(true);
+      try {
+        await loginWithGoogle(googleEmail);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Não foi possível continuar com o Google.");
+      } finally {
+        setGoogleSubmitting(false);
+      }
+    },
+    [loginWithGoogle]
+  );
+
+  const handleGoogleError = useCallback((message: string) => {
+    setGoogleSubmitting(false);
+    setError(message);
+  }, []);
+
+  const googleSignIn = useGoogleSignIn({ onSuccess: handleGoogleSuccess, onError: handleGoogleError });
+
+  async function handleGooglePress() {
+    if (!googleSignIn.configured) {
+      showAlert(
+        "Login com Google ainda não configurado",
+        "Para habilitar, configure as credenciais OAuth do Google (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID)."
+      );
+      return;
+    }
+    setError(null);
+    setGoogleSubmitting(true);
+    const result = await googleSignIn.promptAsync();
+    if (result.type !== "success") {
+      setGoogleSubmitting(false);
+    }
+  }
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -198,11 +238,18 @@ export function AuthScreen() {
             </View>
 
             <Pressable
-              style={styles.googleButton}
-              onPress={() => showAlert("Login com Google", "Funcionalidade em breve.")}
+              style={[styles.googleButton, googleSubmitting && styles.googleButtonDisabled]}
+              onPress={handleGooglePress}
+              disabled={googleSubmitting}
             >
-              <Ionicons name="logo-google" size={18} color="#4285F4" />
-              <Text style={styles.googleLabel}>Continuar com o Google</Text>
+              {googleSubmitting ? (
+                <ActivityIndicator color={ticketColors.textPrimary} />
+              ) : (
+                <>
+                  <Ionicons name="logo-google" size={18} color="#4285F4" />
+                  <Text style={styles.googleLabel}>Continuar com o Google</Text>
+                </>
+              )}
             </Pressable>
           </View>
         </View>
@@ -428,6 +475,9 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
     borderColor: ticketColors.inputBorder,
+  },
+  googleButtonDisabled: {
+    opacity: 0.7,
   },
   googleLabel: {
     fontSize: 15,

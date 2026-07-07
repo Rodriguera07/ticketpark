@@ -3,6 +3,7 @@ import { AppState, AppStateStatus } from "react-native";
 import { User } from "@/domain/entities/User";
 import { RegisterUserUseCase } from "@/domain/usecases/RegisterUserUseCase";
 import { LoginUserUseCase } from "@/domain/usecases/LoginUserUseCase";
+import { LoginWithGoogleUseCase } from "@/domain/usecases/LoginWithGoogleUseCase";
 import { LogoutUserUseCase } from "@/domain/usecases/LogoutUserUseCase";
 import { GetCurrentUserUseCase } from "@/domain/usecases/GetCurrentUserUseCase";
 import { AuthLocalDataSource } from "@/data/datasources/AuthLocalDataSource";
@@ -12,6 +13,7 @@ import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
 const authRepository = new AuthRepositoryImpl(new AuthLocalDataSource());
 const registerUserUseCase = new RegisterUserUseCase(authRepository);
 const loginUserUseCase = new LoginUserUseCase(authRepository);
+const loginWithGoogleUseCase = new LoginWithGoogleUseCase(authRepository);
 const logoutUserUseCase = new LogoutUserUseCase(authRepository);
 const getCurrentUserUseCase = new GetCurrentUserUseCase(authRepository);
 
@@ -21,6 +23,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   register: (email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -60,6 +63,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(await loginUserUseCase.execute(email, password));
   }, []);
 
+  const loginWithGoogle = useCallback(async (email: string) => {
+    setUser(await loginWithGoogleUseCase.execute(email));
+  }, []);
+
   const logout = useCallback(async () => {
     await logoutUserUseCase.execute();
     setUser(null);
@@ -72,9 +79,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isAuthenticated: user !== null,
       register,
       login,
+      loginWithGoogle,
       logout,
     }),
-    [loading, user, register, login, logout]
+    [loading, user, register, login, loginWithGoogle, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

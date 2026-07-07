@@ -21,6 +21,9 @@ interface StoredAccount {
   passwordHash: string;
   failedAttempts: number;
   lockedUntil: string | null;
+  // Contas "google" não têm senha própria — a identidade vem do token do
+  // Google a cada login, então login por senha nunca deve valer para elas.
+  provider: "password" | "google";
 }
 
 interface StoredSession {
@@ -76,6 +79,7 @@ export class AuthLocalDataSource {
       passwordHash: await hashPassword(password, salt),
       failedAttempts: 0,
       lockedUntil: null,
+      provider: "password",
     };
     await this.saveAccounts([...accounts, account]);
     await this.saveSession(account.id);
@@ -92,6 +96,10 @@ export class AuthLocalDataSource {
     const invalidCredentials = () => new Error("E-mail ou senha incorretos.");
     if (!account) {
       throw invalidCredentials();
+    }
+
+    if (account.provider === "google") {
+      throw new Error("Esta conta usa login com Google. Toque em \"Continuar com o Google\".");
     }
 
     if (account.lockedUntil && new Date(account.lockedUntil).getTime() > Date.now()) {
@@ -113,6 +121,35 @@ export class AuthLocalDataSource {
     account.failedAttempts = 0;
     account.lockedUntil = null;
     await this.saveAccounts(accounts);
+    await this.saveSession(account.id);
+    return { id: account.id, email: account.email };
+  }
+
+  // Sem servidor próprio, a identidade da conta é o que o token do Google
+  // atesta (e-mail já verificado pelo Google) — não há senha para conferir
+  // aqui, só localizar ou criar a conta local correspondente.
+  async loginWithGoogle(email: string): Promise<User> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const accounts = await this.getAccounts();
+    let account = accounts.find((item) => item.email === normalizedEmail);
+
+    if (account && account.provider !== "google") {
+      throw new Error("Já existe uma conta com este e-mail cadastrada por senha. Entre com e-mail e senha.");
+    }
+
+    if (!account) {
+      account = {
+        id: Crypto.randomUUID(),
+        email: normalizedEmail,
+        salt: "",
+        passwordHash: "",
+        failedAttempts: 0,
+        lockedUntil: null,
+        provider: "google",
+      };
+      await this.saveAccounts([...accounts, account]);
+    }
+
     await this.saveSession(account.id);
     return { id: account.id, email: account.email };
   }
