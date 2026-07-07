@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -9,12 +9,12 @@ import { DashboardVehicleCard } from "@/presentation/components/dashboard/Dashbo
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
 
-const IS_WEB = Platform.OS === "web";
 const SIDEBAR_WIDTH = 240;
 
 function getParkingInitials(name: string): string {
@@ -45,10 +45,12 @@ export function DashboardScreen() {
   const { config } = useParkingConfig();
   const [query, setQuery] = useState("");
   const { width } = useWindowDimensions();
-  // Na web, o conteúdo agora ocupa a tela toda (sidebar + painel largo), então
+  const { isWideWeb } = useResponsiveLayout();
+  // Na web larga, o conteúdo ocupa a tela toda (sidebar + painel largo), então
   // um único card esticava até a borda; com espaço sobrando, 2 colunas cabem
-  // confortavelmente. No app nativo mantemos sempre 1 coluna (tela estreita).
-  const numColumns = IS_WEB && width - SIDEBAR_WIDTH >= 860 ? 2 : 1;
+  // confortavelmente. No app nativo e na web estreita (menu hamburguer)
+  // mantemos sempre 1 coluna.
+  const numColumns = isWideWeb && width - SIDEBAR_WIDTH >= 860 ? 2 : 1;
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
@@ -121,7 +123,7 @@ export function DashboardScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.headerArea}>
-            {IS_WEB ? (
+            {isWideWeb ? (
               <View style={styles.titleRow}>
                 <View>
                   <Text style={styles.greeting}>Bem-vindo de volta,</Text>
@@ -163,7 +165,7 @@ export function DashboardScreen() {
               </View>
             )}
 
-            {!IS_WEB && isOnTrial && (
+            {!isWideWeb && isOnTrial && (
               <View style={styles.trialBanner}>
                 <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
                 <View style={styles.trialTextGroup}>
@@ -184,7 +186,7 @@ export function DashboardScreen() {
                 label="No pátio agora"
                 value={String(tickets.length)}
                 caption={occupancyCaption}
-                style={!IS_WEB ? styles.statCardHalf : undefined}
+                style={!isWideWeb ? styles.statCardHalf : undefined}
               />
               <DashboardStatCard
                 icon="wallet-outline"
@@ -192,9 +194,9 @@ export function DashboardScreen() {
                 value={CURRENCY_FORMATTER.format(todayRevenue)}
                 caption={`Hoje · ${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
                 highlighted
-                style={!IS_WEB ? styles.statCardHalf : undefined}
+                style={!isWideWeb ? styles.statCardHalf : undefined}
               />
-              {IS_WEB && (
+              {isWideWeb && (
                 <DashboardStatCard
                   icon="time-outline"
                   label="Permanência média"
