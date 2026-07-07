@@ -1,0 +1,49 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/asaas";
+import { activateMonthlySubscription } from "../lib/subscriptionStore";
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Método não permitido" });
+    return;
+  }
+
+  const { accountId, chargeId } = (req.body ?? {}) as { accountId?: string; chargeId?: string };
+
+  if (typeof accountId !== "string" || accountId.length === 0) {
+    res.status(400).json({ error: "Parâmetro 'accountId' é obrigatório" });
+    return;
+  }
+  if (typeof chargeId !== "string" || chargeId.length === 0) {
+    res.status(400).json({ error: "Parâmetro 'chargeId' é obrigatório" });
+    return;
+  }
+
+  try {
+    // Nunca confia na palavra do app: busca a cobrança dedicada direto na
+    // Asaas por ID (não uma heurística) e confere que ela pertence
+    // realmente a esta conta e que o valor pago bate com o plano, antes de
+    // persistir a assinatura como ativa.
+    const payment = await getPaymentById(chargeId);
+
+    if (payment.externalReference !== accountId) {
+      res.status(403).json({ error: "Esta cobrança não pertence a esta conta." });
+      return;
+    }
+
+    if (derivePaymentStatus(payment) !== "approved") {
+      res.status(402).json({ error: "Pagamento ainda não confirmado." });
+      return;
+    }
+
+    if (payment.value < MONTHLY_PLAN_VALUE) {
+      res.status(402).json({ error: "Valor pago não corresponde ao plano." });
+      return;
+    }
+
+    const subscription = await activateMonthlySubscription(accountId);
+    res.status(200).json({ subscription });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao ativar a assinatura." });
+  }
+}

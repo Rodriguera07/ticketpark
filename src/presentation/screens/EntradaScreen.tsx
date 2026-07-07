@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { VehicleType } from "@/domain/entities/Ticket";
+import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { TicketButton } from "@/presentation/components/ticket/TicketButton";
+import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
+import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
+import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
+import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { formatPlate, isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
+import { showAlert } from "@/shared/utils/alert";
+
+export function EntradaScreen() {
+  const { registerEntry, printEntryReceipt, registering } = useTickets();
+  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
+  const [plate, setPlate] = useState("");
+  const [model, setModel] = useState("");
+  const [spot, setSpot] = useState("");
+
+  const plateIsValid = isValidPlate(plate);
+
+  const handleRegister = async () => {
+    const ticket = await registerEntry({
+      plate,
+      vehicleModel: model.trim() || undefined,
+      vehicleType,
+      spot: spot.trim() || undefined,
+    });
+
+    const printResult = await printEntryReceipt(ticket);
+
+    showAlert(
+      "Entrada registrada",
+      printResult.success
+        ? `Veículo ${formatPlate(ticket.plate)} registrado e comprovante impresso.`
+        : `Veículo registrado, mas houve um problema ao imprimir: ${printResult.message}`
+    );
+
+    setVehicleType("car");
+    setPlate("");
+    setModel("");
+    setSpot("");
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={styles.title}>Nova entrada</Text>
+          <Text style={styles.subtitle}>Registre a entrada de um veículo e imprima o comprovante</Text>
+
+          <TicketFormCard>
+            <View style={styles.field}>
+              <Text style={styles.sectionLabel}>Tipo de Veículo</Text>
+              <TicketVehicleTypeSelector value={vehicleType} onChange={setVehicleType} />
+            </View>
+
+            <TicketTextField
+              label="Placa"
+              icon="car-sport-outline"
+              value={plate}
+              onChangeText={(text) => setPlate(maskPlateInput(text))}
+              placeholder="ABC1D23 ou ABC-1234"
+              autoCapitalize="characters"
+              autoCorrect={false}
+            />
+
+            <TicketTextField
+              label="Modelo"
+              icon="pricetag-outline"
+              value={model}
+              onChangeText={setModel}
+              placeholder="Ex: Fiat Argo"
+            />
+
+            <TicketTextField
+              label="Vaga (opcional)"
+              icon="location-outline"
+              value={spot}
+              onChangeText={setSpot}
+              placeholder="A-12"
+            />
+          </TicketFormCard>
+
+          <TicketButton
+            label="Registrar Entrada e Imprimir"
+            icon="print-outline"
+            onPress={handleRegister}
+            disabled={!plateIsValid}
+            loading={registering}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: ticketColors.pageBackground,
+  },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    gap: 16,
+    width: "100%",
+    maxWidth: FORM_MAX_WIDTH,
+    alignSelf: "center",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#F5F5F0",
+  },
+  subtitle: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.6)",
+    marginTop: -8,
+  },
+  field: {
+    gap: 8,
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: ticketColors.textPrimary,
+  },
+});

@@ -1,0 +1,438 @@
+import { useMemo, useState } from "react";
+import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
+import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
+import { useTrial } from "@/presentation/contexts/TrialContext";
+import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { Ticket } from "@/domain/entities/Ticket";
+import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
+import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
+import { showAlert } from "@/shared/utils/alert";
+
+const IS_WEB = Platform.OS === "web";
+const SIDEBAR_WIDTH = 240;
+
+function getParkingInitials(name: string): string {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase())
+      .join("") || "P"
+  );
+}
+
+export function DashboardScreen() {
+  const { trialStatus, daysRemaining } = useTrial();
+  const {
+    tickets,
+    loading,
+    todayRevenue,
+    todayExitsCount,
+    averageStayMinutes,
+    lastExitAt,
+    finalizingId,
+    finalizeTicket,
+    reprintReceipt,
+    printEntryReceipt,
+  } = useTickets();
+  const { config } = useParkingConfig();
+  const [query, setQuery] = useState("");
+  const { width } = useWindowDimensions();
+  // Na web, o conteúdo agora ocupa a tela toda (sidebar + painel largo), então
+  // um único card esticava até a borda; com espaço sobrando, 2 colunas cabem
+  // confortavelmente. No app nativo mantemos sempre 1 coluna (tela estreita).
+  const numColumns = IS_WEB && width - SIDEBAR_WIDTH >= 860 ? 2 : 1;
+
+  const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
+
+  const filteredTickets = useMemo(() => {
+    const normalized = query.trim().toUpperCase();
+    if (!normalized) return tickets;
+
+    return tickets.filter(
+      (ticket) =>
+        ticket.plate.toUpperCase().includes(normalized) ||
+        ticket.vehicleModel?.toUpperCase().includes(normalized)
+    );
+  }, [tickets, query]);
+
+  const { motorcycleCount, carCount } = useMemo(
+    () => ({
+      motorcycleCount: tickets.filter((ticket) => ticket.vehicleType === "motorcycle").length,
+      carCount: tickets.filter((ticket) => ticket.vehicleType === "car").length,
+    }),
+    [tickets]
+  );
+
+  const occupancyCaption = useMemo(() => {
+    const parts: string[] = [];
+    if (motorcycleCount > 0) parts.push(`${motorcycleCount} moto${motorcycleCount === 1 ? "" : "s"}`);
+    if (carCount > 0) parts.push(`${carCount} carro${carCount === 1 ? "" : "s"}`);
+    return parts.length > 0 ? parts.join(" · ") : "Pátio vazio no momento";
+  }, [motorcycleCount, carCount]);
+
+  const handleFinalize = (ticket: Ticket) => {
+    showAlert("Finalizar atendimento", `Confirma a saída do veículo ${ticket.plate}?`, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Confirmar",
+        style: "destructive",
+        onPress: async () => {
+          const finalized = await finalizeTicket(ticket.id);
+          showAlert(
+            "Saída registrada",
+            `Valor cobrado de ${finalized.plate}: ${CURRENCY_FORMATTER.format(finalized.amount ?? 0)}`
+          );
+        },
+      },
+    ]);
+  };
+
+  const handleReprint = async (ticket: Ticket) => {
+    const current = await reprintReceipt(ticket.id);
+    const result = await printEntryReceipt(current);
+    showAlert("Comprovante", result.message);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <FlatList
+        key={`cols-${numColumns}`}
+        data={filteredTickets}
+        keyExtractor={(item) => item.id}
+        numColumns={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
+        renderItem={({ item }) => (
+          <DashboardVehicleCard
+            ticket={item}
+            finalizing={finalizingId === item.id}
+            onFinalize={() => handleFinalize(item)}
+            onReprint={() => handleReprint(item)}
+          />
+        )}
+        ListHeaderComponent={
+          <View style={styles.headerArea}>
+            {IS_WEB ? (
+              <View style={styles.titleRow}>
+                <View>
+                  <Text style={styles.greeting}>Bem-vindo de volta,</Text>
+                  <Text style={styles.title}>Painel do pátio</Text>
+                </View>
+
+                <View style={styles.parkingBadge}>
+                  <Text style={styles.parkingBadgeText} numberOfLines={1}>
+                    {config.name}
+                  </Text>
+                  <View style={styles.parkingAvatar}>
+                    <Text style={styles.parkingAvatarText}>{getParkingInitials(config.name)}</Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.mobileTopBar}>
+                <View style={styles.mobileBrandRow}>
+                  <View style={styles.mobileLogoBadge}>
+                    <Text style={styles.mobileLogoLetter}>P</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.mobileBrand}>{APP_NAME}</Text>
+                    <Text style={styles.title}>Painel</Text>
+                  </View>
+                </View>
+
+                <View style={styles.mobileActionsRow}>
+                  <Pressable
+                    hitSlop={8}
+                    onPress={() => showAlert("Notificações", "Funcionalidade em breve.")}
+                  >
+                    <Ionicons name="notifications-outline" size={22} color="#F5F5F0" />
+                  </Pressable>
+                  <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
+                    <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />
+                  </Pressable>
+                </View>
+              </View>
+            )}
+
+            {!IS_WEB && isOnTrial && (
+              <View style={styles.trialBanner}>
+                <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
+                <View style={styles.trialTextGroup}>
+                  <Text style={styles.trialTitle}>
+                    {daysRemaining > 0 ? `${daysRemaining} dias grátis restantes` : "Seu período gratuito terminou"}
+                  </Text>
+                  <Text style={styles.trialSubtitle}>Ative o plano e não perca o histórico</Text>
+                </View>
+                <Pressable style={styles.trialButton} onPress={() => router.push("/checkout")}>
+                  <Text style={styles.trialButtonLabel}>Ativar</Text>
+                </Pressable>
+              </View>
+            )}
+
+            <View style={styles.statsRow}>
+              <DashboardStatCard
+                icon="car-outline"
+                label="No pátio agora"
+                value={String(tickets.length)}
+                caption={occupancyCaption}
+                style={!IS_WEB ? styles.statCardHalf : undefined}
+              />
+              <DashboardStatCard
+                icon="wallet-outline"
+                label="Faturamento acumulado"
+                value={CURRENCY_FORMATTER.format(todayRevenue)}
+                caption={`Hoje · ${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
+                highlighted
+                style={!IS_WEB ? styles.statCardHalf : undefined}
+              />
+              {IS_WEB && (
+                <DashboardStatCard
+                  icon="time-outline"
+                  label="Permanência média"
+                  value={averageStayMinutes != null ? formatDurationMinutes(averageStayMinutes) : "—"}
+                  caption={lastExitAt ? `Última saída há ${formatElapsed(lastExitAt)}` : "Nenhuma saída hoje"}
+                />
+              )}
+            </View>
+
+            <View style={styles.searchWrapper}>
+              <Ionicons name="search-outline" size={20} color={ticketColors.textMuted} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Buscar por placa ou modelo..."
+                placeholderTextColor={ticketColors.textFaint}
+                autoCapitalize="characters"
+                returnKeyType="search"
+                style={styles.searchInput}
+              />
+              {query.length > 0 && (
+                <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color={ticketColors.textMuted} />
+                </Pressable>
+              )}
+            </View>
+
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Veículos no pátio</Text>
+              <View style={styles.activeCountBadge}>
+                <Text style={styles.activeCountText}>{tickets.length} ATIVOS</Text>
+              </View>
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          !loading ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="search-outline" size={32} color={ticketColors.textFaint} />
+              <Text style={styles.emptyText}>
+                {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: ticketColors.pageBackground,
+  },
+  listContent: {
+    padding: 16,
+    flexGrow: 1,
+  },
+  columnWrapper: {
+    gap: 16,
+  },
+  headerArea: {
+    gap: 16,
+    marginBottom: 16,
+  },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  greeting: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: ticketColors.link,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#F5F5F0",
+    marginTop: 2,
+  },
+  parkingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(244, 239, 226, 0.1)",
+    borderRadius: 999,
+    paddingLeft: 14,
+    paddingRight: 4,
+    paddingVertical: 4,
+    maxWidth: 260,
+  },
+  parkingBadgeText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#F5F5F0",
+    flexShrink: 1,
+  },
+  parkingAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: ticketColors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  parkingAvatarText: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: ticketColors.accentText,
+  },
+  mobileTopBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  mobileBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  mobileLogoBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: ticketColors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mobileLogoLetter: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: ticketColors.accentText,
+  },
+  mobileBrand: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: ticketColors.link,
+  },
+  mobileActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  trialBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  trialTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  trialTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#F5F5F0",
+  },
+  trialSubtitle: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.55)",
+  },
+  trialButton: {
+    backgroundColor: ticketColors.accent,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  trialButtonLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: ticketColors.accentText,
+  },
+  statsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+  },
+  statCardHalf: {
+    flexBasis: "45%",
+  },
+  searchWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: ticketColors.inputBackground,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    height: 52,
+    borderWidth: 1,
+    borderColor: ticketColors.inputBorder,
+  },
+  searchInput: {
+    flex: 1,
+    color: ticketColors.textPrimary,
+    fontSize: 15,
+  },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#F5F5F0",
+  },
+  activeCountBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(244, 239, 226, 0.3)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  activeCountText: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+    color: "rgba(244, 239, 226, 0.8)",
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingTop: 48,
+  },
+  emptyText: {
+    fontSize: 15,
+    color: ticketColors.textFaint,
+  },
+});

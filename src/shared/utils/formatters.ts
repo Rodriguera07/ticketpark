@@ -1,0 +1,161 @@
+const OLD_PLATE_REGEX = /^[A-Z]{3}[0-9]{4}$/;
+const MERCOSUL_PLATE_REGEX = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
+
+function normalizePlate(plate: string): string {
+  return plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export function isMercosulPlate(plate: string): boolean {
+  return MERCOSUL_PLATE_REGEX.test(normalizePlate(plate));
+}
+
+export function isValidPlate(plate: string): boolean {
+  const normalized = normalizePlate(plate);
+  return OLD_PLATE_REGEX.test(normalized) || MERCOSUL_PLATE_REGEX.test(normalized);
+}
+
+/**
+ * Aplica máscara conforme o usuário digita, decidindo entre o padrão
+ * Mercosul (ABC1D23) e o padrão antigo (ABC-1234). Os dois formatos só se
+ * distinguem a partir do 5º caractere (letra = Mercosul, dígito = antigo),
+ * então o traço só é inserido quando essa decisão já é possível.
+ */
+export function maskPlateInput(input: string): string {
+  const alnum = normalizePlate(input).slice(0, 7);
+  if (alnum.length <= 4) return alnum;
+
+  const fifthChar = alnum[4];
+  const isMercosul = /[A-Z]/.test(fifthChar);
+  if (isMercosul) return alnum;
+
+  return `${alnum.slice(0, 3)}-${alnum.slice(3)}`;
+}
+
+export function formatPlate(plate: string): string {
+  const normalized = normalizePlate(plate);
+  if (normalized.length <= 3 || isMercosulPlate(normalized)) {
+    return normalized;
+  }
+  return `${normalized.slice(0, 3)}-${normalized.slice(3)}`;
+}
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  const datePart = date.toLocaleDateString("pt-BR");
+  const timePart = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return `${datePart} ${timePart}`;
+}
+
+export function formatElapsed(iso: string): string {
+  return formatDurationMinutes(Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+}
+
+export function formatDurationMinutes(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.floor(totalMinutes));
+  if (minutes < 60) return `${minutes} min`;
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}min` : `${hours}h`;
+}
+
+export function maskCnpj(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 14);
+
+  let result = digits;
+  if (digits.length > 2) result = `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  if (digits.length > 5) result = `${result.slice(0, 6)}.${digits.slice(5)}`;
+  if (digits.length > 8) result = `${result.slice(0, 10)}/${digits.slice(8)}`;
+  if (digits.length > 12) result = `${result.slice(0, 15)}-${digits.slice(12)}`;
+
+  return result;
+}
+
+function maskCpf(digits: string): string {
+  let result = digits;
+  if (digits.length > 3) result = `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length > 6) result = `${result.slice(0, 7)}.${digits.slice(6)}`;
+  if (digits.length > 9) result = `${result.slice(0, 11)}-${digits.slice(9)}`;
+  return result;
+}
+
+/** Detecta CPF (11 dígitos) vs CNPJ (12+) enquanto o usuário digita e aplica a máscara correspondente. */
+export function maskCpfCnpj(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 14);
+  return digits.length > 11 ? maskCnpj(digits) : maskCpf(digits);
+}
+
+function isValidCpf(digits: string): boolean {
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+
+  const checkDigit = (length: number) => {
+    let sum = 0;
+    for (let i = 0; i < length; i += 1) {
+      sum += Number(digits[i]) * (length + 1 - i);
+    }
+    const remainder = (sum * 10) % 11;
+    return remainder === 10 ? 0 : remainder;
+  };
+
+  return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10]);
+}
+
+function isValidCnpj(digits: string): boolean {
+  if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
+
+  const checkDigit = (length: number) => {
+    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let sum = 0;
+    for (let i = 0; i < length; i += 1) {
+      sum += Number(digits[i]) * weights[i];
+    }
+    const remainder = sum % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+
+  return checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13]);
+}
+
+/** Valida o dígito verificador de verdade (não só o tamanho), para pegar erros de digitação antes de criar a cobrança na Asaas. */
+export function isValidCpfCnpj(input: string): boolean {
+  const digits = input.replace(/\D/g, "");
+  return digits.length === 11 ? isValidCpf(digits) : isValidCnpj(digits);
+}
+
+/** Aceita apenas dígitos e uma vírgula decimal, limitando a 2 casas. */
+export function sanitizeCurrencyInput(text: string): string {
+  const cleaned = text.replace(/[^0-9,]/g, "");
+  const [integerPart, ...rest] = cleaned.split(",");
+  if (rest.length === 0) return integerPart;
+  return `${integerPart},${rest.join("").slice(0, 2)}`;
+}
+
+export function parseCurrencyInput(text: string): number {
+  const normalized = text.replace(/\./g, "").replace(",", ".");
+  const value = parseFloat(normalized);
+  return Number.isFinite(value) ? value : 0;
+}
+
+export function formatCurrencyInput(value: number): string {
+  return value.toFixed(2).replace(".", ",");
+}
+
+export function startOfDay(date: Date): Date {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  return result;
+}
+
+export function endOfDay(date: Date): Date {
+  const result = new Date(date);
+  result.setHours(23, 59, 59, 999);
+  return result;
+}
+
+export function formatDateShort(date: Date): string {
+  return date.toLocaleDateString("pt-BR");
+}
