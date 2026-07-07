@@ -1,7 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getSubscriptionRecord } from "../lib/subscriptionStore";
+import { applyCors } from "../lib/cors";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res)) return;
+
   if (req.method !== "GET") {
     res.status(405).json({ error: "Método não permitido" });
     return;
