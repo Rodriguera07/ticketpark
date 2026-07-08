@@ -9,19 +9,9 @@ interface DashboardVehicleCardProps {
   onFinalize: () => void;
   onReprint: () => void;
   finalizing?: boolean;
-  // Card compacto (sem rótulo no botão de reimpressão) — usado nos layouts
-  // estreitos (app nativo e web abaixo do breakpoint) para ficar idêntico em
-  // ambos; a web larga, com mais espaço sobrando, mostra o rótulo completo.
-  compact?: boolean;
 }
 
-export function DashboardVehicleCard({
-  ticket,
-  onFinalize,
-  onReprint,
-  finalizing = false,
-  compact = false,
-}: DashboardVehicleCardProps) {
+export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing = false }: DashboardVehicleCardProps) {
   const isCar = ticket.vehicleType === "car";
 
   return (
@@ -73,13 +63,9 @@ export function DashboardVehicleCard({
         <Pressable
           onPress={onReprint}
           disabled={finalizing}
-          style={({ pressed }) => [
-            compact ? styles.secondaryButtonCompact : styles.secondaryButton,
-            pressed && styles.buttonPressed,
-          ]}
+          style={({ pressed }) => [styles.secondaryButtonCompact, pressed && styles.buttonPressed]}
         >
           <Ionicons name="print-outline" size={16} color={ticketColors.textPrimary} />
-          {!compact && <Text style={styles.secondaryButtonLabel}>Reimprimir</Text>}
         </Pressable>
       </View>
     </View>
@@ -185,23 +171,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: ticketColors.accentText,
-  },
-  secondaryButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: ticketColors.inputBackground,
-    borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
-  },
-  secondaryButtonLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: ticketColors.textPrimary,
   },
   secondaryButtonCompact: {
     width: 44,
