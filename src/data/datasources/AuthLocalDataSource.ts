@@ -154,6 +154,36 @@ export class AuthLocalDataSource {
     return { id: account.id, email: account.email };
   }
 
+  // Só contas com senha própria podem passar por recuperação de senha —
+  // contas "google" não têm hash local pra redefinir (a identidade é o
+  // provedor). Não diferencia "não existe" de "é conta Google" na resposta
+  // pra não revelar por enumeração se o e-mail está cadastrado.
+  async canResetPassword(email: string): Promise<boolean> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const accounts = await this.getAccounts();
+    const account = accounts.find((item) => item.email === normalizedEmail);
+    return account?.provider === "password";
+  }
+
+  async resetPassword(email: string, newPassword: string): Promise<void> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      throw new Error(`A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+    }
+
+    const accounts = await this.getAccounts();
+    const account = accounts.find((item) => item.email === normalizedEmail && item.provider === "password");
+    if (!account) {
+      throw new Error("Conta não encontrada.");
+    }
+
+    account.salt = await generateSalt();
+    account.passwordHash = await hashPassword(newPassword, account.salt);
+    account.failedAttempts = 0;
+    account.lockedUntil = null;
+    await this.saveAccounts(accounts);
+  }
+
   async logout(): Promise<void> {
     await AsyncStorage.removeItem(KEYS.session);
   }

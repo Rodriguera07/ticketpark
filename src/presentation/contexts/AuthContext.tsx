@@ -6,8 +6,10 @@ import { LoginUserUseCase } from "@/domain/usecases/LoginUserUseCase";
 import { LoginWithGoogleUseCase } from "@/domain/usecases/LoginWithGoogleUseCase";
 import { LogoutUserUseCase } from "@/domain/usecases/LogoutUserUseCase";
 import { GetCurrentUserUseCase } from "@/domain/usecases/GetCurrentUserUseCase";
+import { ResetPasswordUseCase } from "@/domain/usecases/ResetPasswordUseCase";
 import { AuthLocalDataSource } from "@/data/datasources/AuthLocalDataSource";
 import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
+import { PasswordResetApiClient } from "@/data/services/PasswordResetApiClient";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
 const authRepository = new AuthRepositoryImpl(new AuthLocalDataSource());
@@ -16,6 +18,8 @@ const loginUserUseCase = new LoginUserUseCase(authRepository);
 const loginWithGoogleUseCase = new LoginWithGoogleUseCase(authRepository);
 const logoutUserUseCase = new LogoutUserUseCase(authRepository);
 const getCurrentUserUseCase = new GetCurrentUserUseCase(authRepository);
+const resetPasswordUseCase = new ResetPasswordUseCase(authRepository);
+const passwordResetApiClient = new PasswordResetApiClient();
 
 interface AuthContextValue {
   loading: boolean;
@@ -25,6 +29,12 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (email: string) => Promise<void>;
   logout: () => Promise<void>;
+  // Fluxo "Esqueci minha senha": 1) requestPasswordResetCode manda um código
+  // de 6 dígitos por e-mail (via backend); 2) confirmPasswordReset confere o
+  // código com o backend e, se bater, troca a senha localmente (a conta em
+  // si nunca sai do dispositivo — ver AuthLocalDataSource).
+  requestPasswordResetCode: (email: string) => Promise<void>;
+  confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -72,6 +82,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(null);
   }, []);
 
+  const requestPasswordResetCode = useCallback(async (email: string) => {
+    const canReset = await resetPasswordUseCase.canReset(email);
+    if (!canReset) {
+      throw new Error(
+        "Não encontramos uma conta com senha para este e-mail. Se você entra com o Google, use \"Continuar com o Google\"."
+      );
+    }
+    await passwordResetApiClient.requestCode(email);
+  }, []);
+
+  const confirmPasswordReset = useCallback(async (email: string, code: string, newPassword: string) => {
+    const verified = await passwordResetApiClient.verifyCode(email, code);
+    if (!verified) {
+      throw new Error("Código inválido ou expirado.");
+    }
+    await resetPasswordUseCase.execute(email, newPassword);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       loading,
@@ -81,8 +109,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       login,
       loginWithGoogle,
       logout,
+      requestPasswordResetCode,
+      confirmPasswordReset,
     }),
-    [loading, user, register, login, loginWithGoogle, logout]
+    [loading, user, register, login, loginWithGoogle, logout, requestPasswordResetCode, confirmPasswordReset]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

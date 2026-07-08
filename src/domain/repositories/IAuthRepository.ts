@@ -6,4 +6,6 @@ export interface IAuthRepository {
   loginWithGoogle(email: string): Promise<User>;
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
+  canResetPassword(email: string): Promise<boolean>;
+  resetPassword(email: string, newPassword: string): Promise<void>;
 }

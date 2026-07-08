@@ -24,4 +24,12 @@ export class AuthRepositoryImpl implements IAuthRepository {
   getCurrentUser(): Promise<User | null> {
     return this.dataSource.getCurrentUser();
   }
+
+  canResetPassword(email: string): Promise<boolean> {
+    return this.dataSource.canResetPassword(email);
+  }
+
+  resetPassword(email: string, newPassword: string): Promise<void> {
+    return this.dataSource.resetPassword(email, newPassword);
+  }
 }

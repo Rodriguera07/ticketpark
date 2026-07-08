@@ -217,10 +217,7 @@ export function AuthScreen() {
             )}
 
             {mode === "login" && (
-              <Pressable
-                style={styles.forgotWrapper}
-                onPress={() => showAlert("Esqueceu a senha?", "Funcionalidade em breve.")}
-              >
+              <Pressable style={styles.forgotWrapper} onPress={() => router.push("/forgot-password")}>
                 <Text style={styles.forgotText}>Esqueceu a senha?</Text>
               </Pressable>
             )}
