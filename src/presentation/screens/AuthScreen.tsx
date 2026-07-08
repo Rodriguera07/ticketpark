@@ -11,8 +11,10 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
+import { AnimatedBackground } from "@/presentation/components/AnimatedBackground";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { APP_NAME } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
@@ -105,6 +107,7 @@ export function AuthScreen() {
       style={styles.page}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      <AnimatedBackground />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.brandRow}>
           <View style={styles.logoBadge}>
@@ -115,6 +118,11 @@ export function AuthScreen() {
             <Text style={styles.wordmarkPark}>Park</Text>
           </Text>
         </View>
+
+        <Text style={styles.heroDescription}>
+          O jeito rápido de controlar o pátio: registre entradas e saídas, gere tickets e cobranças em segundos e
+          acompanhe o faturamento do seu estacionamento em tempo real.
+        </Text>
 
         <View style={styles.card}>
           <View style={styles.cardTop}>
@@ -255,6 +263,9 @@ export function AuthScreen() {
         </View>
 
         <Text style={styles.footerText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
+        <Pressable onPress={() => router.push("/privacy-policy")} hitSlop={8}>
+          <Text style={styles.privacyLink}>Política de Privacidade</Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -302,6 +313,14 @@ const styles = StyleSheet.create({
   },
   wordmarkPark: {
     color: ticketColors.accent,
+  },
+  heroDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.75)",
+    textAlign: "center",
+    maxWidth: 360,
   },
   card: {
     width: "100%",
@@ -489,5 +508,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.5,
     color: ticketColors.footerText,
+  },
+  privacyLink: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ticketColors.link,
+    textDecorationLine: "underline",
+    marginTop: -8,
   },
 });

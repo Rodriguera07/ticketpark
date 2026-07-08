@@ -1,5 +1,11 @@
 export const APP_NAME = "TicketPark";
 
+// Número de WhatsApp do suporte, exibido nas telas de Ajustes e Política de
+// Privacidade. Mantenha SUPPORT_WHATSAPP_NUMBER em formato E.164 (só dígitos,
+// com DDI 55) — é o que a URL do wa.me espera.
+export const SUPPORT_WHATSAPP_DISPLAY = "(13) 98828-6748";
+export const SUPPORT_WHATSAPP_NUMBER = "5513988286748";
+
 // Abaixo disso, a área (tabs) na web troca a sidebar fixa por um menu
 // hamburguer (é a largura de um navegador de celular ou janela estreita).
 export const WEB_NARROW_BREAKPOINT = 860;

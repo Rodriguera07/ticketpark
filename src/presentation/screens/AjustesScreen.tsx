@@ -11,9 +11,10 @@ import { TicketTextField } from "@/presentation/components/ticket/TicketTextFiel
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
-import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
+import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { formatCurrencyInput, maskCnpj, parseCurrencyInput, sanitizeCurrencyInput } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { openSupportWhatsApp } from "@/shared/utils/support";
 
 export function AjustesScreen() {
   const { trialStatus, daysRemaining } = useTrial();
@@ -160,6 +161,27 @@ export function AjustesScreen() {
             <Text style={styles.sectionLabel}>Conta</Text>
             <Text style={styles.body}>{user?.email}</Text>
             <TicketButton label="Sair da conta" icon="log-out-outline" variant="secondary" onPress={handleLogout} />
+          </TicketFormCard>
+
+          <TicketFormCard>
+            <Text style={styles.sectionLabel}>Suporte</Text>
+            <Text style={styles.caption}>Precisa de ajuda? Fale com a gente pelo WhatsApp {SUPPORT_WHATSAPP_DISPLAY}.</Text>
+            <TicketButton
+              label="Falar com o Suporte"
+              icon="logo-whatsapp"
+              variant="secondary"
+              onPress={() => openSupportWhatsApp()}
+            />
+          </TicketFormCard>
+
+          <TicketFormCard>
+            <Text style={styles.sectionLabel}>Legal</Text>
+            <TicketButton
+              label="Política de Privacidade"
+              icon="document-text-outline"
+              variant="secondary"
+              onPress={() => router.push("/privacy-policy")}
+            />
           </TicketFormCard>
 
           <TicketFormCard>

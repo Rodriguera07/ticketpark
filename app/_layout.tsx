@@ -35,8 +35,13 @@ function RootNavigation() {
 
     const segment = segments[0];
 
+    // Política de privacidade é uma tela legal: precisa ficar acessível tanto
+    // antes do login (link no rodapé do AuthScreen) quanto com a assinatura
+    // bloqueada (link em Ajustes), sem entrar no fluxo normal de redirecionamento.
+    const inPrivacyPolicy = segment === "privacy-policy";
+
     if (!isAuthenticated) {
-      if (segment !== "auth") {
+      if (segment !== "auth" && !inPrivacyPolicy) {
         router.replace("/auth");
       }
       return;
@@ -50,7 +55,7 @@ function RootNavigation() {
     const inBlockedScreen = segment === "blocked";
     // Checkout precisa ficar acessível mesmo com o app bloqueado — é o
     // único caminho para o usuário pagar e desbloquear o próprio app.
-    const allowedWhileBlocked = inBlockedScreen || segment === "checkout";
+    const allowedWhileBlocked = inBlockedScreen || segment === "checkout" || inPrivacyPolicy;
 
     if (isBlocked && !allowedWhileBlocked) {
       router.replace("/blocked");
@@ -75,6 +80,7 @@ function RootNavigation() {
           <Stack.Screen name="auth" />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="checkout" />
+          <Stack.Screen name="privacy-policy" />
         </Stack>
       </View>
     </View>
