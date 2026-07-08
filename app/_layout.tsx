@@ -23,25 +23,19 @@ function RootNavigation() {
   const segments = useSegments();
   const router = useRouter();
 
-  // Na web, o app roda dentro de um "quadro" de celular (para as telas de
-  // auth/checkout/bloqueio, desenhadas como um ticket de estacionamento).
-  // A área (tabs) é a exceção: no painel do pátio a web ganha um layout de
-  // dashboard com sidebar, então ali o conteúdo deve ocupar a largura toda.
-  const isTabsArea = segments[0] === "(tabs)";
-  const useWideFrame = Platform.OS === "web" && isTabsArea;
-
   useEffect(() => {
     if (authLoading || trialLoading) return;
 
     const segment = segments[0];
 
-    // Política de privacidade é uma tela legal: precisa ficar acessível tanto
-    // antes do login (link no rodapé do AuthScreen) quanto com a assinatura
-    // bloqueada (link em Ajustes), sem entrar no fluxo normal de redirecionamento.
+    // Política de privacidade e recuperação de senha precisam ficar
+    // acessíveis antes do login (a última também é chamada a partir do
+    // próprio AuthScreen), sem entrar no fluxo normal de redirecionamento.
     const inPrivacyPolicy = segment === "privacy-policy";
+    const inForgotPassword = segment === "forgot-password";
 
     if (!isAuthenticated) {
-      if (segment !== "auth" && !inPrivacyPolicy) {
+      if (segment !== "auth" && !inPrivacyPolicy && !inForgotPassword) {
         router.replace("/auth");
       }
       return;
@@ -74,13 +68,14 @@ function RootNavigation() {
 
   return (
     <View style={webBackdrop}>
-      <View style={getWebFrame(useWideFrame)}>
+      <View style={getWebFrame()}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="auth" />
           <Stack.Screen name="blocked" />
           <Stack.Screen name="checkout" />
           <Stack.Screen name="privacy-policy" />
+          <Stack.Screen name="forgot-password" />
         </Stack>
       </View>
     </View>
@@ -103,13 +98,11 @@ const webBackdrop: ViewStyle =
     ? ({ flex: 1, alignItems: "center", backgroundColor: "#0A0A0A", minHeight: "100dvh" } as unknown as ViewStyle)
     : { flex: 1 };
 
-// O painel do pátio (área "(tabs)") ganha um layout de dashboard com sidebar
-// na web, então não deve ficar preso à largura de celular — as demais telas
-// (auth/checkout/bloqueio) mantêm o "quadro" para preservar a proporção de
-// ticket de estacionamento com que foram desenhadas.
-function getWebFrame(wide: boolean): ViewStyle {
+// O app inteiro (painel do pátio incluso) roda dentro de um "quadro" de
+// celular na web — mesmo em telas largas, a experiência web fica idêntica
+// ao app nativo em vez de virar um dashboard de desktop separado.
+function getWebFrame(): ViewStyle {
   if (Platform.OS !== "web") return { flex: 1 };
-  if (wide) return { flex: 1, width: "100%" };
 
   return {
     flex: 1,

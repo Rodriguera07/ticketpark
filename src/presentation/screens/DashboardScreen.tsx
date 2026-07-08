@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -8,25 +8,10 @@ import { DashboardStatCard } from "@/presentation/components/dashboard/Dashboard
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
-import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
-import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed, formatPlate } from "@/shared/utils/formatters";
+import { formatPlate } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
-
-const SIDEBAR_WIDTH = 240;
-
-function getParkingInitials(name: string): string {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase())
-      .join("") || "P"
-  );
-}
 
 export function DashboardScreen() {
   const { trialStatus, daysRemaining } = useTrial();
@@ -35,23 +20,13 @@ export function DashboardScreen() {
     loading,
     todayRevenue,
     todayExitsCount,
-    averageStayMinutes,
-    lastExitAt,
     finalizingId,
     finalizeTicket,
     reprintReceipt,
     printEntryReceipt,
     printExitReceipt,
   } = useTickets();
-  const { config } = useParkingConfig();
   const [query, setQuery] = useState("");
-  const { width } = useWindowDimensions();
-  const { isWideWeb } = useResponsiveLayout();
-  // Na web larga, o conteúdo ocupa a tela toda (sidebar + painel largo), então
-  // um único card esticava até a borda; com espaço sobrando, 2 colunas cabem
-  // confortavelmente. No app nativo e na web estreita (menu hamburguer)
-  // mantemos sempre 1 coluna.
-  const numColumns = isWideWeb && width - SIDEBAR_WIDTH >= 860 ? 2 : 1;
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
@@ -112,11 +87,8 @@ export function DashboardScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <FlatList
-        key={`cols-${numColumns}`}
         data={filteredTickets}
         keyExtractor={(item) => item.id}
-        numColumns={numColumns}
-        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
         renderItem={({ item }) => (
@@ -129,49 +101,28 @@ export function DashboardScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.headerArea}>
-            {isWideWeb ? (
-              <View style={styles.titleRow}>
+            <View style={styles.mobileTopBar}>
+              <View style={styles.mobileBrandRow}>
+                <View style={styles.mobileLogoBadge}>
+                  <Text style={styles.mobileLogoLetter}>P</Text>
+                </View>
                 <View>
-                  <Text style={styles.greeting}>Bem-vindo de volta,</Text>
-                  <Text style={styles.title}>Painel do pátio</Text>
-                </View>
-
-                <View style={styles.parkingBadge}>
-                  <Text style={styles.parkingBadgeText} numberOfLines={1}>
-                    {config.name}
-                  </Text>
-                  <View style={styles.parkingAvatar}>
-                    <Text style={styles.parkingAvatarText}>{getParkingInitials(config.name)}</Text>
-                  </View>
+                  <Text style={styles.mobileBrand}>{APP_NAME}</Text>
+                  <Text style={styles.title}>Painel</Text>
                 </View>
               </View>
-            ) : (
-              <View style={styles.mobileTopBar}>
-                <View style={styles.mobileBrandRow}>
-                  <View style={styles.mobileLogoBadge}>
-                    <Text style={styles.mobileLogoLetter}>P</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.mobileBrand}>{APP_NAME}</Text>
-                    <Text style={styles.title}>Painel</Text>
-                  </View>
-                </View>
 
-                <View style={styles.mobileActionsRow}>
-                  <Pressable
-                    hitSlop={8}
-                    onPress={() => showAlert("Notificações", "Funcionalidade em breve.")}
-                  >
-                    <Ionicons name="notifications-outline" size={22} color="#F5F5F0" />
-                  </Pressable>
-                  <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
-                    <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />
-                  </Pressable>
-                </View>
+              <View style={styles.mobileActionsRow}>
+                <Pressable hitSlop={8} onPress={() => showAlert("Notificações", "Funcionalidade em breve.")}>
+                  <Ionicons name="notifications-outline" size={22} color="#F5F5F0" />
+                </Pressable>
+                <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
+                  <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />
+                </Pressable>
               </View>
-            )}
+            </View>
 
-            {!isWideWeb && isOnTrial && (
+            {isOnTrial && (
               <View style={styles.trialBanner}>
                 <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
                 <View style={styles.trialTextGroup}>
@@ -192,7 +143,7 @@ export function DashboardScreen() {
                 label="No pátio agora"
                 value={String(tickets.length)}
                 caption={occupancyCaption}
-                style={!isWideWeb ? styles.statCardHalf : undefined}
+                style={styles.statCardHalf}
               />
               <DashboardStatCard
                 icon="wallet-outline"
@@ -200,16 +151,8 @@ export function DashboardScreen() {
                 value={CURRENCY_FORMATTER.format(todayRevenue)}
                 caption={`Hoje · ${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
                 highlighted
-                style={!isWideWeb ? styles.statCardHalf : undefined}
+                style={styles.statCardHalf}
               />
-              {isWideWeb && (
-                <DashboardStatCard
-                  icon="time-outline"
-                  label="Permanência média"
-                  value={averageStayMinutes != null ? formatDurationMinutes(averageStayMinutes) : "—"}
-                  caption={lastExitAt ? `Última saída há ${formatElapsed(lastExitAt)}` : "Nenhuma saída hoje"}
-                />
-              )}
             </View>
 
             <View style={styles.searchWrapper}>
@@ -262,60 +205,15 @@ const styles = StyleSheet.create({
     padding: 16,
     flexGrow: 1,
   },
-  columnWrapper: {
-    gap: 16,
-  },
   headerArea: {
     gap: 16,
     marginBottom: 16,
-  },
-  titleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  greeting: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: ticketColors.link,
   },
   title: {
     fontSize: 28,
     fontWeight: "800",
     color: "#F5F5F0",
     marginTop: 2,
-  },
-  parkingBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "rgba(244, 239, 226, 0.1)",
-    borderRadius: 999,
-    paddingLeft: 14,
-    paddingRight: 4,
-    paddingVertical: 4,
-    maxWidth: 260,
-  },
-  parkingBadgeText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#F5F5F0",
-    flexShrink: 1,
-  },
-  parkingAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  parkingAvatarText: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: ticketColors.accentText,
   },
   mobileTopBar: {
     flexDirection: "row",

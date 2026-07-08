@@ -1,49 +1,25 @@
-import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Tabs, Slot } from "expo-router";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
-import { Sidebar } from "@/presentation/components/dashboard/Sidebar";
 import { MobileTabBar, WebMobileTabBar } from "@/presentation/components/dashboard/MobileTabBar";
 import { ParkingConfigProvider } from "@/presentation/contexts/ParkingConfigContext";
 import { TicketsProvider } from "@/presentation/contexts/TicketsContext";
-import { ResponsiveLayoutProvider } from "@/presentation/contexts/ResponsiveLayoutContext";
 
 export default function TabsLayout() {
-  const { width } = useWindowDimensions();
-  // Fora da web, sempre "estreito": usa a navegação nativa por abas, sem
-  // sidebar nem hamburguer — a distinção só existe dentro do app web.
-  const isWideWeb = Platform.OS === "web" && width >= WEB_NARROW_BREAKPOINT;
-
   return (
     <ParkingConfigProvider>
-      <TicketsProvider>
-        <ResponsiveLayoutProvider isWideWeb={isWideWeb}>
-          {Platform.OS === "web" ? <WebDashboardLayout isWideWeb={isWideWeb} /> : <MobileTabsNavigator />}
-        </ResponsiveLayoutProvider>
-      </TicketsProvider>
+      <TicketsProvider>{Platform.OS === "web" ? <WebDashboardLayout /> : <MobileTabsNavigator />}</TicketsProvider>
     </ParkingConfigProvider>
   );
 }
 
-function WebDashboardLayout({ isWideWeb }: { isWideWeb: boolean }) {
-  if (isWideWeb) {
-    return (
-      <View style={styles.webRow}>
-        <Sidebar />
-        <View style={styles.webContent}>
-          <Slot />
-        </View>
-      </View>
-    );
-  }
-
-  // Abaixo do breakpoint, a web fica idêntica ao app nativo: cada tela cuida
-  // do próprio cabeçalho e a navegação vira a barra de abas inferior (em vez
-  // do sidebar/hamburguer da web larga), então quem abre o site pelo celular
-  // vê exatamente a mesma tela do app.
+// A web usa sempre o mesmo layout do app nativo (Slot + barra de abas
+// inferior), em qualquer largura de tela — o painel do pátio não vira um
+// dashboard de desktop à parte, fica idêntico ao app em qualquer dispositivo.
+function WebDashboardLayout() {
   return (
-    <View style={styles.narrowContainer}>
-      <View style={styles.narrowContent}>
+    <View style={styles.container}>
+      <View style={styles.content}>
         <Slot />
       </View>
       <WebMobileTabBar />
@@ -64,19 +40,11 @@ function MobileTabsNavigator() {
 }
 
 const styles = StyleSheet.create({
-  webRow: {
-    flex: 1,
-    flexDirection: "row",
-  },
-  webContent: {
+  container: {
     flex: 1,
     backgroundColor: ticketColors.pageBackground,
   },
-  narrowContainer: {
-    flex: 1,
-    backgroundColor: ticketColors.pageBackground,
-  },
-  narrowContent: {
+  content: {
     flex: 1,
   },
 });
