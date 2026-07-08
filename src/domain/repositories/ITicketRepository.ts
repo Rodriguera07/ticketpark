@@ -1,5 +1,5 @@
-import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 
 export interface ITicketRepository {
   getActiveTickets(): Promise<Ticket[]>;
@@ -8,5 +8,5 @@ export interface ITicketRepository {
   getTicketsClosedBetween(startDate: Date, endDate: Date): Promise<Ticket[]>;
   getClosedTickets(): Promise<Ticket[]>;
   registerEntry(input: NewTicketInput): Promise<Ticket>;
-  finalizeTicket(id: string, rates: Pick<ParkingConfig, "carRate" | "motorcycleRate">): Promise<Ticket>;
+  finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket>;
 }

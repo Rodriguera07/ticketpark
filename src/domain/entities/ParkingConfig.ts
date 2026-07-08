@@ -1,24 +1,37 @@
-import { VehicleType } from "@/domain/entities/Ticket";
+export type BillingMode = "hourly" | "period";
+export type AdditionalChargeUnit = "hour" | "minute";
 
 export interface ParkingConfig {
   name: string;
   cnpj: string;
+  // Modelo de cobrança escolhido pelo operador: "hourly" cobra a 1ª hora +
+  // excedente por hora/fração ou minuto; "period" cobra um período fechado
+  // (diária, turno etc.) configurável, também com excedente ao ultrapassá-lo.
+  billingMode: BillingMode;
+  // Valor base: "1ª hora" no modo hourly, ou "valor do período" no modo period.
   carRate: number;
   motorcycleRate: number;
+  // Duração (em minutos) do período fechado — só usada quando billingMode === "period".
+  periodDurationMinutes: number;
+  // Minutos de tolerância após o fim da base antes de começar a cobrar excedente.
+  toleranceMinutes: number;
+  // Valor cobrado por unidade excedente (hora/fração ou minuto, conforme additionalChargeUnit).
+  carAdditionalRate: number;
+  motorcycleAdditionalRate: number;
+  additionalChargeUnit: AdditionalChargeUnit;
   footerMessage: string;
 }
 
 export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
   name: "TicketPark Estacionamento",
   cnpj: "12.345.678/0001-90",
+  billingMode: "period",
   carRate: 70,
   motorcycleRate: 40,
+  periodDurationMinutes: 1440,
+  toleranceMinutes: 15,
+  carAdditionalRate: 10,
+  motorcycleAdditionalRate: 6,
+  additionalChargeUnit: "hour",
   footerMessage: "Obrigado pela preferência! Volte sempre.",
 };
-
-export function getRateForVehicleType(
-  config: Pick<ParkingConfig, "carRate" | "motorcycleRate">,
-  vehicleType: VehicleType
-): number {
-  return vehicleType === "car" ? config.carRate : config.motorcycleRate;
-}

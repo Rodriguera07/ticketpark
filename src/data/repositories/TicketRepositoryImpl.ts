@@ -1,5 +1,5 @@
-import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
 import { TicketLocalDataSource } from "@/data/datasources/TicketLocalDataSource";
 
@@ -30,7 +30,7 @@ export class TicketRepositoryImpl implements ITicketRepository {
     return this.dataSource.registerEntry(input);
   }
 
-  finalizeTicket(id: string, rates: Pick<ParkingConfig, "carRate" | "motorcycleRate">): Promise<Ticket> {
-    return this.dataSource.finalizeTicket(id, rates);
+  finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket> {
+    return this.dataSource.finalizeTicket(id, pricingConfig);
   }
 }

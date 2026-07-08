@@ -9,7 +9,7 @@ import { GetPeriodReportUseCase } from "@/domain/usecases/GetPeriodReportUseCase
 import { GetTicketHistoryUseCase } from "@/domain/usecases/GetTicketHistoryUseCase";
 import { TicketLocalDataSource } from "@/data/datasources/TicketLocalDataSource";
 import { TicketRepositoryImpl } from "@/data/repositories/TicketRepositoryImpl";
-import { PrintResult, PrintService } from "@/data/services/PrintService";
+import { ExitReceiptData, PrintResult, PrintService } from "@/data/services/PrintService";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
@@ -36,6 +36,7 @@ interface TicketsContextValue {
   finalizeTicket: (id: string) => Promise<Ticket>;
   reprintReceipt: (id: string) => Promise<Ticket>;
   printEntryReceipt: (ticket: Ticket) => Promise<PrintResult>;
+  printExitReceipt: (ticket: ExitReceiptData["ticket"]) => Promise<PrintResult>;
   getPeriodReport: (startDate: Date, endDate: Date) => Promise<PeriodReport>;
   printPeriodReport: (report: PeriodReport, periodLabel: string) => Promise<PrintResult>;
   getTicketHistory: () => Promise<Ticket[]>;
@@ -109,6 +110,11 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     [config]
   );
 
+  const printExitReceipt = useCallback(
+    (ticket: ExitReceiptData["ticket"]) => printService.printExitReceipt({ parking: config, ticket }),
+    [config]
+  );
+
   const getPeriodReport = useCallback(
     (startDate: Date, endDate: Date) => getPeriodReportUseCase.execute(startDate, endDate),
     []
@@ -137,6 +143,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       finalizeTicket,
       reprintReceipt,
       printEntryReceipt,
+      printExitReceipt,
       getPeriodReport,
       printPeriodReport,
       getTicketHistory,
@@ -156,6 +163,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       finalizeTicket,
       reprintReceipt,
       printEntryReceipt,
+      printExitReceipt,
       getPeriodReport,
       printPeriodReport,
       getTicketHistory,

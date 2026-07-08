@@ -12,7 +12,7 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
+import { formatDurationMinutes, formatElapsed, formatPlate } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
 
 const SIDEBAR_WIDTH = 240;
@@ -41,6 +41,7 @@ export function DashboardScreen() {
     finalizeTicket,
     reprintReceipt,
     printEntryReceipt,
+    printExitReceipt,
   } = useTickets();
   const { config } = useParkingConfig();
   const [query, setQuery] = useState("");
@@ -88,10 +89,15 @@ export function DashboardScreen() {
         style: "destructive",
         onPress: async () => {
           const finalized = await finalizeTicket(ticket.id);
-          showAlert(
-            "Saída registrada",
-            `Valor cobrado de ${finalized.plate}: ${CURRENCY_FORMATTER.format(finalized.amount ?? 0)}`
-          );
+          await printExitReceipt(finalized);
+
+          const breakdownLines = [`Valor base: ${CURRENCY_FORMATTER.format(finalized.baseAmount ?? 0)}`];
+          if (finalized.additionalAmount) {
+            breakdownLines.push(`Valor adicional: ${CURRENCY_FORMATTER.format(finalized.additionalAmount)}`);
+          }
+          breakdownLines.push(`Total pago: ${CURRENCY_FORMATTER.format(finalized.amount ?? 0)}`);
+
+          showAlert(`Saída registrada — ${formatPlate(finalized.plate)}`, breakdownLines.join("\n"));
         },
       },
     ]);
@@ -119,7 +125,6 @@ export function DashboardScreen() {
             finalizing={finalizingId === item.id}
             onFinalize={() => handleFinalize(item)}
             onReprint={() => handleReprint(item)}
-            compact={!isWideWeb}
           />
         )}
         ListHeaderComponent={

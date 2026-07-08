@@ -1,8 +1,8 @@
-import { ParkingConfig, getRateForVehicleType } from "@/domain/entities/ParkingConfig";
+import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
-import { Ticket } from "@/domain/entities/Ticket";
+import { Ticket, VehicleType } from "@/domain/entities/Ticket";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDateTime, formatPlate } from "@/shared/utils/formatters";
+import { formatDateTime, formatDurationMinutes, formatPlate } from "@/shared/utils/formatters";
 
 export type PrinterPaperWidth = "58mm" | "80mm";
 
@@ -67,6 +67,14 @@ function vehicleTypeLabel(type: Ticket["vehicleType"]): string {
   return type === "car" ? "Carro" : "Moto";
 }
 
+function billingModeLabel(mode: BillingMode): string {
+  return mode === "hourly" ? "Por Hora" : "Por Período";
+}
+
+function baseRateForVehicle(parking: Pick<ParkingConfig, "carRate" | "motorcycleRate">, vehicleType: VehicleType): number {
+  return vehicleType === "car" ? parking.carRate : parking.motorcycleRate;
+}
+
 function centerLine(text: string, columns: number): string {
   if (text.length >= columns) return text.slice(0, columns);
   const padding = Math.floor((columns - text.length) / 2);
@@ -101,7 +109,11 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
     row("Modelo:  ", ticket.vehicleModel ?? "-", columns),
     row("Tipo:    ", vehicleTypeLabel(ticket.vehicleType), columns),
     divider(columns),
-    row("Valor do período: ", CURRENCY_FORMATTER.format(getRateForVehicleType(parking, ticket.vehicleType)), columns),
+    // O valor final só é conhecido na saída (depende da duração da
+    // permanência), então aqui mostramos só o modelo contratado e a tarifa
+    // base — o comprovante de saída (buildExitReceiptText) traz o total.
+    row("Modelo:  ", billingModeLabel(parking.billingMode), columns),
+    row("Base:    ", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
@@ -116,6 +128,62 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
  */
 export function buildEntryReceiptEscPos(data: EntryReceiptData, width: PrinterPaperWidth = "58mm"): string {
   const body = buildEntryReceiptText(data, width);
+
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+}
+
+export interface ExitReceiptData {
+  parking: Pick<ParkingConfig, "name" | "cnpj" | "footerMessage">;
+  ticket: Pick<
+    Ticket,
+    "plate" | "vehicleModel" | "vehicleType" | "entryTime" | "exitTime" | "billingMode" | "baseAmount" | "additionalAmount" | "amount"
+  >;
+}
+
+/**
+ * Monta o comprovante de saída — só existe a partir da finalização do
+ * ticket, quando a permanência total (e portanto o valor adicional, se
+ * houver) já é conhecida. Mostra entrada, saída, modelo aplicado, valor
+ * base, valor adicional (só quando > 0) e o total pago.
+ */
+export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): string {
+  const columns = COLUMNS_BY_WIDTH[width];
+  const { parking, ticket } = data;
+
+  const billedMinutes =
+    ticket.exitTime != null
+      ? Math.max(0, Math.ceil((new Date(ticket.exitTime).getTime() - new Date(ticket.entryTime).getTime()) / 60000))
+      : 0;
+
+  const lines = [
+    centerLine(parking.name.toUpperCase(), columns),
+    centerLine(`CNPJ ${parking.cnpj}`, columns),
+    centerLine("COMPROVANTE DE SAÍDA", columns),
+    divider(columns),
+    row("Placa:    ", formatPlate(ticket.plate), columns),
+    row("Modelo:   ", ticket.vehicleModel ?? "-", columns),
+    row("Tipo:     ", vehicleTypeLabel(ticket.vehicleType), columns),
+    divider(columns),
+    row("Entrada:  ", formatDateTime(ticket.entryTime), columns),
+    row("Saída:    ", ticket.exitTime ? formatDateTime(ticket.exitTime) : "-", columns),
+    row("Permanência: ", formatDurationMinutes(billedMinutes), columns),
+    row("Modelo aplicado: ", ticket.billingMode ? billingModeLabel(ticket.billingMode) : "-", columns),
+    divider(columns),
+    row("Valor base: ", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
+    ...(ticket.additionalAmount && ticket.additionalAmount > 0
+      ? [row("Valor adicional: ", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
+      : []),
+    divider(columns),
+    row("Total pago: ", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
+    divider(columns),
+    centerLine(parking.footerMessage, columns),
+  ];
+
+  return lines.join("\n");
+}
+
+export function buildExitReceiptEscPos(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): string {
+  const body = buildExitReceiptText(data, width);
 
   return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
@@ -171,6 +239,16 @@ export class PrintService {
     }
 
     const payload = buildEntryReceiptEscPos(data, width);
+    return this.adapter.printRaw(payload);
+  }
+
+  async printExitReceipt(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+    const connected = await this.adapter.isConnected();
+    if (!connected) {
+      return { success: false, message: "Impressora não conectada." };
+    }
+
+    const payload = buildExitReceiptEscPos(data, width);
     return this.adapter.printRaw(payload);
   }
 

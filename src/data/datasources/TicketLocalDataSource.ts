@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
-import { ParkingConfig, getRateForVehicleType } from "@/domain/entities/ParkingConfig";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 
 const STORAGE_KEY = "@ticketpark:tickets";
 
@@ -61,22 +61,31 @@ export class TicketLocalDataSource {
       exitTime: null,
       status: "active",
       amount: null,
+      billingMode: null,
+      baseAmount: null,
+      additionalAmount: null,
     };
 
     await this.saveAll([...tickets, ticket]);
     return ticket;
   }
 
-  async finalizeTicket(id: string, rates: Pick<ParkingConfig, "carRate" | "motorcycleRate">): Promise<Ticket> {
+  async finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket> {
     const tickets = await this.getAll();
     const ticket = tickets.find((item) => item.id === id);
     if (!ticket) {
       throw new Error("Ticket não encontrado");
     }
 
+    const exitTime = new Date().toISOString();
+    const breakdown = calculateTicketAmount(pricingConfig, ticket.vehicleType, ticket.entryTime, exitTime);
+
     ticket.status = "closed";
-    ticket.exitTime = new Date().toISOString();
-    ticket.amount = getRateForVehicleType(rates, ticket.vehicleType);
+    ticket.exitTime = exitTime;
+    ticket.amount = breakdown.totalAmount;
+    ticket.billingMode = breakdown.billingMode;
+    ticket.baseAmount = breakdown.baseAmount;
+    ticket.additionalAmount = breakdown.additionalAmount;
 
     await this.saveAll(tickets);
     return ticket;

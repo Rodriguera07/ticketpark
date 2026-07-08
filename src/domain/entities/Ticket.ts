@@ -1,3 +1,5 @@
+import { BillingMode } from "@/domain/entities/ParkingConfig";
+
 export type TicketStatus = "active" | "closed";
 export type VehicleType = "car" | "motorcycle";
 
@@ -11,6 +13,12 @@ export interface Ticket {
   exitTime: string | null;
   status: TicketStatus;
   amount: number | null;
+  // Snapshot do modelo de cobrança aplicado na saída — grava o resultado do
+  // cálculo (não só o total) para o comprovante e o histórico continuarem
+  // corretos mesmo que o operador altere as tarifas depois.
+  billingMode: BillingMode | null;
+  baseAmount: number | null;
+  additionalAmount: number | null;
 }
 
 export interface DashboardOverview {
