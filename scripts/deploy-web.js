@@ -19,6 +19,13 @@ execFileSync("npx", ["expo", "export", "--platform", "web"], { cwd: root, stdio:
 // etc.) somem em produção (404) mesmo existindo localmente.
 writeFileSync(path.join(dist, ".vercelignore"), "!assets/node_modules\n!assets/node_modules/**\n");
 
+// O export do expo-router gera um .html por rota (dist/auth.html,
+// dist/checkout.html etc.) — a navegação dentro do app funciona (é só JS
+// trocando de tela), mas sem cleanUrls a Vercel só serve esses arquivos no
+// caminho literal "/auth.html". Um F5 (carregamento direto do servidor) em
+// "/auth" dá 404 porque a Vercel nunca tenta completar com ".html" sozinha.
+writeFileSync(path.join(dist, "vercel.json"), JSON.stringify({ cleanUrls: true }));
+
 // expo export recria dist/ do zero a cada vez, apagando o .vercel/project.json
 // que vincula ao projeto "ticketpark-app" — sem isso a Vercel cria um projeto
 // novo (e vazio) chamado "dist" a cada deploy em vez de atualizar o existente.
