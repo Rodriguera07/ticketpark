@@ -13,10 +13,10 @@ import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketS
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
-import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
+import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { formatCurrencyInput, maskCnpj, parseCurrencyInput, sanitizeCurrencyInput } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
-import { openSupportWhatsApp } from "@/shared/utils/support";
+import { openSupportEmail, openSupportWhatsApp } from "@/shared/utils/support";
 
 const PERIOD_PRESETS: { label: string; minutes: number }[] = [
   { label: "Turno 6h", minutes: 360 },
@@ -287,12 +287,20 @@ export function AjustesScreen() {
 
           <TicketFormCard>
             <Text style={styles.sectionLabel}>Suporte</Text>
-            <Text style={styles.caption}>Precisa de ajuda? Fale com a gente pelo WhatsApp {SUPPORT_WHATSAPP_DISPLAY}.</Text>
+            <Text style={styles.caption}>
+              Precisa de ajuda? Fale com a gente pelo WhatsApp {SUPPORT_WHATSAPP_DISPLAY} ou pelo e-mail {SUPPORT_EMAIL}.
+            </Text>
             <TicketButton
               label="Falar com o Suporte"
               icon="logo-whatsapp"
               variant="secondary"
               onPress={() => openSupportWhatsApp()}
+            />
+            <TicketButton
+              label="Enviar e-mail"
+              icon="mail-outline"
+              variant="secondary"
+              onPress={() => openSupportEmail()}
             />
           </TicketFormCard>
 

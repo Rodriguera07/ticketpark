@@ -6,7 +6,7 @@ const RESEND_API_URL = "https://api.resend.com/emails";
  * projeto Vercel; sem isso, request-password-reset.ts responde
  * "not_configured" em vez de tentar enviar.
  */
-export async function sendEmail(params: { to: string; subject: string; html: string }): Promise<void> {
+export async function sendEmail(params: { to: string; subject: string; html: string; replyTo?: string }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     throw new Error("RESEND_API_KEY não configurada.");
@@ -20,7 +20,13 @@ export async function sendEmail(params: { to: string; subject: string; html: str
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to: params.to, subject: params.subject, html: params.html }),
+    body: JSON.stringify({
+      from,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+    }),
   });
 
   if (!response.ok) {

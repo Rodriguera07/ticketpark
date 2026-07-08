@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, FORM_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
-import { APP_NAME, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
+import { APP_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { openSupportWhatsApp } from "@/shared/utils/support";
 
 interface Section {
@@ -73,7 +73,7 @@ const SECTIONS: Section[] = [
   {
     title: "9. Fale conosco",
     paragraphs: [
-      `Dúvidas sobre privacidade ou sobre o uso dos seus dados? Fale com o nosso suporte pelo WhatsApp ${SUPPORT_WHATSAPP_DISPLAY}.`,
+      `Dúvidas sobre privacidade ou sobre o uso dos seus dados? Fale com o nosso suporte pelo WhatsApp ${SUPPORT_WHATSAPP_DISPLAY} ou pelo e-mail ${SUPPORT_EMAIL}.`,
     ],
   },
 ];

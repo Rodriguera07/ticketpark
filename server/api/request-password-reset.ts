@@ -4,6 +4,7 @@ import { applyCors } from "../lib/cors";
 import { sendEmail } from "../lib/email";
 
 const CODE_TTL_SECONDS = 15 * 60;
+const SUPPORT_EMAIL = "suporteticketpark@outlook.com";
 
 function generateCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -42,7 +43,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await sendEmail({
       to: normalizedEmail,
       subject: "Código de recuperação de senha — TicketPark",
-      html: `<p>Seu código de recuperação de senha do TicketPark é:</p><h2 style="letter-spacing:4px">${code}</h2><p>Válido por 15 minutos. Se você não solicitou, pode ignorar este e-mail.</p>`,
+      replyTo: SUPPORT_EMAIL,
+      html: `<p>Seu código de recuperação de senha do TicketPark é:</p><h2 style="letter-spacing:4px">${code}</h2><p>Válido por 15 minutos. Se você não solicitou, pode ignorar este e-mail.</p><p>Dúvidas? Fale com a gente em ${SUPPORT_EMAIL}.</p>`,
     });
     res.status(200).json({ success: true });
   } catch (error) {

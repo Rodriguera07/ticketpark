@@ -6,6 +6,8 @@ export const APP_NAME = "TicketPark";
 export const SUPPORT_WHATSAPP_DISPLAY = "(13) 98828-6748";
 export const SUPPORT_WHATSAPP_NUMBER = "5513988286748";
 
+export const SUPPORT_EMAIL = "suporteticketpark@outlook.com";
+
 export const CURRENCY_FORMATTER = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
