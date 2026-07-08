@@ -1,19 +1,27 @@
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Ticket } from "@/domain/entities/Ticket";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
-
-const IS_WEB = Platform.OS === "web";
 
 interface DashboardVehicleCardProps {
   ticket: Ticket;
   onFinalize: () => void;
   onReprint: () => void;
   finalizing?: boolean;
+  // Card compacto (sem rótulo no botão de reimpressão) — usado nos layouts
+  // estreitos (app nativo e web abaixo do breakpoint) para ficar idêntico em
+  // ambos; a web larga, com mais espaço sobrando, mostra o rótulo completo.
+  compact?: boolean;
 }
 
-export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing = false }: DashboardVehicleCardProps) {
+export function DashboardVehicleCard({
+  ticket,
+  onFinalize,
+  onReprint,
+  finalizing = false,
+  compact = false,
+}: DashboardVehicleCardProps) {
   const isCar = ticket.vehicleType === "car";
 
   return (
@@ -66,12 +74,12 @@ export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing
           onPress={onReprint}
           disabled={finalizing}
           style={({ pressed }) => [
-            IS_WEB ? styles.secondaryButton : styles.secondaryButtonCompact,
+            compact ? styles.secondaryButtonCompact : styles.secondaryButton,
             pressed && styles.buttonPressed,
           ]}
         >
           <Ionicons name="print-outline" size={16} color={ticketColors.textPrimary} />
-          {IS_WEB && <Text style={styles.secondaryButtonLabel}>Reimprimir</Text>}
+          {!compact && <Text style={styles.secondaryButtonLabel}>Reimprimir</Text>}
         </Pressable>
       </View>
     </View>

@@ -1,12 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { router, useSegments } from "expo-router";
 import { colors } from "@/presentation/theme/colors";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 
 const TAB_ORDER = ["index", "relatorios", "entrada", "historico", "ajustes"] as const;
+type TabName = (typeof TAB_ORDER)[number];
 
-const TAB_META: Record<(typeof TAB_ORDER)[number], { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+const TAB_META: Record<TabName, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
   index: { label: "Painel", icon: "grid-outline" },
   relatorios: { label: "Relatórios", icon: "bar-chart-outline" },
   entrada: { label: "Nova entrada", icon: "add" },
@@ -14,28 +16,25 @@ const TAB_META: Record<(typeof TAB_ORDER)[number], { label: string; icon: keyof 
   ajustes: { label: "Ajustes", icon: "settings-outline" },
 };
 
-export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
-  const routesByName = new Map(state.routes.map((route, index) => [route.name, { route, index }]));
+interface TabBarViewProps {
+  activeName: string;
+  onPress: (name: TabName) => void;
+}
 
+// Visual compartilhado pela barra de abas nativa (dentro do Tabs do
+// react-navigation) e pela versão web estreita (navegação por Slot do
+// expo-router) — garante que o app no navegador do celular fique idêntico
+// ao app nativo, em vez de reaproveitar o sidebar/hamburguer da web larga.
+function TabBarView({ activeName, onPress }: TabBarViewProps) {
   return (
     <View style={styles.bar}>
       {TAB_ORDER.map((name) => {
-        const entry = routesByName.get(name);
-        if (!entry) return null;
-        const { route, index } = entry;
         const meta = TAB_META[name];
-        const isFocused = state.index === index;
-
-        const handlePress = () => {
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
-          }
-        };
+        const isFocused = name === activeName;
 
         if (name === "entrada") {
           return (
-            <Pressable key={name} onPress={handlePress} style={styles.centerItem}>
+            <Pressable key={name} onPress={() => onPress(name)} style={styles.centerItem}>
               <View style={styles.centerButton}>
                 <Ionicons name="add" size={28} color={ticketColors.accentText} />
               </View>
@@ -45,7 +44,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
         }
 
         return (
-          <Pressable key={name} onPress={handlePress} style={styles.item}>
+          <Pressable key={name} onPress={() => onPress(name)} style={styles.item}>
             <Ionicons name={meta.icon} size={22} color={isFocused ? ticketColors.accent : colors.textSecondary} />
             <Text style={[styles.label, isFocused && styles.labelActive]}>{meta.label}</Text>
           </Pressable>
@@ -53,6 +52,46 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
       })}
     </View>
   );
+}
+
+export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
+  const routesByName = new Map(state.routes.map((route, index) => [route.name, { route, index }]));
+  const activeRouteName = state.routes[state.index]?.name ?? "index";
+
+  const handlePress = (name: TabName) => {
+    const entry = routesByName.get(name);
+    if (!entry) return;
+    const { route, index } = entry;
+    const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+    if (state.index !== index && !event.defaultPrevented) {
+      navigation.navigate(route.name);
+    }
+  };
+
+  return <TabBarView activeName={activeRouteName} onPress={handlePress} />;
+}
+
+// Equivalente ao MobileTabBar acima, mas para a área (tabs) na web: ali a
+// navegação é feita por rotas do expo-router (Slot), não pelo Tabs do
+// react-navigation, então a ativação/troca de aba usa segments + router.push.
+const TAB_HREFS: Record<TabName, "/(tabs)" | "/(tabs)/relatorios" | "/(tabs)/entrada" | "/(tabs)/historico" | "/(tabs)/ajustes"> = {
+  index: "/(tabs)",
+  relatorios: "/(tabs)/relatorios",
+  entrada: "/(tabs)/entrada",
+  historico: "/(tabs)/historico",
+  ajustes: "/(tabs)/ajustes",
+};
+
+export function WebMobileTabBar() {
+  const segments = useSegments();
+  const activeSegment = segments[segments.length - 1] ?? "index";
+  const activeName = activeSegment === "(tabs)" ? "index" : activeSegment;
+
+  const handlePress = (name: TabName) => {
+    router.push(TAB_HREFS[name]);
+  };
+
+  return <TabBarView activeName={activeName} onPress={handlePress} />;
 }
 
 const styles = StyleSheet.create({

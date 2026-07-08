@@ -119,6 +119,7 @@ export function DashboardScreen() {
             finalizing={finalizingId === item.id}
             onFinalize={() => handleFinalize(item)}
             onReprint={() => handleReprint(item)}
+            compact={!isWideWeb}
           />
         )}
         ListHeaderComponent={
