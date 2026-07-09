@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,13 +17,25 @@ import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
 import { AnimatedBackground } from "@/presentation/components/AnimatedBackground";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { APP_NAME } from "@/shared/constants/app";
+import { APP_NAME, CURRENCY_FORMATTER, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
 
 type Mode = "login" | "register";
 
+const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; description: string }[] = [
+  { icon: "exit-outline", title: "Entradas e saídas", description: "Registre cada veículo em poucos toques." },
+  { icon: "print-outline", title: "Tickets e cobranças", description: "Impressão e pagamento na saída, sem fila." },
+  {
+    icon: "bar-chart-outline",
+    title: "Faturamento em tempo real",
+    description: "Acompanhe o caixa do dia de qualquer lugar.",
+  },
+];
+
 export function AuthScreen() {
   const { login, register, loginWithGoogle } = useAuth();
+  const { width } = useWindowDimensions();
+  const isWideWeb = Platform.OS === "web" && width >= WEB_NARROW_BREAKPOINT;
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -102,28 +115,28 @@ export function AuthScreen() {
     }
   }
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <AnimatedBackground />
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandRow}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoLetter}>P</Text>
-          </View>
-          <Text style={styles.wordmark}>
-            <Text style={styles.wordmarkTicket}>Ticket</Text>
-            <Text style={styles.wordmarkPark}>Park</Text>
-          </Text>
-        </View>
+  const brandBlock = (
+    <View style={styles.brandRow}>
+      <View style={styles.logoBadge}>
+        <Text style={styles.logoLetter}>P</Text>
+      </View>
+      <Text style={styles.wordmark}>
+        <Text style={styles.wordmarkTicket}>Ticket</Text>
+        <Text style={styles.wordmarkPark}>Park</Text>
+      </Text>
+    </View>
+  );
 
-        <Text style={styles.heroDescription}>
-          O jeito rápido de controlar o pátio: registre entradas e saídas, gere tickets e cobranças em segundos e
-          acompanhe o faturamento do seu estacionamento em tempo real.
-        </Text>
+  const footerBlock = (
+    <>
+      <Text style={styles.footerText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
+      <Pressable onPress={() => router.push("/privacy-policy")} hitSlop={8}>
+        <Text style={styles.privacyLink}>Política de Privacidade</Text>
+      </Pressable>
+    </>
+  );
 
+  const cardBlock = (
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <View style={styles.metaRow}>
@@ -258,11 +271,89 @@ export function AuthScreen() {
             </Pressable>
           </View>
         </View>
+  );
 
-        <Text style={styles.footerText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
-        <Pressable onPress={() => router.push("/privacy-policy")} hitSlop={8}>
-          <Text style={styles.privacyLink}>Política de Privacidade</Text>
-        </Pressable>
+  if (isWideWeb) {
+    return (
+      <KeyboardAvoidingView style={styles.page} behavior={undefined}>
+        <View style={styles.wideRow}>
+          <View style={styles.leftPanel}>
+            {brandBlock}
+
+            <View style={styles.leftContent}>
+              <Text style={styles.eyebrow}>PAINEL DO OPERADOR</Text>
+              <Text style={styles.headline}>
+                Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
+              </Text>
+              <Text style={styles.leftDescription}>
+                Registre entradas e saídas, gere tickets e cobranças na hora e acompanhe o faturamento do seu
+                estacionamento em tempo real.
+              </Text>
+
+              <View style={styles.featureList}>
+                {FEATURES.map((feature) => (
+                  <View key={feature.title} style={styles.featureRow}>
+                    <View style={styles.featureIconBadge}>
+                      <Ionicons name={feature.icon} size={18} color={ticketColors.accent} />
+                    </View>
+                    <View style={styles.featureTextGroup}>
+                      <Text style={styles.featureTitle}>{feature.title}</Text>
+                      <Text style={styles.featureDescription}>{feature.description}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.decorativeCard}>
+              <View style={styles.decorativeTopRow}>
+                <Text style={styles.decorativeEyebrow}>VAGA</Text>
+                <View style={styles.decorativeSpotBadge}>
+                  <Text style={styles.decorativeSpotText}>M-01</Text>
+                </View>
+              </View>
+              <View style={styles.decorativeVehicleRow}>
+                <View style={styles.decorativeVehicleIcon}>
+                  <Ionicons name="bicycle-outline" size={20} color={ticketColors.textPrimary} />
+                </View>
+                <View>
+                  <Text style={styles.decorativePlate}>QXR4F88</Text>
+                  <Text style={styles.decorativeModel}>Yamaha Fazer 250</Text>
+                </View>
+              </View>
+              <Text style={styles.decorativeEntry}>Entrada às 16:30 · há 5 min</Text>
+
+              <View style={styles.decorativeTag}>
+                <Text style={styles.decorativeTagLabel}>FATURAMENTO HOJE</Text>
+                <Text style={styles.decorativeTagValue}>{CURRENCY_FORMATTER.format(730)}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.leftFooterText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.wideRightScroll} keyboardShouldPersistTaps="handled">
+            {cardBlock}
+            {footerBlock}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <AnimatedBackground />
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {brandBlock}
+
+        <Text style={styles.heroDescription}>
+          O jeito rápido de controlar o pátio: registre entradas e saídas, gere tickets e cobranças em segundos e
+          acompanhe o faturamento do seu estacionamento em tempo real.
+        </Text>
+
+        {cardBlock}
+        {footerBlock}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -280,6 +371,174 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
+    paddingVertical: 40,
+    gap: 20,
+  },
+  wideRow: {
+    flex: 1,
+    flexDirection: "row",
+  },
+  leftPanel: {
+    flex: 1,
+    maxWidth: 640,
+    paddingHorizontal: 56,
+    paddingVertical: 48,
+    justifyContent: "center",
+    gap: 48,
+  },
+  leftContent: {
+    gap: 16,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 2,
+    color: ticketColors.link,
+  },
+  headline: {
+    fontSize: 44,
+    lineHeight: 50,
+    fontWeight: "800",
+    color: "#F5F5F0",
+    maxWidth: 480,
+  },
+  headlineAccent: {
+    color: ticketColors.accent,
+  },
+  leftDescription: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.65)",
+    maxWidth: 440,
+  },
+  featureList: {
+    gap: 18,
+    marginTop: 8,
+  },
+  featureRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  featureIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(244, 239, 226, 0.08)",
+  },
+  featureTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  featureTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#F5F5F0",
+  },
+  featureDescription: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.55)",
+  },
+  decorativeCard: {
+    width: 260,
+    backgroundColor: ticketColors.card,
+    borderRadius: 18,
+    padding: 16,
+    gap: 10,
+    transform: [{ rotate: "-3deg" }],
+  },
+  decorativeTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  decorativeEyebrow: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: ticketColors.textMuted,
+  },
+  decorativeSpotBadge: {
+    backgroundColor: ticketColors.cardAlt,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  decorativeSpotText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: ticketColors.textPrimary,
+  },
+  decorativeVehicleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  decorativeVehicleIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: ticketColors.cardAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  decorativePlate: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: ticketColors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  decorativeModel: {
+    fontSize: 12,
+    color: ticketColors.textMuted,
+  },
+  decorativeEntry: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
+    borderTopWidth: 1,
+    borderStyle: "dashed",
+    borderTopColor: ticketColors.inputBorder,
+    paddingTop: 8,
+  },
+  decorativeTag: {
+    position: "absolute",
+    top: -46,
+    right: -24,
+    backgroundColor: ticketColors.accent,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 2,
+    transform: [{ rotate: "4deg" }],
+  },
+  decorativeTagLabel: {
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+    color: ticketColors.accentText,
+    opacity: 0.75,
+  },
+  decorativeTagValue: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: ticketColors.accentText,
+  },
+  leftFooterText: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: ticketColors.footerText,
+  },
+  wideRightScroll: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 40,
     paddingVertical: 40,
     gap: 20,
   },

@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, StyleSheet, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/presentation/theme/colors";
+import { WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
 
@@ -22,15 +23,20 @@ function RootNavigation() {
   const { loading: trialLoading, isBlocked } = useTrial();
   const segments = useSegments();
   const router = useRouter();
+  const { width } = useWindowDimensions();
 
   // Na web, o app roda dentro de um "quadro" de celular (para as telas de
-  // auth/checkout/bloqueio, desenhadas como um ticket de estacionamento).
-  // A área (tabs) é a exceção: no painel do pátio a web ganha um layout de
-  // dashboard com sidebar (acima do breakpoint), então ali o conteúdo deve
-  // ocupar a largura toda — a distinção sidebar/barra de abas é decidida
-  // dentro de app/(tabs)/_layout.tsx.
+  // checkout/bloqueio/etc., desenhadas como um ticket de estacionamento).
+  // A área (tabs) é uma exceção total: no painel do pátio a web ganha um
+  // layout de dashboard com sidebar (acima do breakpoint), então ali o
+  // conteúdo deve ocupar a largura toda — a distinção sidebar/barra de abas
+  // é decidida dentro de app/(tabs)/_layout.tsx. A tela de auth é uma
+  // exceção parcial: acima do breakpoint vira um layout dividido (painel de
+  // marketing + card), mas abaixo dele mantém o "quadro" de celular normal
+  // (a própria AuthScreen decide isso internamente com o mesmo breakpoint).
   const isTabsArea = segments[0] === "(tabs)";
-  const useWideFrame = Platform.OS === "web" && isTabsArea;
+  const isWideAuthArea = segments[0] === "auth" && width >= WEB_NARROW_BREAKPOINT;
+  const useWideFrame = Platform.OS === "web" && (isTabsArea || isWideAuthArea);
 
   useEffect(() => {
     if (authLoading || trialLoading) return;

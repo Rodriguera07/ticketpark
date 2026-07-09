@@ -1,0 +1,78 @@
+import type { ComponentType, CSSProperties, InputHTMLAttributes } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
+
+// @react-native-community/datetimepicker não tem implementação web (o
+// arquivo genérico do pacote só faz console.warn e retorna null nessa
+// plataforma) — por isso os seletores de data do relatório simplesmente não
+// abriam nada no navegador. Um <input type="date"> nativo resolve sem
+// precisar de mais uma dependência; escapamos da tipagem JSX do React
+// Native (que não conhece tags HTML) tratando a tag como componente.
+const WebInput = "input" as unknown as ComponentType<
+  InputHTMLAttributes<HTMLInputElement> & { style?: CSSProperties }
+>;
+
+interface WebDateFieldProps {
+  label: string;
+  value: Date;
+  onChange: (date: Date) => void;
+  minDate?: Date;
+  maxDate?: Date;
+}
+
+function toInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function fromInputValue(raw: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+export function WebDateField({ label, value, onChange, minDate, maxDate }: WebDateFieldProps) {
+  return (
+    <View style={styles.wrapper}>
+      <Text style={styles.label}>{label}</Text>
+      <WebInput
+        type="date"
+        value={toInputValue(value)}
+        min={minDate ? toInputValue(minDate) : undefined}
+        max={maxDate ? toInputValue(maxDate) : undefined}
+        onChange={(event) => {
+          const parsed = fromInputValue(event.target.value);
+          if (parsed) onChange(parsed);
+        }}
+        style={inputStyle}
+      />
+    </View>
+  );
+}
+
+const inputStyle: CSSProperties = {
+  border: "none",
+  outline: "none",
+  background: "transparent",
+  padding: 0,
+  fontFamily: "inherit",
+  fontSize: 15,
+  fontWeight: 700,
+  color: ticketColors.textPrimary,
+  width: "100%",
+  cursor: "pointer",
+};
+
+const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
+  },
+});

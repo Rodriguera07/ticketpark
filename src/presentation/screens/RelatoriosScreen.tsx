@@ -7,6 +7,7 @@ import { PeriodReport } from "@/domain/entities/Report";
 import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
+import { WebDateField } from "@/presentation/components/ticket/WebDateField";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { endOfDay, formatDateShort, startOfDay } from "@/shared/utils/formatters";
@@ -112,40 +113,79 @@ export function RelatoriosScreen() {
         <TicketFormCard>
           <Text style={styles.sectionLabel}>Período customizado</Text>
 
-          <View style={styles.dateRow}>
-            <Pressable
-              style={styles.dateField}
-              onPress={() => setActivePicker(activePicker === "start" ? null : "start")}
-            >
-              <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-              <View>
-                <Text style={styles.dateLabel}>Início</Text>
-                <Text style={styles.dateValue}>{formatDateShort(startDate)}</Text>
+          {Platform.OS === "web" ? (
+            <View style={styles.dateRow}>
+              <View style={styles.dateField}>
+                <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+                <WebDateField
+                  label="Início"
+                  value={startDate}
+                  maxDate={endDate}
+                  onChange={(selected) => {
+                    const nextStart = startOfDay(selected);
+                    setStartDate(nextStart);
+                    if (nextStart > endDate) setEndDate(endOfDay(selected));
+                    setQuickFilter(null);
+                    setReport(null);
+                  }}
+                />
               </View>
-            </Pressable>
 
-            <Pressable style={styles.dateField} onPress={() => setActivePicker(activePicker === "end" ? null : "end")}>
-              <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-              <View>
-                <Text style={styles.dateLabel}>Fim</Text>
-                <Text style={styles.dateValue}>{formatDateShort(endDate)}</Text>
+              <View style={styles.dateField}>
+                <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+                <WebDateField
+                  label="Fim"
+                  value={endDate}
+                  minDate={startDate}
+                  onChange={(selected) => {
+                    setEndDate(endOfDay(selected));
+                    setQuickFilter(null);
+                    setReport(null);
+                  }}
+                />
               </View>
-            </Pressable>
-          </View>
+            </View>
+          ) : (
+            <>
+              <View style={styles.dateRow}>
+                <Pressable
+                  style={styles.dateField}
+                  onPress={() => setActivePicker(activePicker === "start" ? null : "start")}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+                  <View>
+                    <Text style={styles.dateLabel}>Início</Text>
+                    <Text style={styles.dateValue}>{formatDateShort(startDate)}</Text>
+                  </View>
+                </Pressable>
 
-          {activePicker && (
-            <DateTimePicker
-              value={activePicker === "start" ? startDate : endDate}
-              mode="date"
-              display={Platform.OS === "ios" ? "inline" : "default"}
-              onChange={handlePickDate}
-              maximumDate={activePicker === "start" ? endDate : undefined}
-              minimumDate={activePicker === "end" ? startDate : undefined}
-            />
-          )}
+                <Pressable
+                  style={styles.dateField}
+                  onPress={() => setActivePicker(activePicker === "end" ? null : "end")}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+                  <View>
+                    <Text style={styles.dateLabel}>Fim</Text>
+                    <Text style={styles.dateValue}>{formatDateShort(endDate)}</Text>
+                  </View>
+                </Pressable>
+              </View>
 
-          {Platform.OS === "ios" && activePicker && (
-            <TicketButton label="Concluir" variant="secondary" onPress={() => setActivePicker(null)} />
+              {activePicker && (
+                <DateTimePicker
+                  value={activePicker === "start" ? startDate : endDate}
+                  mode="date"
+                  display={Platform.OS === "ios" ? "inline" : "default"}
+                  onChange={handlePickDate}
+                  maximumDate={activePicker === "start" ? endDate : undefined}
+                  minimumDate={activePicker === "end" ? startDate : undefined}
+                />
+              )}
+
+              {Platform.OS === "ios" && activePicker && (
+                <TicketButton label="Concluir" variant="secondary" onPress={() => setActivePicker(null)} />
+              )}
+            </>
           )}
         </TicketFormCard>
 
