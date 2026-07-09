@@ -1,7 +1,7 @@
 // Só serve pra mandar/conferir o código de verificação por e-mail — a troca
-// da senha em si continua 100% local (ver AuthLocalDataSource.resetPassword),
-// já que as contas nunca saem do dispositivo. Reaproveita o mesmo backend
-// (server/) e a mesma env var do fluxo de pagamento — é o mesmo deploy.
+// da senha em si acontece via /api/reset-password (ver
+// AuthApiDataSource.resetPassword). Reaproveita o mesmo backend (server/) e
+// a mesma env var do fluxo de pagamento — é o mesmo deploy.
 export class PasswordResetNotConfiguredError extends Error {
   constructor() {
     super("Recuperação por e-mail ainda não configurada.");

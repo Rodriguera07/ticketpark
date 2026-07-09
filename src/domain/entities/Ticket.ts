@@ -29,6 +29,9 @@ export interface DashboardOverview {
   todayExitsCount: number;
   averageStayMinutes: number | null;
   lastExitAt: string | null;
+  // Últimas saídas de hoje, mais recente primeiro — alimenta o painel
+  // "Saídas recentes" do dashboard na web larga.
+  recentExits: Ticket[];
 }
 
 export interface NewTicketInput {

@@ -46,7 +46,7 @@ export interface IPrinterAdapter {
   printRaw(payload: string): Promise<PrintResult>;
 }
 
-/** Adaptador padrão usado enquanto nenhum SDK nativo está integrado. */
+/** Adaptador padrão usado enquanto nenhum SDK nativo está integrado (fora da web). */
 export class MockPrinterAdapter implements IPrinterAdapter {
   async isConnected(): Promise<boolean> {
     return true;
@@ -55,6 +55,88 @@ export class MockPrinterAdapter implements IPrinterAdapter {
   async printRaw(payload: string): Promise<PrintResult> {
     console.log(`[PrintService:mock] Enviando comprovante para a impressora:\n${payload}`);
     return { success: true, message: "Comprovante enviado para a impressora (simulado)." };
+  }
+}
+
+// Comandos ESC/POS que envolvem o corpo do comprovante (ver
+// buildEntryReceiptEscPos/buildExitReceiptEscPos) — removidos aqui para
+// renderizar como HTML, já que o navegador não entende bytes de controle.
+// FEED ("\x0A", só uma quebra de linha) fica de fora de propósito: o corpo
+// usa a mesma quebra de linha internamente (lines.join("\n")), então
+// removê-la também apagaria a formatação inteira do comprovante — os FEEDs
+// de verdade (só no fim do payload) somem com o .trim() abaixo.
+const ESC_POS_CONTROL_CODES = new RegExp(
+  [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, ESC_POS.ALIGN_CENTER, ESC_POS.BOLD_ON, ESC_POS.BOLD_OFF, ESC_POS.CUT]
+    .map((code) => code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|"),
+  "g"
+);
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Adaptador real para a versão web: em vez de comandos ESC/POS (que exigem
+ * uma impressora térmica física conectada por Bluetooth/USB), abre o
+ * diálogo de impressão nativo do navegador com o comprovante formatado —
+ * imprime de verdade em qualquer impressora instalada no computador
+ * (inclusive térmicas com driver Windows/macOS).
+ */
+export class WebPrintAdapter implements IPrinterAdapter {
+  async isConnected(): Promise<boolean> {
+    return typeof window !== "undefined" && typeof window.print === "function";
+  }
+
+  async printRaw(payload: string): Promise<PrintResult> {
+    if (typeof window === "undefined") {
+      return { success: false, message: "Impressão não disponível neste ambiente." };
+    }
+
+    const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
+    const printWindow = window.open("", "_blank", "width=380,height=600");
+    if (!printWindow) {
+      return {
+        success: false,
+        message: "Não foi possível abrir a janela de impressão. Verifique o bloqueador de pop-ups do navegador.",
+      };
+    }
+
+    printWindow.document.write(
+      `<!DOCTYPE html><html><head><title>Comprovante</title><style>` +
+        `@page { margin: 8mm; } ` +
+        `body { font-family: "Courier New", Courier, monospace; font-size: 12px; line-height: 1.4; ` +
+        `white-space: pre-wrap; margin: 0; padding: 12px; }` +
+        `</style></head><body>${escapeHtml(text)}</body></html>`
+    );
+    printWindow.document.close();
+
+    await new Promise<void>((resolve) => {
+      let triggered = false;
+      const triggerPrint = () => {
+        if (triggered) return;
+        triggered = true;
+        printWindow.focus();
+        printWindow.print();
+        resolve();
+      };
+      if (printWindow.document.readyState === "complete") {
+        triggerPrint();
+      } else {
+        printWindow.onload = triggerPrint;
+        // Alguns navegadores não disparam onload de forma confiável para
+        // documentos escritos via document.write — garante que o diálogo
+        // de impressão sempre abra mesmo assim.
+        setTimeout(triggerPrint, 300);
+      }
+    });
+
+    printWindow.onafterprint = () => printWindow.close();
+
+    return { success: true, message: "Comprovante enviado para impressão." };
   }
 }
 

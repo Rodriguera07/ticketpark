@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
+import { Platform } from "react-native";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
@@ -9,7 +10,7 @@ import { GetPeriodReportUseCase } from "@/domain/usecases/GetPeriodReportUseCase
 import { GetTicketHistoryUseCase } from "@/domain/usecases/GetTicketHistoryUseCase";
 import { TicketLocalDataSource } from "@/data/datasources/TicketLocalDataSource";
 import { TicketRepositoryImpl } from "@/data/repositories/TicketRepositoryImpl";
-import { ExitReceiptData, PrintResult, PrintService } from "@/data/services/PrintService";
+import { ExitReceiptData, PrintResult, PrintService, WebPrintAdapter } from "@/data/services/PrintService";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
@@ -20,7 +21,10 @@ const reprintReceiptUseCase = new ReprintReceiptUseCase(ticketRepository);
 const registerVehicleEntryUseCase = new RegisterVehicleEntryUseCase(ticketRepository);
 const getPeriodReportUseCase = new GetPeriodReportUseCase(ticketRepository);
 const getTicketHistoryUseCase = new GetTicketHistoryUseCase(ticketRepository);
-const printService = new PrintService();
+// Na web, imprime de verdade via diálogo do navegador. Fora dela, nenhum SDK
+// de impressora térmica está integrado ainda (ver WebPrintAdapter em
+// PrintService.ts para o motivo), então mantém o adaptador simulado.
+const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : undefined);
 
 interface TicketsContextValue {
   tickets: Ticket[];
@@ -30,6 +34,7 @@ interface TicketsContextValue {
   todayExitsCount: number;
   averageStayMinutes: number | null;
   lastExitAt: string | null;
+  recentExits: Ticket[];
   finalizingId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
@@ -54,6 +59,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [todayExitsCount, setTodayExitsCount] = useState(0);
   const [averageStayMinutes, setAverageStayMinutes] = useState<number | null>(null);
   const [lastExitAt, setLastExitAt] = useState<string | null>(null);
+  const [recentExits, setRecentExits] = useState<Ticket[]>([]);
   const [finalizingId, setFinalizingId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
 
@@ -65,6 +71,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     setTodayExitsCount(overview.todayExitsCount);
     setAverageStayMinutes(overview.averageStayMinutes);
     setLastExitAt(overview.lastExitAt);
+    setRecentExits(overview.recentExits);
   }, []);
 
   useEffect(() => {
@@ -137,6 +144,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       todayExitsCount,
       averageStayMinutes,
       lastExitAt,
+      recentExits,
       finalizingId,
       registering,
       registerEntry,
@@ -157,6 +165,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       todayExitsCount,
       averageStayMinutes,
       lastExitAt,
+      recentExits,
       finalizingId,
       registering,
       registerEntry,

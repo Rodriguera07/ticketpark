@@ -6,9 +6,9 @@ import * as Google from "expo-auth-session/providers/google";
 // que o Google redireciona de volta.
 WebBrowser.maybeCompleteAuthSession();
 
-// Sem backend próprio para validar assinatura de token, tratamos o e-mail
-// que o próprio Google já verificou como suficiente para autenticar --
-// mesmo nível de confiança que o resto do auth local (ver AuthLocalDataSource).
+// Sem verificação de assinatura do id_token aqui, tratamos o e-mail que o
+// próprio Google já verificou como suficiente para autenticar -- mesmo
+// nível de confiança aplicado no backend (ver server/api/google-login.ts).
 function decodeGoogleIdToken(idToken: string): { email: string } | null {
   try {
     const payload = idToken.split(".")[1];

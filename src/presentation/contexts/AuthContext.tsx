@@ -7,12 +7,12 @@ import { LoginWithGoogleUseCase } from "@/domain/usecases/LoginWithGoogleUseCase
 import { LogoutUserUseCase } from "@/domain/usecases/LogoutUserUseCase";
 import { GetCurrentUserUseCase } from "@/domain/usecases/GetCurrentUserUseCase";
 import { ResetPasswordUseCase } from "@/domain/usecases/ResetPasswordUseCase";
-import { AuthLocalDataSource } from "@/data/datasources/AuthLocalDataSource";
+import { AuthApiDataSource } from "@/data/datasources/AuthApiDataSource";
 import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
 import { PasswordResetApiClient } from "@/data/services/PasswordResetApiClient";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
-const authRepository = new AuthRepositoryImpl(new AuthLocalDataSource());
+const authRepository = new AuthRepositoryImpl(new AuthApiDataSource());
 const registerUserUseCase = new RegisterUserUseCase(authRepository);
 const loginUserUseCase = new LoginUserUseCase(authRepository);
 const loginWithGoogleUseCase = new LoginWithGoogleUseCase(authRepository);
@@ -31,8 +31,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   // Fluxo "Esqueci minha senha": 1) requestPasswordResetCode manda um código
   // de 6 dígitos por e-mail (via backend); 2) confirmPasswordReset confere o
-  // código com o backend e, se bater, troca a senha localmente (a conta em
-  // si nunca sai do dispositivo — ver AuthLocalDataSource).
+  // código com o backend e, se bater, troca a senha no backend também (ver
+  // AuthApiDataSource.resetPassword).
   requestPasswordResetCode: (email: string) => Promise<void>;
   confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<void>;
 }

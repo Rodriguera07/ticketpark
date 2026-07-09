@@ -11,10 +11,9 @@ function generateCode(): string {
 }
 
 /**
- * Só envia o código por e-mail — não sabe (nem precisa saber) se a conta
- * existe de verdade, já que contas vivem só no AsyncStorage do app (ver
- * AuthLocalDataSource). Quem decide se vale a pena chamar este endpoint é o
- * app, checando localmente antes.
+ * Só envia o código por e-mail — não confere aqui se a conta existe ou tem
+ * senha própria; quem decide se vale a pena chamar este endpoint é o app,
+ * checando antes via /api/account-provider (ver AuthApiDataSource).
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;

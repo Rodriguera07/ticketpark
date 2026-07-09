@@ -25,6 +25,11 @@ export class GetDashboardOverviewUseCase {
           return sum + (exit - new Date(ticket.entryTime).getTime()) / 60000;
         }, 0) / closedToday.length
       : null;
+    // getTicketsClosedBetween não garante ordem — ordena por saída mais
+    // recente antes de mostrar no painel "Saídas recentes" do dashboard.
+    const recentExits = [...closedToday]
+      .sort((a, b) => new Date(b.exitTime as string).getTime() - new Date(a.exitTime as string).getTime())
+      .slice(0, 5);
 
     return {
       tickets,
@@ -34,6 +39,7 @@ export class GetDashboardOverviewUseCase {
       todayExitsCount: closedToday.length,
       averageStayMinutes,
       lastExitAt,
+      recentExits,
     };
   }
 }

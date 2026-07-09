@@ -4,8 +4,8 @@ import { applyCors } from "../lib/cors";
 
 /**
  * Confere o código de uso único gerado por request-password-reset.ts. Só
- * confirma posse do e-mail — a troca de senha em si acontece depois, 100%
- * local no app (ver AuthLocalDataSource.resetPassword).
+ * confirma posse do e-mail — a troca de senha em si acontece depois, via
+ * /api/reset-password (ver AuthApiDataSource.resetPassword).
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;

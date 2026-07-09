@@ -1,9 +1,9 @@
 import { User } from "@/domain/entities/User";
 import { IAuthRepository } from "@/domain/repositories/IAuthRepository";
-import { AuthLocalDataSource } from "@/data/datasources/AuthLocalDataSource";
+import { AuthApiDataSource } from "@/data/datasources/AuthApiDataSource";
 
 export class AuthRepositoryImpl implements IAuthRepository {
-  constructor(private readonly dataSource: AuthLocalDataSource) {}
+  constructor(private readonly dataSource: AuthApiDataSource) {}
 
   register(email: string, password: string): Promise<User> {
     return this.dataSource.register(email, password);

@@ -23,6 +23,15 @@ function RootNavigation() {
   const segments = useSegments();
   const router = useRouter();
 
+  // Na web, o app roda dentro de um "quadro" de celular (para as telas de
+  // auth/checkout/bloqueio, desenhadas como um ticket de estacionamento).
+  // A área (tabs) é a exceção: no painel do pátio a web ganha um layout de
+  // dashboard com sidebar (acima do breakpoint), então ali o conteúdo deve
+  // ocupar a largura toda — a distinção sidebar/barra de abas é decidida
+  // dentro de app/(tabs)/_layout.tsx.
+  const isTabsArea = segments[0] === "(tabs)";
+  const useWideFrame = Platform.OS === "web" && isTabsArea;
+
   useEffect(() => {
     if (authLoading || trialLoading) return;
 
@@ -68,7 +77,7 @@ function RootNavigation() {
 
   return (
     <View style={webBackdrop}>
-      <View style={getWebFrame()}>
+      <View style={getWebFrame(useWideFrame)}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="auth" />
@@ -98,11 +107,13 @@ const webBackdrop: ViewStyle =
     ? ({ flex: 1, alignItems: "center", backgroundColor: "#0A0A0A", minHeight: "100dvh" } as unknown as ViewStyle)
     : { flex: 1 };
 
-// O app inteiro (painel do pátio incluso) roda dentro de um "quadro" de
-// celular na web — mesmo em telas largas, a experiência web fica idêntica
-// ao app nativo em vez de virar um dashboard de desktop separado.
-function getWebFrame(): ViewStyle {
+// O painel do pátio (área "(tabs)") ganha um layout de dashboard com sidebar
+// na web larga, então não deve ficar preso à largura de celular — as demais
+// telas (auth/checkout/bloqueio/etc.) mantêm o "quadro" para preservar a
+// proporção de ticket de estacionamento com que foram desenhadas.
+function getWebFrame(wide: boolean): ViewStyle {
   if (Platform.OS !== "web") return { flex: 1 };
+  if (wide) return { flex: 1, width: "100%" };
 
   return {
     flex: 1,
