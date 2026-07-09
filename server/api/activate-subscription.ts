@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/asaas";
+import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { activateMonthlySubscription } from "../lib/subscriptionStore";
 import { applyCors } from "../lib/cors";
 
@@ -23,8 +23,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    // Nunca confia na palavra do app: busca a cobrança dedicada direto na
-    // Asaas por ID (não uma heurística) e confere que ela pertence
+    // Nunca confia na palavra do app: busca a cobrança dedicada direto no
+    // Mercado Pago por ID (não uma heurística) e confere que ela pertence
     // realmente a esta conta e que o valor pago bate com o plano, antes de
     // persistir a assinatura como ativa.
     const payment = await getPaymentById(chargeId);

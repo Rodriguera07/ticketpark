@@ -3,7 +3,7 @@ import { Subscription } from "@/domain/entities/Subscription";
 /**
  * Fala apenas com o backend próprio (ver /server). O app nunca decide
  * sozinho se a assinatura está ativa — só exibe o que o servidor calculou,
- * depois de reverificar o pagamento com a Asaas do lado de lá.
+ * depois de reverificar o pagamento com o Mercado Pago do lado de lá.
  */
 export class SubscriptionApiClient {
   constructor(private readonly apiBaseUrl: string | undefined = process.env.EXPO_PUBLIC_PAYMENT_API_URL) {}

@@ -1,38 +1,38 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/asaas";
+import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { activateMonthlySubscription } from "../lib/subscriptionStore";
 
-const RELEVANT_EVENTS = new Set(["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED_IN_CASH"]);
-
+/**
+ * Mercado Pago manda o ID da cobrança de duas formas: no corpo
+ * ({ type: "payment", data: { id } }, formato "webhooks v2") ou por query
+ * string (?type=payment&data.id=..., formato IPN legado) — aceita as duas.
+ *
+ * Sem verificação de assinatura aqui (essa notification_url é passada
+ * direto na criação do pagamento, não pelo webhook cadastrado no painel,
+ * que é o único jeito de ganhar o segredo HMAC do x-signature) — a
+ * segurança real é a mesma regra de activate-subscription: nunca confia no
+ * ID recebido, sempre rebusca a cobrança fresca no Mercado Pago por ID e só
+ * ativa se ela realmente pertencer à conta e o valor bater com o plano.
+ */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== "POST") {
+  if (req.method !== "POST" && req.method !== "GET") {
     res.status(405).json({ error: "Método não permitido" });
     return;
   }
 
-  const expectedToken = process.env.ASAAS_WEBHOOK_TOKEN;
-  if (!expectedToken) {
-    res.status(500).json({ error: "Configuração do webhook ausente no servidor (ASAAS_WEBHOOK_TOKEN)." });
-    return;
-  }
-  if (req.headers["asaas-access-token"] !== expectedToken) {
-    res.status(401).json({ error: "Token do webhook inválido." });
-    return;
-  }
+  const body = (req.body ?? {}) as { type?: string; data?: { id?: string } };
+  const query = req.query as { type?: string; topic?: string; "data.id"?: string; id?: string };
 
-  const { event, payment } = (req.body ?? {}) as { event?: string; payment?: { id?: string } };
+  const notificationType = body.type ?? query.type ?? query.topic;
+  const paymentId = body.data?.id ?? query["data.id"] ?? query.id;
 
-  // Ignora eventos que não indicam pagamento recebido (ex.: PAYMENT_OVERDUE,
-  // PAYMENT_CREATED) — só reagimos ao dinheiro efetivamente entrando.
-  if (typeof event !== "string" || !RELEVANT_EVENTS.has(event) || typeof payment?.id !== "string") {
+  if (notificationType !== "payment" || typeof paymentId !== "string" || paymentId.length === 0) {
     res.status(200).json({ received: true, ignored: true });
     return;
   }
 
   try {
-    // Mesma regra do activate-subscription: nunca confia no payload do
-    // webhook, sempre rebusca a cobrança na Asaas por ID antes de ativar.
-    const freshPayment = await getPaymentById(payment.id);
+    const freshPayment = await getPaymentById(paymentId);
     const accountId = freshPayment.externalReference;
 
     if (

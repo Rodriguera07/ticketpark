@@ -1,14 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
+import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { Charge, ChargeApiClient } from "@/data/services/ChargeApiClient";
+import { CardTokenClient } from "@/data/services/CardTokenClient";
+import { cardBrandLabel, detectCardBrand } from "@/shared/utils/cardBrand";
+import { maskCardExpiry, maskCardNumber } from "@/shared/utils/formatters";
 import { CheckoutMethod } from "@/shared/constants/payments";
 
 const POLL_INTERVAL_MS = 3000;
 const chargeApiClient = new ChargeApiClient();
+const cardTokenClient = new CardTokenClient();
 
 interface ChargePanelProps {
   accountId: string;
@@ -16,32 +21,92 @@ interface ChargePanelProps {
   methodLabel: string;
   payerName: string;
   payerCpfCnpj: string;
+  payerEmail: string;
   onApproved: (chargeId: string) => Promise<void>;
 }
 
-export function ChargePanel({ accountId, method, methodLabel, payerName, payerCpfCnpj, onApproved }: ChargePanelProps) {
+export function ChargePanel({
+  accountId,
+  method,
+  methodLabel,
+  payerName,
+  payerCpfCnpj,
+  payerEmail,
+  onApproved,
+}: ChargePanelProps) {
   const [charge, setCharge] = useState<Charge | null>(null);
-  const [creating, setCreating] = useState(true);
+  const [creating, setCreating] = useState(method === "pix");
   const [copied, setCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const startCharge = useCallback(async () => {
+  const cardNumberDigits = cardNumber.replace(/\D/g, "");
+  const cardBrand = useMemo(() => detectCardBrand(cardNumberDigits), [cardNumberDigits]);
+  const [expiryMonthStr, expiryYearStr] = cardExpiry.split("/");
+  const expiryMonth = Number(expiryMonthStr);
+  const cvvLength = cardBrand === "amex" ? 4 : 3;
+
+  const cardDataValid =
+    cardNumberDigits.length >= 13 &&
+    cardBrand !== "unknown" &&
+    expiryMonth >= 1 &&
+    expiryMonth <= 12 &&
+    (expiryYearStr?.length ?? 0) === 2 &&
+    cardCvv.length === cvvLength;
+
+  const startPixCharge = useCallback(async () => {
     setCreating(true);
     setErrorMessage(null);
     try {
-      const created = await chargeApiClient.createCharge({ accountId, method, payerName, payerCpfCnpj });
+      const created = await chargeApiClient.createCharge({
+        accountId,
+        method: "pix",
+        payerName,
+        payerCpfCnpj,
+        payerEmail,
+      });
       setCharge(created);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Não foi possível iniciar a cobrança.");
     } finally {
       setCreating(false);
     }
-  }, [accountId, method, payerName, payerCpfCnpj]);
+  }, [accountId, payerName, payerCpfCnpj, payerEmail]);
 
   useEffect(() => {
-    startCharge();
-  }, [startCharge]);
+    if (method === "pix") startPixCharge();
+  }, [method, startPixCharge]);
+
+  const handlePayWithCard = async () => {
+    setCreating(true);
+    setErrorMessage(null);
+    try {
+      const token = await cardTokenClient.tokenize({
+        cardNumber: cardNumberDigits,
+        expirationMonth: expiryMonth,
+        expirationYear: 2000 + Number(expiryYearStr),
+        securityCode: cardCvv,
+        cardholderName: payerName,
+        cardholderCpfCnpj: payerCpfCnpj.replace(/\D/g, ""),
+      });
+      const created = await chargeApiClient.createCharge({
+        accountId,
+        method: "card",
+        payerName,
+        payerCpfCnpj,
+        payerEmail,
+        card: { token, paymentMethodId: cardBrand, installments: 1 },
+      });
+      setCharge(created);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Não foi possível processar o cartão.");
+    } finally {
+      setCreating(false);
+    }
+  };
 
   useEffect(() => {
     if (!charge) return;
@@ -73,71 +138,102 @@ export function ChargePanel({ accountId, method, methodLabel, payerName, payerCp
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleOpenInvoice = async () => {
-    if (!charge) return;
-    await Linking.openURL(charge.invoiceUrl);
-  };
-
-  if (creating) {
+  if (charge) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={ticketColors.textPrimary} />
-        <Text style={styles.bodyText}>Gerando cobrança...</Text>
+      <View style={styles.wrapper}>
+        {method === "pix" && charge.pix ? (
+          <>
+            <Text style={styles.sectionLabel}>PIX Copia e Cola</Text>
+            {charge.pix.encodedImage && (
+              <Image
+                source={{ uri: `data:image/png;base64,${charge.pix.encodedImage}` }}
+                style={styles.qrImage}
+                resizeMode="contain"
+              />
+            )}
+            <View style={styles.codeBox}>
+              <Text style={styles.codeText} numberOfLines={4}>
+                {charge.pix.payload}
+              </Text>
+            </View>
+            <TicketButton
+              label={copied ? "Código copiado!" : "Copiar Código"}
+              icon={copied ? "checkmark-outline" : "copy-outline"}
+              variant={copied ? "secondary" : "primary"}
+              onPress={handleCopy}
+            />
+          </>
+        ) : (
+          <Text style={styles.bodyText}>Processando o pagamento com seu cartão...</Text>
+        )}
+
+        <View style={styles.waitingRow}>
+          <ActivityIndicator color={ticketColors.textPrimary} />
+          <Text style={styles.bodyText}>Aguardando confirmação do pagamento...</Text>
+        </View>
+
+        {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
       </View>
     );
   }
 
-  if (errorMessage && !charge) {
+  if (method === "pix") {
+    if (creating) {
+      return (
+        <View style={styles.centered}>
+          <ActivityIndicator color={ticketColors.textPrimary} />
+          <Text style={styles.bodyText}>Gerando cobrança...</Text>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.centered}>
         <Ionicons name="alert-circle-outline" size={28} color={ticketColors.danger} />
         <Text style={styles.bodyText}>{errorMessage}</Text>
-        <TicketButton label="Tentar novamente" variant="secondary" onPress={startCharge} />
+        <TicketButton label="Tentar novamente" variant="secondary" onPress={startPixCharge} />
       </View>
     );
   }
 
-  if (!charge) {
-    return null;
-  }
-
   return (
     <View style={styles.wrapper}>
-      {method === "pix" && charge.pix ? (
-        <>
-          <Text style={styles.sectionLabel}>PIX Copia e Cola</Text>
-          {charge.pix.encodedImage && (
-            <Image
-              source={{ uri: `data:image/png;base64,${charge.pix.encodedImage}` }}
-              style={styles.qrImage}
-              resizeMode="contain"
-            />
-          )}
-          <View style={styles.codeBox}>
-            <Text style={styles.codeText} numberOfLines={4}>
-              {charge.pix.payload}
-            </Text>
-          </View>
-          <TicketButton
-            label={copied ? "Código copiado!" : "Copiar Código"}
-            icon={copied ? "checkmark-outline" : "copy-outline"}
-            variant={copied ? "secondary" : "primary"}
-            onPress={handleCopy}
-          />
-        </>
-      ) : (
-        <>
-          <Text style={styles.bodyText}>
-            Você será redirecionado para a página segura de pagamento da Asaas para concluir via {methodLabel}.
-          </Text>
-          <TicketButton label={`Pagar com ${methodLabel}`} icon="open-outline" onPress={handleOpenInvoice} />
-        </>
-      )}
+      <Text style={styles.sectionLabel}>Dados do Cartão</Text>
+      <TicketTextField
+        label="Número do cartão"
+        placeholder="0000 0000 0000 0000"
+        value={cardNumber}
+        onChangeText={(text) => setCardNumber(maskCardNumber(text))}
+        keyboardType="number-pad"
+      />
+      {cardBrand !== "unknown" && <Text style={styles.bodyText}>{cardBrandLabel(cardBrand)}</Text>}
 
-      <View style={styles.waitingRow}>
-        <ActivityIndicator color={ticketColors.textPrimary} />
-        <Text style={styles.bodyText}>Aguardando confirmação do pagamento...</Text>
+      <View style={styles.cardRow}>
+        <TicketTextField
+          label="Validade"
+          placeholder="MM/AA"
+          value={cardExpiry}
+          onChangeText={(text) => setCardExpiry(maskCardExpiry(text))}
+          keyboardType="number-pad"
+          style={styles.cardRowField}
+        />
+        <TicketTextField
+          label="CVV"
+          placeholder="123"
+          value={cardCvv}
+          onChangeText={(text) => setCardCvv(text.replace(/\D/g, "").slice(0, cvvLength))}
+          keyboardType="number-pad"
+          secureTextEntry
+          style={styles.cardRowField}
+        />
       </View>
+
+      <TicketButton
+        label={creating ? "Processando..." : `Pagar com ${methodLabel}`}
+        onPress={handlePayWithCard}
+        disabled={!cardDataValid}
+        loading={creating}
+      />
 
       {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
     </View>
@@ -192,5 +288,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     textAlign: "center",
+  },
+  cardRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  cardRowField: {
+    flex: 1,
   },
 });

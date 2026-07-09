@@ -16,9 +16,10 @@ export interface Charge {
 
 /**
  * Fala apenas com o backend próprio (ver /server) — nunca diretamente com a
- * API da Asaas. Cada checkout gera uma cobrança dedicada (não um link
- * reutilizável), então o status consultado aqui é sempre exato para o
- * pagamento em questão.
+ * API de pagamentos do Mercado Pago (a única exceção é a tokenização do
+ * cartão, ver CardTokenClient, que usa a Public Key). Cada checkout gera uma
+ * cobrança dedicada (não um link reutilizável), então o status consultado
+ * aqui é sempre exato para o pagamento em questão.
  */
 export class ChargeApiClient {
   constructor(private readonly apiBaseUrl: string | undefined = process.env.EXPO_PUBLIC_PAYMENT_API_URL) {}
@@ -35,6 +36,8 @@ export class ChargeApiClient {
     method: CheckoutMethod;
     payerName: string;
     payerCpfCnpj: string;
+    payerEmail: string;
+    card?: { token: string; paymentMethodId: string; installments: number };
   }): Promise<Charge> {
     const response = await fetch(`${this.requireBaseUrl()}/api/create-charge`, {
       method: "POST",

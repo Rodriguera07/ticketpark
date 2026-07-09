@@ -120,10 +120,22 @@ function isValidCnpj(digits: string): boolean {
   return checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13]);
 }
 
-/** Valida o dígito verificador de verdade (não só o tamanho), para pegar erros de digitação antes de criar a cobrança na Asaas. */
+/** Valida o dígito verificador de verdade (não só o tamanho), para pegar erros de digitação antes de criar a cobrança. */
 export function isValidCpfCnpj(input: string): boolean {
   const digits = input.replace(/\D/g, "");
   return digits.length === 11 ? isValidCpf(digits) : isValidCnpj(digits);
+}
+
+/** Agrupa em blocos de 4 dígitos (padrão de exibição de número de cartão), até 16 dígitos. */
+export function maskCardNumber(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 16);
+  return digits.match(/.{1,4}/g)?.join(" ") ?? digits;
+}
+
+/** Formata MM/AA enquanto o usuário digita a validade do cartão. */
+export function maskCardExpiry(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
 }
 
 /** Aceita apenas dígitos e uma vírgula decimal, limitando a 2 casas. */

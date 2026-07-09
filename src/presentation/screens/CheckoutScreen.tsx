@@ -111,7 +111,7 @@ export function CheckoutScreen() {
               size={26}
               color={method === "card" ? ticketColors.accentText : ticketColors.textMuted}
             />
-            <Text style={[styles.methodLabel, method === "card" && styles.methodLabelActive]}>Cartão / Boleto</Text>
+            <Text style={[styles.methodLabel, method === "card" && styles.methodLabelActive]}>Cartão</Text>
           </Pressable>
         </View>
 
@@ -122,11 +122,13 @@ export function CheckoutScreen() {
         {method && payerDataValid && user && (
           <TicketFormCard>
             <ChargePanel
+              key={method}
               accountId={user.id}
               method={method}
-              methodLabel={method === "pix" ? "PIX" : "Cartão / Boleto"}
+              methodLabel={method === "pix" ? "PIX" : "Cartão"}
               payerName={payerName}
               payerCpfCnpj={payerCpfCnpj}
+              payerEmail={user.email}
               onApproved={handleApproved}
             />
           </TicketFormCard>

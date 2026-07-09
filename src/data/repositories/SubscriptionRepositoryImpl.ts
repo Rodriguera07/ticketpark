@@ -35,8 +35,9 @@ export class SubscriptionRepositoryImpl implements ISubscriptionRepository {
   }
 
   async activateMonthlySubscription(accountId: string, chargeId: string): Promise<Subscription> {
-    // O servidor reverifica a cobrança direto na Asaas antes de ativar — o
-    // app não decide isso sozinho, só repassa o que o servidor confirmou.
+    // O servidor reverifica a cobrança direto no Mercado Pago antes de
+    // ativar — o app não decide isso sozinho, só repassa o que o servidor
+    // confirmou.
     const subscription = await this.apiClient.activate(accountId, chargeId);
     await this.dataSource.cacheSubscription(subscription);
     return subscription;
