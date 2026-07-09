@@ -34,11 +34,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(409).json({ error: CONFLICT_MESSAGE });
         return;
       }
-      res.status(200).json({ id: existing.id, email: existing.email });
+      res.status(200).json({ id: existing.id, email: existing.email, createdAt: existing.createdAt });
       return;
     }
 
     const id = randomUUID();
+    const createdAt = new Date().toISOString();
     const created = await createAccountIfAbsent({
       id,
       email: normalizedEmail,
@@ -47,7 +48,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       provider: "google",
       failedAttempts: 0,
       lockedUntil: null,
-      createdAt: new Date().toISOString(),
+      createdAt,
     });
 
     if (!created) {
@@ -57,11 +58,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(409).json({ error: CONFLICT_MESSAGE });
         return;
       }
-      res.status(200).json({ id: account.id, email: account.email });
+      res.status(200).json({ id: account.id, email: account.email, createdAt: account.createdAt });
       return;
     }
 
-    res.status(200).json({ id, email: normalizedEmail });
+    res.status(200).json({ id, email: normalizedEmail, createdAt });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível continuar com o Google agora." });
   }

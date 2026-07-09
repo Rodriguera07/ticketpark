@@ -9,6 +9,7 @@ const KEYS = {
 interface StoredSession {
   userId: string;
   email: string;
+  createdAt: string | null;
   lastActiveAt: string;
 }
 
@@ -18,7 +19,7 @@ interface ApiErrorBody {
 
 /**
  * Contas centralizadas no backend (server/api/register|login|google-login|
- * account-provider|reset-password) — garante e-mail único de verdade entre
+ * account-provider|password-reset) — garante e-mail único de verdade entre
  * dispositivos, ao contrário do antigo AuthLocalDataSource, que guardava
  * contas isoladas por navegador/aparelho no AsyncStorage. Só a sessão
  * (qual conta está logada *neste* dispositivo) continua local.
@@ -54,19 +55,19 @@ export class AuthApiDataSource {
 
   async register(email: string, password: string): Promise<User> {
     const account = await this.post<User>("/api/register", { email, password });
-    await this.saveSession(account.id, account.email);
+    await this.saveSession(account.id, account.email, account.createdAt);
     return account;
   }
 
   async login(email: string, password: string): Promise<User> {
     const account = await this.post<User>("/api/login", { email, password });
-    await this.saveSession(account.id, account.email);
+    await this.saveSession(account.id, account.email, account.createdAt);
     return account;
   }
 
   async loginWithGoogle(email: string): Promise<User> {
     const account = await this.post<User>("/api/google-login", { email });
-    await this.saveSession(account.id, account.email);
+    await this.saveSession(account.id, account.email, account.createdAt);
     return account;
   }
 
@@ -76,7 +77,7 @@ export class AuthApiDataSource {
   }
 
   async resetPassword(email: string, newPassword: string): Promise<void> {
-    await this.post<{ success: boolean }>("/api/reset-password", { email, newPassword });
+    await this.post<{ success: boolean }>("/api/password-reset", { action: "reset", email, newPassword });
   }
 
   async logout(): Promise<void> {
@@ -96,12 +97,12 @@ export class AuthApiDataSource {
       return null;
     }
 
-    await this.saveSession(session.userId, session.email);
-    return { id: session.userId, email: session.email };
+    await this.saveSession(session.userId, session.email, session.createdAt ?? null);
+    return { id: session.userId, email: session.email, createdAt: session.createdAt ?? null };
   }
 
-  private async saveSession(userId: string, email: string): Promise<void> {
-    const session: StoredSession = { userId, email, lastActiveAt: new Date().toISOString() };
+  private async saveSession(userId: string, email: string, createdAt: string | null): Promise<void> {
+    const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString() };
     await AsyncStorage.setItem(KEYS.session, JSON.stringify(session));
   }
 }

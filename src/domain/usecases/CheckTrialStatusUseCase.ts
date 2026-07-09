@@ -6,8 +6,14 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 export class CheckTrialStatusUseCase {
   constructor(private readonly subscriptionRepository: ISubscriptionRepository) {}
 
-  async execute(accountId: string | null): Promise<TrialStatus> {
-    const installDate = await this.subscriptionRepository.getInstallDate();
+  async execute(accountId: string | null, accountCreatedAt: string | null): Promise<TrialStatus> {
+    // Data de criação da conta (servidor) é a fonte de verdade do período
+    // gratuito — um mesmo período vale em qualquer navegador/aparelho. Sem
+    // conta logada (ou sessão antiga sem esse campo ainda) cai de volta pra
+    // data de instalação local só como fallback.
+    const installDate = accountCreatedAt
+      ? new Date(accountCreatedAt)
+      : await this.subscriptionRepository.getInstallDate();
     const subscription = accountId
       ? await this.subscriptionRepository.getSubscription(accountId)
       : createEmptySubscription();

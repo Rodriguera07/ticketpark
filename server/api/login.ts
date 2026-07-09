@@ -58,7 +58,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     account.failedAttempts = 0;
     account.lockedUntil = null;
     await saveAccount(account);
-    res.status(200).json({ id: account.id, email: account.email });
+    res.status(200).json({ id: account.id, email: account.email, createdAt: account.createdAt });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível entrar agora." });
   }

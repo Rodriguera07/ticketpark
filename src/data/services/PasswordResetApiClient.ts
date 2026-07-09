@@ -1,5 +1,5 @@
 // Só serve pra mandar/conferir o código de verificação por e-mail — a troca
-// da senha em si acontece via /api/reset-password (ver
+// da senha em si acontece via /api/password-reset (ver
 // AuthApiDataSource.resetPassword). Reaproveita o mesmo backend (server/) e
 // a mesma env var do fluxo de pagamento — é o mesmo deploy.
 export class PasswordResetNotConfiguredError extends Error {
@@ -20,10 +20,10 @@ export class PasswordResetApiClient {
   }
 
   async requestCode(email: string): Promise<void> {
-    const response = await fetch(`${this.requireBaseUrl()}/api/request-password-reset`, {
+    const response = await fetch(`${this.requireBaseUrl()}/api/password-reset`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ action: "request", email }),
     });
 
     if (!response.ok) {
@@ -36,10 +36,10 @@ export class PasswordResetApiClient {
   }
 
   async verifyCode(email: string, code: string): Promise<boolean> {
-    const response = await fetch(`${this.requireBaseUrl()}/api/verify-password-reset-code`, {
+    const response = await fetch(`${this.requireBaseUrl()}/api/password-reset`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code }),
+      body: JSON.stringify({ action: "verify", email, code }),
     });
 
     if (!response.ok) {

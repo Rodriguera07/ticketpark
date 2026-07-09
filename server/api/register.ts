@@ -36,6 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const salt = await generateSalt();
     const passwordHash = await hashPassword(password, salt);
     const id = randomUUID();
+    const createdAt = new Date().toISOString();
     const created = await createAccountIfAbsent({
       id,
       email: normalizedEmail,
@@ -44,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       provider: "password",
       failedAttempts: 0,
       lockedUntil: null,
-      createdAt: new Date().toISOString(),
+      createdAt,
     });
 
     if (!created) {
@@ -52,7 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
-    res.status(200).json({ id, email: normalizedEmail });
+    res.status(200).json({ id, email: normalizedEmail, createdAt });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível criar a conta agora." });
   }

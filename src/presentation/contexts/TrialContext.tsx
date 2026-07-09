@@ -31,9 +31,9 @@ export function TrialProvider({ children }: PropsWithChildren) {
   const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
 
   const refresh = useCallback(async () => {
-    const status = await checkTrialStatusUseCase.execute(accountId);
+    const status = await checkTrialStatusUseCase.execute(accountId, user?.createdAt ?? null);
     setTrialStatus(status);
-  }, [accountId]);
+  }, [accountId, user?.createdAt]);
 
   useEffect(() => {
     (async () => {

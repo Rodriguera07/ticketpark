@@ -22,6 +22,71 @@ import { showAlert } from "@/shared/utils/alert";
 
 type Mode = "login" | "register";
 
+// Verde do selo "PAGO" do painel (RecentExitsPanel) — reaproveitado aqui só
+// como valor solto porque é o único outro lugar que usa essa cor; não vale
+// promovê-la para o ticketColors compartilhado por um único uso a mais.
+const PAID_GREEN = "#2E8B57";
+
+/**
+ * Coleção de "tickets" decorativos que preenche o espaço vazio entre o
+ * texto e o card de login/cadastro na web larga — puramente ilustrativo,
+ * reforça a metáfora de comprovante de estacionamento com exemplos variados
+ * (moto entrando, carro pago, moto ainda no pátio).
+ */
+const DECORATIVE_TICKETS: {
+  spot: string;
+  plate: string;
+  model: string;
+  vehicleIcon: keyof typeof Ionicons.glyphMap;
+  statusLine: string;
+  tagLabel: string;
+  tagValue: string;
+  tagColor: string;
+  tagTextColor: string;
+  rotate: string;
+  offset: { top: number; left: number };
+}[] = [
+  {
+    spot: "M-01",
+    plate: "QXR4F88",
+    model: "Yamaha Fazer 250",
+    vehicleIcon: "bicycle-outline",
+    statusLine: "Entrada às 16:30 · há 5 min",
+    tagLabel: "FATURAMENTO HOJE",
+    tagValue: CURRENCY_FORMATTER.format(730),
+    tagColor: ticketColors.accent,
+    tagTextColor: ticketColors.accentText,
+    rotate: "-3deg",
+    offset: { top: 0, left: 10 },
+  },
+  {
+    spot: "B-14",
+    plate: "ABC1D23",
+    model: "Fiat Argo",
+    vehicleIcon: "car-sport-outline",
+    statusLine: "Saída às 09:54 · concluída",
+    tagLabel: "TICKET",
+    tagValue: "PAGO",
+    tagColor: PAID_GREEN,
+    tagTextColor: "#F5F5F0",
+    rotate: "5deg",
+    offset: { top: 190, left: 70 },
+  },
+  {
+    spot: "C-08",
+    plate: "JLK5G21",
+    model: "Honda CG 160",
+    vehicleIcon: "bicycle-outline",
+    statusLine: "Entrada às 11:20 · há 1h12",
+    tagLabel: "NO PÁTIO",
+    tagValue: "1h12",
+    tagColor: ticketColors.link,
+    tagTextColor: "#F5F5F0",
+    rotate: "-7deg",
+    offset: { top: 380, left: 0 },
+  },
+];
+
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; description: string }[] = [
   { icon: "exit-outline", title: "Entradas e saídas", description: "Registre cada veículo em poucos toques." },
   { icon: "print-outline", title: "Tickets e cobranças", description: "Impressão e pagamento na saída, sem fila." },
@@ -36,6 +101,10 @@ export function AuthScreen() {
   const { login, register, loginWithGoogle } = useAuth();
   const { width } = useWindowDimensions();
   const isWideWeb = Platform.OS === "web" && width >= WEB_NARROW_BREAKPOINT;
+  // Só cabe uma terceira coluna de tickets decorativos quando sobra espaço
+  // de verdade entre o texto e o card de login — abaixo disso, os dois já
+  // disputam a largura entre si.
+  const showDecorCollage = isWideWeb && width >= 1180;
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -305,32 +374,44 @@ export function AuthScreen() {
               </View>
             </View>
 
-            <View style={styles.decorativeCard}>
-              <View style={styles.decorativeTopRow}>
-                <Text style={styles.decorativeEyebrow}>VAGA</Text>
-                <View style={styles.decorativeSpotBadge}>
-                  <Text style={styles.decorativeSpotText}>M-01</Text>
-                </View>
-              </View>
-              <View style={styles.decorativeVehicleRow}>
-                <View style={styles.decorativeVehicleIcon}>
-                  <Ionicons name="bicycle-outline" size={20} color={ticketColors.textPrimary} />
-                </View>
-                <View>
-                  <Text style={styles.decorativePlate}>QXR4F88</Text>
-                  <Text style={styles.decorativeModel}>Yamaha Fazer 250</Text>
-                </View>
-              </View>
-              <Text style={styles.decorativeEntry}>Entrada às 16:30 · há 5 min</Text>
-
-              <View style={styles.decorativeTag}>
-                <Text style={styles.decorativeTagLabel}>FATURAMENTO HOJE</Text>
-                <Text style={styles.decorativeTagValue}>{CURRENCY_FORMATTER.format(730)}</Text>
-              </View>
-            </View>
-
             <Text style={styles.leftFooterText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
           </View>
+
+          {showDecorCollage && (
+            <View style={styles.decorCollage}>
+              {DECORATIVE_TICKETS.map((ticket) => (
+                <View
+                  key={ticket.plate}
+                  style={[
+                    styles.decorativeCard,
+                    { top: ticket.offset.top, left: ticket.offset.left, transform: [{ rotate: ticket.rotate }] },
+                  ]}
+                >
+                  <View style={styles.decorativeTopRow}>
+                    <Text style={styles.decorativeEyebrow}>VAGA</Text>
+                    <View style={styles.decorativeSpotBadge}>
+                      <Text style={styles.decorativeSpotText}>{ticket.spot}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.decorativeVehicleRow}>
+                    <View style={styles.decorativeVehicleIcon}>
+                      <Ionicons name={ticket.vehicleIcon} size={20} color={ticketColors.textPrimary} />
+                    </View>
+                    <View>
+                      <Text style={styles.decorativePlate}>{ticket.plate}</Text>
+                      <Text style={styles.decorativeModel}>{ticket.model}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.decorativeEntry}>{ticket.statusLine}</Text>
+
+                  <View style={[styles.decorativeTag, { backgroundColor: ticket.tagColor }]}>
+                    <Text style={[styles.decorativeTagLabel, { color: ticket.tagTextColor }]}>{ticket.tagLabel}</Text>
+                    <Text style={[styles.decorativeTagValue, { color: ticket.tagTextColor }]}>{ticket.tagValue}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
 
           <ScrollView contentContainerStyle={styles.wideRightScroll} keyboardShouldPersistTaps="handled">
             {cardBlock}
@@ -377,6 +458,11 @@ const styles = StyleSheet.create({
   wideRow: {
     flex: 1,
     flexDirection: "row",
+  },
+  decorCollage: {
+    width: 300,
+    height: 620,
+    alignSelf: "center",
   },
   leftPanel: {
     flex: 1,
@@ -444,12 +530,17 @@ const styles = StyleSheet.create({
     color: "rgba(244, 239, 226, 0.55)",
   },
   decorativeCard: {
+    position: "absolute",
     width: 260,
     backgroundColor: ticketColors.card,
     borderRadius: 18,
     padding: 16,
     gap: 10,
-    transform: [{ rotate: "-3deg" }],
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 4,
   },
   decorativeTopRow: {
     flexDirection: "row",
