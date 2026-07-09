@@ -1,10 +1,9 @@
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
-import { TicketLocalDataSource } from "@/data/datasources/TicketLocalDataSource";
 
 export class TicketRepositoryImpl implements ITicketRepository {
-  constructor(private readonly dataSource: TicketLocalDataSource) {}
+  constructor(private readonly dataSource: ITicketRepository) {}
 
   getActiveTickets(): Promise<Ticket[]> {
     return this.dataSource.getActiveTickets();

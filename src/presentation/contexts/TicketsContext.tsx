@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
-import { Platform } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
+import { AppState, AppStateStatus, Platform } from "react-native";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
@@ -8,23 +8,37 @@ import { ReprintReceiptUseCase } from "@/domain/usecases/ReprintReceiptUseCase";
 import { RegisterVehicleEntryUseCase } from "@/domain/usecases/RegisterVehicleEntryUseCase";
 import { GetPeriodReportUseCase } from "@/domain/usecases/GetPeriodReportUseCase";
 import { GetTicketHistoryUseCase } from "@/domain/usecases/GetTicketHistoryUseCase";
-import { TicketLocalDataSource } from "@/data/datasources/TicketLocalDataSource";
+import { TicketApiDataSource } from "@/data/datasources/TicketApiDataSource";
 import { TicketRepositoryImpl } from "@/data/repositories/TicketRepositoryImpl";
-import { ExitReceiptData, PrintResult, PrintService, WebPrintAdapter } from "@/data/services/PrintService";
+import {
+  ExitReceiptData,
+  NativePrintAdapter,
+  PrintResult,
+  PrintService,
+  WebPrintAdapter,
+} from "@/data/services/PrintService";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { useAuth } from "@/presentation/contexts/AuthContext";
 
-// Composition root simples (sem container de DI, escopo do app não justifica).
-const ticketRepository = new TicketRepositoryImpl(new TicketLocalDataSource());
-const getDashboardOverviewUseCase = new GetDashboardOverviewUseCase(ticketRepository);
-const finalizeTicketUseCase = new FinalizeTicketUseCase(ticketRepository);
-const reprintReceiptUseCase = new ReprintReceiptUseCase(ticketRepository);
-const registerVehicleEntryUseCase = new RegisterVehicleEntryUseCase(ticketRepository);
-const getPeriodReportUseCase = new GetPeriodReportUseCase(ticketRepository);
-const getTicketHistoryUseCase = new GetTicketHistoryUseCase(ticketRepository);
-// Na web, imprime de verdade via diálogo do navegador. Fora dela, nenhum SDK
-// de impressora térmica está integrado ainda (ver WebPrintAdapter em
-// PrintService.ts para o motivo), então mantém o adaptador simulado.
-const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : undefined);
+// Na web, abre o diálogo de impressão do navegador; no app nativo (iOS/
+// Android), usa o diálogo de impressão/compartilhamento do próprio sistema
+// via expo-print — ambos renderizam o mesmo comprovante estilizado.
+const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : new NativePrintAdapter());
+
+// Os tickets são guardados no backend por conta (TicketApiDataSource), não
+// mais isolados por AsyncStorage/aparelho — por isso os casos de uso só
+// podem ser montados depois que sabemos qual conta está logada (useAuth).
+function buildUseCases(accountId: string) {
+  const ticketRepository = new TicketRepositoryImpl(new TicketApiDataSource(accountId));
+  return {
+    getDashboardOverviewUseCase: new GetDashboardOverviewUseCase(ticketRepository),
+    finalizeTicketUseCase: new FinalizeTicketUseCase(ticketRepository),
+    reprintReceiptUseCase: new ReprintReceiptUseCase(ticketRepository),
+    registerVehicleEntryUseCase: new RegisterVehicleEntryUseCase(ticketRepository),
+    getPeriodReportUseCase: new GetPeriodReportUseCase(ticketRepository),
+    getTicketHistoryUseCase: new GetTicketHistoryUseCase(ticketRepository),
+  };
+}
 
 interface TicketsContextValue {
   tickets: Ticket[];
@@ -52,6 +66,9 @@ const TicketsContext = createContext<TicketsContextValue | undefined>(undefined)
 
 export function TicketsProvider({ children }: PropsWithChildren) {
   const { config } = useParkingConfig();
+  const { user } = useAuth();
+  const accountId = user?.id ?? null;
+  const appState = useRef(AppState.currentState);
   const [loading, setLoading] = useState(true);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [accumulatedRevenue, setAccumulatedRevenue] = useState(0);
@@ -63,8 +80,14 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [finalizingId, setFinalizingId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
 
+  // O provider só é montado dentro da área "(tabs)", já protegida por login
+  // (ver app/_layout.tsx), então accountId está presente na prática — o null
+  // só cobre o instante entre logout e o redirecionamento para /auth.
+  const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
+
   const refresh = useCallback(async () => {
-    const overview = await getDashboardOverviewUseCase.execute();
+    if (!useCases) return;
+    const overview = await useCases.getDashboardOverviewUseCase.execute();
     setTickets(overview.tickets);
     setAccumulatedRevenue(overview.accumulatedRevenue);
     setTodayRevenue(overview.todayRevenue);
@@ -72,7 +95,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     setAverageStayMinutes(overview.averageStayMinutes);
     setLastExitAt(overview.lastExitAt);
     setRecentExits(overview.recentExits);
-  }, []);
+  }, [useCases]);
 
   useEffect(() => {
     (async () => {
@@ -82,35 +105,63 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     })();
   }, [refresh]);
 
+  // Reconsulta o pátio quando o app volta para o primeiro plano, para trazer
+  // entradas/saídas registradas nesse intervalo por outro dispositivo/aba
+  // logado na mesma conta (o backend é compartilhado, mas não há realtime).
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
+      appState.current = nextState;
+      if (cameToForeground) {
+        refresh();
+      }
+    });
+    return () => subscription.remove();
+  }, [refresh]);
+
   const registerEntry = useCallback(
     async (input: NewTicketInput) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para registrar a entrada.");
+      }
       setRegistering(true);
       try {
-        const ticket = await registerVehicleEntryUseCase.execute(input);
+        const ticket = await useCases.registerVehicleEntryUseCase.execute(input);
         await refresh();
         return ticket;
       } finally {
         setRegistering(false);
       }
     },
-    [refresh]
+    [useCases, refresh]
   );
 
   const finalizeTicket = useCallback(
     async (id: string) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
+      }
       setFinalizingId(id);
       try {
-        const finalized = await finalizeTicketUseCase.execute(id, config);
+        const finalized = await useCases.finalizeTicketUseCase.execute(id, config);
         await refresh();
         return finalized;
       } finally {
         setFinalizingId(null);
       }
     },
-    [refresh, config]
+    [useCases, refresh, config]
   );
 
-  const reprintReceipt = useCallback((id: string) => reprintReceiptUseCase.execute(id), []);
+  const reprintReceipt = useCallback(
+    (id: string) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para reimprimir o comprovante.");
+      }
+      return useCases.reprintReceiptUseCase.execute(id);
+    },
+    [useCases]
+  );
 
   const printEntryReceipt = useCallback(
     (ticket: Ticket) => printService.printEntryReceipt({ parking: config, ticket }),
@@ -123,8 +174,13 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const getPeriodReport = useCallback(
-    (startDate: Date, endDate: Date) => getPeriodReportUseCase.execute(startDate, endDate),
-    []
+    (startDate: Date, endDate: Date) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para consultar o relatório.");
+      }
+      return useCases.getPeriodReportUseCase.execute(startDate, endDate);
+    },
+    [useCases]
   );
 
   const printPeriodReport = useCallback(
@@ -133,7 +189,12 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     [config]
   );
 
-  const getTicketHistory = useCallback(() => getTicketHistoryUseCase.execute(), []);
+  const getTicketHistory = useCallback(() => {
+    if (!useCases) {
+      throw new Error("Nenhuma conta autenticada para consultar o histórico.");
+    }
+    return useCases.getTicketHistoryUseCase.execute();
+  }, [useCases]);
 
   const value = useMemo<TicketsContextValue>(
     () => ({

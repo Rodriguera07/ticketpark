@@ -1,3 +1,4 @@
+import * as Print from "expo-print";
 import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
@@ -43,19 +44,10 @@ export interface PrintResult {
  */
 export interface IPrinterAdapter {
   isConnected(): Promise<boolean>;
+  /** Payload bruto (ex: comandos ESC/POS) — ponto de extensão para um SDK de impressora térmica real. */
   printRaw(payload: string): Promise<PrintResult>;
-}
-
-/** Adaptador padrão usado enquanto nenhum SDK nativo está integrado (fora da web). */
-export class MockPrinterAdapter implements IPrinterAdapter {
-  async isConnected(): Promise<boolean> {
-    return true;
-  }
-
-  async printRaw(payload: string): Promise<PrintResult> {
-    console.log(`[PrintService:mock] Enviando comprovante para a impressora:\n${payload}`);
-    return { success: true, message: "Comprovante enviado para a impressora (simulado)." };
-  }
+  /** Comprovante já renderizado como HTML estilizado (ticket com borda, negrito, centralizado). */
+  printHtml(html: string): Promise<PrintResult>;
 }
 
 // Comandos ESC/POS que envolvem o corpo do comprovante (ver
@@ -80,6 +72,30 @@ function escapeHtml(text: string): string {
 }
 
 /**
+ * Envolve o texto puro do comprovante (já alinhado em colunas por
+ * buildEntryReceiptText/buildExitReceiptText/buildPeriodReportText) num
+ * cartão com cara de ticket: borda sólida arredondada, negrito e alto
+ * contraste (preto sobre branco, à prova de dark mode do navegador),
+ * centralizado na página. Compartilhado por WebPrintAdapter e
+ * NativePrintAdapter para o comprovante impresso ser idêntico nas duas
+ * plataformas.
+ */
+function renderReceiptHtml(bodyText: string): string {
+  return (
+    `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Comprovante</title><style>` +
+    `@page { margin: 6mm; } ` +
+    `* { box-sizing: border-box; } ` +
+    `html, body { margin: 0; padding: 0; background: #ffffff; color-scheme: light; } ` +
+    `body { display: flex; justify-content: center; padding: 10px; } ` +
+    `.ticket { width: 100%; max-width: 340px; border: 2px solid #000000; border-radius: 10px; ` +
+    `padding: 18px 16px; background: #ffffff; color: #000000; ` +
+    `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: 14px; ` +
+    `line-height: 1.6; white-space: pre-wrap; text-align: left; }` +
+    `</style></head><body><div class="ticket">${escapeHtml(bodyText)}</div></body></html>`
+  );
+}
+
+/**
  * Adaptador real para a versão web: em vez de comandos ESC/POS (que exigem
  * uma impressora térmica física conectada por Bluetooth/USB), abre o
  * diálogo de impressão nativo do navegador com o comprovante formatado —
@@ -92,11 +108,15 @@ export class WebPrintAdapter implements IPrinterAdapter {
   }
 
   async printRaw(payload: string): Promise<PrintResult> {
+    const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
+    return this.printHtml(renderReceiptHtml(text));
+  }
+
+  async printHtml(html: string): Promise<PrintResult> {
     if (typeof window === "undefined") {
       return { success: false, message: "Impressão não disponível neste ambiente." };
     }
 
-    const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
     const printWindow = window.open("", "_blank", "width=380,height=600");
     if (!printWindow) {
       return {
@@ -105,13 +125,7 @@ export class WebPrintAdapter implements IPrinterAdapter {
       };
     }
 
-    printWindow.document.write(
-      `<!DOCTYPE html><html><head><title>Comprovante</title><style>` +
-        `@page { margin: 8mm; } ` +
-        `body { font-family: "Courier New", Courier, monospace; font-size: 12px; line-height: 1.4; ` +
-        `white-space: pre-wrap; margin: 0; padding: 12px; }` +
-        `</style></head><body>${escapeHtml(text)}</body></html>`
-    );
+    printWindow.document.write(html);
     printWindow.document.close();
 
     await new Promise<void>((resolve) => {
@@ -137,6 +151,35 @@ export class WebPrintAdapter implements IPrinterAdapter {
     printWindow.onafterprint = () => printWindow.close();
 
     return { success: true, message: "Comprovante enviado para impressão." };
+  }
+}
+
+/**
+ * Adaptador nativo (iOS/Android) via expo-print: abre o diálogo de
+ * impressão/compartilhamento do próprio sistema (AirPrint no iOS, serviço
+ * de impressão do Android) com o mesmo comprovante estilizado da web —
+ * antes disso o app só simulava a impressão (console.log) fora da web.
+ */
+export class NativePrintAdapter implements IPrinterAdapter {
+  async isConnected(): Promise<boolean> {
+    return true;
+  }
+
+  async printRaw(payload: string): Promise<PrintResult> {
+    const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
+    return this.printHtml(renderReceiptHtml(text));
+  }
+
+  async printHtml(html: string): Promise<PrintResult> {
+    try {
+      await Print.printAsync({ html });
+      return { success: true, message: "Comprovante enviado para impressão." };
+    } catch (error) {
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Não foi possível imprimir o comprovante agora.",
+      };
+    }
   }
 }
 
@@ -312,7 +355,7 @@ export function buildPeriodReportEscPos(data: PeriodReportReceiptData, width: Pr
 }
 
 export class PrintService {
-  constructor(private readonly adapter: IPrinterAdapter = new MockPrinterAdapter()) {}
+  constructor(private readonly adapter: IPrinterAdapter) {}
 
   async printEntryReceipt(data: EntryReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
     const connected = await this.adapter.isConnected();
@@ -320,8 +363,8 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const payload = buildEntryReceiptEscPos(data, width);
-    return this.adapter.printRaw(payload);
+    const html = renderReceiptHtml(buildEntryReceiptText(data, width));
+    return this.adapter.printHtml(html);
   }
 
   async printExitReceipt(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -330,8 +373,8 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const payload = buildExitReceiptEscPos(data, width);
-    return this.adapter.printRaw(payload);
+    const html = renderReceiptHtml(buildExitReceiptText(data, width));
+    return this.adapter.printHtml(html);
   }
 
   async printPeriodReport(data: PeriodReportReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -340,7 +383,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const payload = buildPeriodReportEscPos(data, width);
-    return this.adapter.printRaw(payload);
+    const html = renderReceiptHtml(buildPeriodReportText(data, width));
+    return this.adapter.printHtml(html);
   }
 }

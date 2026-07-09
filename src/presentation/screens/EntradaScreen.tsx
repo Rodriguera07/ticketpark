@@ -8,8 +8,7 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
-import { formatPlate, isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
-import { showAlert } from "@/shared/utils/alert";
+import { isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
 
 export function EntradaScreen() {
   const { registerEntry, printEntryReceipt, registering } = useTickets();
@@ -28,14 +27,7 @@ export function EntradaScreen() {
       spot: spot.trim() || undefined,
     });
 
-    const printResult = await printEntryReceipt(ticket);
-
-    showAlert(
-      "Entrada registrada",
-      printResult.success
-        ? `Veículo ${formatPlate(ticket.plate)} registrado e comprovante impresso.`
-        : `Veículo registrado, mas houve um problema ao imprimir: ${printResult.message}`
-    );
+    await printEntryReceipt(ticket);
 
     setVehicleType("car");
     setPlate("");

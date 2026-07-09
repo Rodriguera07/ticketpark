@@ -1,18 +1,64 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 
-const STORAGE_KEY = "@ticketpark:tickets";
+interface ApiErrorBody {
+  error?: string;
+}
 
-export class TicketLocalDataSource {
+/**
+ * Tickets centralizados no backend (server/api/tickets), por conta — ao
+ * contrário do antigo TicketLocalDataSource, que guardava o pátio isolado por
+ * navegador/aparelho no AsyncStorage, fazendo uma entrada dada na web nunca
+ * aparecer no app mobile logado na mesma conta. Id/cálculo de valores
+ * continuam no cliente, só o armazenamento virou remoto.
+ */
+export class TicketApiDataSource {
+  constructor(
+    private readonly accountId: string,
+    private readonly apiBaseUrl: string | undefined = process.env.EXPO_PUBLIC_PAYMENT_API_URL
+  ) {}
+
+  private requireBaseUrl(): string {
+    if (!this.apiBaseUrl) {
+      throw new Error("Servidor não configurado (EXPO_PUBLIC_PAYMENT_API_URL ausente).");
+    }
+    return this.apiBaseUrl;
+  }
+
   private async getAll(): Promise<Ticket[]> {
-    const stored = await AsyncStorage.getItem(STORAGE_KEY);
-    return stored ? (JSON.parse(stored) as Ticket[]) : [];
+    let response: Response;
+    try {
+      response = await fetch(
+        `${this.requireBaseUrl()}/api/tickets?accountId=${encodeURIComponent(this.accountId)}`
+      );
+    } catch {
+      throw new Error("Não foi possível conectar ao servidor. Verifique sua internet.");
+    }
+
+    const data = (await response.json().catch(() => null)) as ({ tickets: Ticket[] } & ApiErrorBody) | null;
+    if (!response.ok) {
+      throw new Error(data?.error ?? "Não foi possível carregar os veículos agora.");
+    }
+    return data?.tickets ?? [];
   }
 
   private async saveAll(tickets: Ticket[]): Promise<void> {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+    let response: Response;
+    try {
+      response = await fetch(`${this.requireBaseUrl()}/api/tickets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountId: this.accountId, tickets }),
+      });
+    } catch {
+      throw new Error("Não foi possível conectar ao servidor. Verifique sua internet.");
+    }
+
+    const data = (await response.json().catch(() => null)) as ApiErrorBody | null;
+    if (!response.ok) {
+      throw new Error(data?.error ?? "Não foi possível salvar os veículos agora.");
+    }
   }
 
   async getActiveTickets(): Promise<Ticket[]> {
