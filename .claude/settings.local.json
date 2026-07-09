@@ -1,7 +1,29 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm install *)"
+      "Bash(npm install *)",
+      "Bash(curl *)",
+      "Bash(npx tsc *)",
+      "Bash(node google_test.js)",
+      "Bash(npx vercel *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(timeout 90 bash -c 'until curl -sf http://localhost:8081 >/dev/null; do sleep 2; done')",
+      "Bash(npm run *)",
+      "Bash(timeout 60 bash -c 'until curl -sf http://localhost:8082 >/dev/null; do sleep 2; done')",
+      "Bash(netstat -ano)",
+      "Bash(git check-ignore *)",
+      "Bash(node test-print2.js)",
+      "Bash(node -e ' *)",
+      "Bash(npx expo *)",
+      "Bash(ipconfig)",
+      "Skill(run)",
+      "Bash(node check-checkout.js)",
+      "Bash(git --no-pager diff -- package.json)",
+      "Bash(git --no-pager diff -- package-lock.json)",
+      "Bash(git --no-pager diff -- .claude/settings.local.json)",
+      "Bash(git --no-pager diff --cached -- src/presentation/screens/AuthScreen.tsx)"
     ]
   }
 }
