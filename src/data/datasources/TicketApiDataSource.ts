@@ -1,6 +1,7 @@
 import * as Crypto from "expo-crypto";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
+import { authHeaders } from "@/data/services/authToken";
 
 interface ApiErrorBody {
   error?: string;
@@ -30,7 +31,8 @@ export class TicketApiDataSource {
     let response: Response;
     try {
       response = await fetch(
-        `${this.requireBaseUrl()}/api/tickets?accountId=${encodeURIComponent(this.accountId)}`
+        `${this.requireBaseUrl()}/api/tickets?accountId=${encodeURIComponent(this.accountId)}`,
+        { headers: await authHeaders() }
       );
     } catch {
       throw new Error("Não foi possível conectar ao servidor. Verifique sua internet.");
@@ -48,7 +50,7 @@ export class TicketApiDataSource {
     try {
       response = await fetch(`${this.requireBaseUrl()}/api/tickets`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ accountId: this.accountId, tickets }),
       });
     } catch {

@@ -1,4 +1,5 @@
 import { CheckoutMethod } from "@/shared/constants/payments";
+import { authHeaders } from "@/data/services/authToken";
 
 export type ChargeStatus = "pending" | "approved" | "failed";
 
@@ -41,7 +42,7 @@ export class ChargeApiClient {
   }): Promise<Charge> {
     const response = await fetch(`${this.requireBaseUrl()}/api/create-charge`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify(params),
     });
 
@@ -55,7 +56,8 @@ export class ChargeApiClient {
 
   async checkStatus(chargeId: string, accountId: string): Promise<ChargeStatus> {
     const response = await fetch(
-      `${this.requireBaseUrl()}/api/charge-status?chargeId=${encodeURIComponent(chargeId)}&accountId=${encodeURIComponent(accountId)}`
+      `${this.requireBaseUrl()}/api/charge-status?chargeId=${encodeURIComponent(chargeId)}&accountId=${encodeURIComponent(accountId)}`,
+      { headers: await authHeaders() }
     );
     if (!response.ok) {
       throw new Error("Não foi possível consultar o status do pagamento agora.");

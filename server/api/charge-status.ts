@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { applyCors } from "../lib/cors";
+import { requireAuth } from "../lib/auth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -10,15 +11,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { chargeId, accountId } = req.query;
+  const { chargeId, accountId: claimed } = req.query;
   if (typeof chargeId !== "string" || chargeId.length === 0) {
     res.status(400).json({ error: "Parâmetro 'chargeId' é obrigatório" });
     return;
   }
-  if (typeof accountId !== "string" || accountId.length === 0) {
-    res.status(400).json({ error: "Parâmetro 'accountId' é obrigatório" });
-    return;
-  }
+  const accountId = requireAuth(req, res, typeof claimed === "string" ? claimed : null);
+  if (!accountId) return;
 
   try {
     const payment = await getPaymentById(chargeId);

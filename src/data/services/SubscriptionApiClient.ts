@@ -1,4 +1,5 @@
 import { Subscription } from "@/domain/entities/Subscription";
+import { authHeaders } from "@/data/services/authToken";
 
 /**
  * Fala apenas com o backend próprio (ver /server). O app nunca decide
@@ -14,7 +15,8 @@ export class SubscriptionApiClient {
     }
 
     const response = await fetch(
-      `${this.apiBaseUrl}/api/subscription-status?accountId=${encodeURIComponent(accountId)}`
+      `${this.apiBaseUrl}/api/subscription-status?accountId=${encodeURIComponent(accountId)}`,
+      { headers: await authHeaders() }
     );
     if (!response.ok) {
       throw new Error("Não foi possível consultar o status da assinatura agora.");
@@ -31,7 +33,7 @@ export class SubscriptionApiClient {
 
     const response = await fetch(`${this.apiBaseUrl}/api/activate-subscription`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ accountId, chargeId }),
     });
 

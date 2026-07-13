@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
 import { createAccountIfAbsent } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
+import { createSessionToken } from "../lib/sessionToken";
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -53,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
-    res.status(200).json({ id, email: normalizedEmail, createdAt });
+    res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível criar a conta agora." });
   }

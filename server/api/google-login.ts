@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
 import { getAccount, createAccountIfAbsent } from "../lib/accountStore";
+import { createSessionToken } from "../lib/sessionToken";
 
 const CONFLICT_MESSAGE = "Já existe uma conta com este e-mail cadastrada por senha. Entre com e-mail e senha.";
 
@@ -34,7 +35,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(409).json({ error: CONFLICT_MESSAGE });
         return;
       }
-      res.status(200).json({ id: existing.id, email: existing.email, createdAt: existing.createdAt });
+      res.status(200).json({
+        id: existing.id,
+        email: existing.email,
+        createdAt: existing.createdAt,
+        token: createSessionToken(existing.id),
+      });
       return;
     }
 
@@ -58,11 +64,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(409).json({ error: CONFLICT_MESSAGE });
         return;
       }
-      res.status(200).json({ id: account.id, email: account.email, createdAt: account.createdAt });
+      res.status(200).json({
+        id: account.id,
+        email: account.email,
+        createdAt: account.createdAt,
+        token: createSessionToken(account.id),
+      });
       return;
     }
 
-    res.status(200).json({ id, email: normalizedEmail, createdAt });
+    res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível continuar com o Google agora." });
   }

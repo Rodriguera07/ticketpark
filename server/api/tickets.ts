@@ -1,19 +1,18 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
 import { getTickets, saveTickets } from "../lib/ticketStore";
 
-const BLOCKED_MESSAGE = "Período gratuito encerrado. Assine para continuar usando o TicketPark.";
+const BLOCKED_MESSAGE = "Período gratuito encerrado. Assine para continuar usando o Go Ticket Park.";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
 
   if (req.method === "GET") {
-    const { accountId } = req.query;
-    if (typeof accountId !== "string" || accountId.length === 0) {
-      res.status(400).json({ error: "Parâmetro 'accountId' é obrigatório" });
-      return;
-    }
+    const claimed = req.query.accountId;
+    const accountId = requireAuth(req, res, typeof claimed === "string" ? claimed : null);
+    if (!accountId) return;
 
     const entitlement = await checkEntitlement(accountId);
     if (!entitlement.allowed) {
@@ -31,11 +30,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === "POST") {
-    const { accountId, tickets } = (req.body ?? {}) as { accountId?: string; tickets?: unknown[] };
-    if (typeof accountId !== "string" || accountId.length === 0 || !Array.isArray(tickets)) {
-      res.status(400).json({ error: "Parâmetros 'accountId' e 'tickets' são obrigatórios" });
+    const { accountId: claimed, tickets } = (req.body ?? {}) as { accountId?: string; tickets?: unknown[] };
+    if (!Array.isArray(tickets)) {
+      res.status(400).json({ error: "Parâmetro 'tickets' é obrigatório" });
       return;
     }
+    const accountId = requireAuth(req, res, claimed ?? null);
+    if (!accountId) return;
 
     const entitlement = await checkEntitlement(accountId);
     if (!entitlement.allowed) {

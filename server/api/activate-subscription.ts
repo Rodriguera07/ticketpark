@@ -3,6 +3,7 @@ import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/
 import { activateMonthlySubscription } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 import { applyCors } from "../lib/cors";
+import { requireAuth } from "../lib/auth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -12,12 +13,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { accountId, chargeId } = (req.body ?? {}) as { accountId?: string; chargeId?: string };
+  const { accountId: claimed, chargeId } = (req.body ?? {}) as { accountId?: string; chargeId?: string };
+  const accountId = requireAuth(req, res, claimed ?? null);
+  if (!accountId) return;
 
-  if (typeof accountId !== "string" || accountId.length === 0) {
-    res.status(400).json({ error: "Parâmetro 'accountId' é obrigatório" });
-    return;
-  }
   if (typeof chargeId !== "string" || chargeId.length === 0) {
     res.status(400).json({ error: "Parâmetro 'chargeId' é obrigatório" });
     return;

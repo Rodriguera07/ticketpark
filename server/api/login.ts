@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
 import { getAccount, saveAccount } from "../lib/accountStore";
 import { verifyPassword } from "../lib/passwordHash";
+import { createSessionToken } from "../lib/sessionToken";
 
 const LOGIN_MAX_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_MS = 5 * 60 * 1000;
@@ -58,7 +59,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     account.failedAttempts = 0;
     account.lockedUntil = null;
     await saveAccount(account);
-    res.status(200).json({ id: account.id, email: account.email, createdAt: account.createdAt });
+    res.status(200).json({
+      id: account.id,
+      email: account.email,
+      createdAt: account.createdAt,
+      token: createSessionToken(account.id),
+    });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível entrar agora." });
   }

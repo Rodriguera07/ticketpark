@@ -11,6 +11,7 @@ interface StoredSession {
   email: string;
   createdAt: string | null;
   lastActiveAt: string;
+  token: string | null;
 }
 
 interface ApiErrorBody {
@@ -54,20 +55,20 @@ export class AuthApiDataSource {
   }
 
   async register(email: string, password: string): Promise<User> {
-    const account = await this.post<User>("/api/register", { email, password });
-    await this.saveSession(account.id, account.email, account.createdAt);
+    const account = await this.post<User & { token: string }>("/api/register", { email, password });
+    await this.saveSession(account.id, account.email, account.createdAt, account.token);
     return account;
   }
 
   async login(email: string, password: string): Promise<User> {
-    const account = await this.post<User>("/api/login", { email, password });
-    await this.saveSession(account.id, account.email, account.createdAt);
+    const account = await this.post<User & { token: string }>("/api/login", { email, password });
+    await this.saveSession(account.id, account.email, account.createdAt, account.token);
     return account;
   }
 
   async loginWithGoogle(email: string): Promise<User> {
-    const account = await this.post<User>("/api/google-login", { email });
-    await this.saveSession(account.id, account.email, account.createdAt);
+    const account = await this.post<User & { token: string }>("/api/google-login", { email });
+    await this.saveSession(account.id, account.email, account.createdAt, account.token);
     return account;
   }
 
@@ -97,12 +98,21 @@ export class AuthApiDataSource {
       return null;
     }
 
-    await this.saveSession(session.userId, session.email, session.createdAt ?? null);
+    // Sessão salva antes do token de autenticação existir (ver
+    // server/lib/sessionToken) — sem token, toda chamada autenticada vai
+    // falhar com 401 mesmo assim, então já desloga aqui de forma limpa em
+    // vez de deixar o usuário ver um erro de API confuso mais tarde.
+    if (!session.token) {
+      await AsyncStorage.removeItem(KEYS.session);
+      return null;
+    }
+
+    await this.saveSession(session.userId, session.email, session.createdAt ?? null, session.token);
     return { id: session.userId, email: session.email, createdAt: session.createdAt ?? null };
   }
 
-  private async saveSession(userId: string, email: string, createdAt: string | null): Promise<void> {
-    const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString() };
+  private async saveSession(userId: string, email: string, createdAt: string | null, token: string | null): Promise<void> {
+    const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString(), token };
     await AsyncStorage.setItem(KEYS.session, JSON.stringify(session));
   }
 }

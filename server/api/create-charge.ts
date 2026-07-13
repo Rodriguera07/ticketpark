@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCardCharge, createPixCharge } from "../lib/mercadopago";
 import { applyCors } from "../lib/cors";
+import { requireAuth } from "../lib/auth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -10,7 +11,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { accountId, method, payerName, payerCpfCnpj, payerEmail, card } = (req.body ?? {}) as {
+  const { accountId: claimed, method, payerName, payerCpfCnpj, payerEmail, card } = (req.body ?? {}) as {
     accountId?: string;
     method?: string;
     payerName?: string;
@@ -19,10 +20,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     card?: { token?: string; paymentMethodId?: string; installments?: number };
   };
 
-  if (typeof accountId !== "string" || accountId.length === 0) {
-    res.status(400).json({ error: "Parâmetro 'accountId' é obrigatório" });
-    return;
-  }
+  const accountId = requireAuth(req, res, claimed ?? null);
+  if (!accountId) return;
 
   if (method !== "card" && method !== "pix") {
     res.status(400).json({ error: "Parâmetro 'method' deve ser 'card' ou 'pix'" });

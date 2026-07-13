@@ -1,3 +1,5 @@
+import { authHeaders } from "@/data/services/authToken";
+
 export type NotificationType =
   | "announcement"
   | "payment_confirmed"
@@ -27,7 +29,8 @@ export class NotificationApiClient {
 
   async list(accountId: string): Promise<AppNotification[]> {
     const response = await fetch(
-      `${this.requireBaseUrl()}/api/notifications?accountId=${encodeURIComponent(accountId)}`
+      `${this.requireBaseUrl()}/api/notifications?accountId=${encodeURIComponent(accountId)}`,
+      { headers: await authHeaders() }
     );
     if (!response.ok) {
       throw new Error("Não foi possível carregar as notificações agora.");
@@ -39,7 +42,7 @@ export class NotificationApiClient {
   async markRead(accountId: string, id: string): Promise<AppNotification[]> {
     const response = await fetch(`${this.requireBaseUrl()}/api/notifications`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ accountId, id }),
     });
     if (!response.ok) {
@@ -52,7 +55,7 @@ export class NotificationApiClient {
   async markAllRead(accountId: string): Promise<AppNotification[]> {
     const response = await fetch(`${this.requireBaseUrl()}/api/notifications`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ accountId, markAllRead: true }),
     });
     if (!response.ok) {
