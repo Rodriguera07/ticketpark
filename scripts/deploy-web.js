@@ -11,7 +11,12 @@ const VERCEL_PROJECT_ID = "prj_1h37V9FnSv8G2m7UfdWKcTrH8SVD";
 const VERCEL_ORG_ID = "team_QfLe6213t020rN9ehPHxRiYG";
 const STABLE_ALIAS = "ticketpark-app.vercel.app";
 
-execFileSync("npx", ["expo", "export", "--platform", "web"], { cwd: root, stdio: "inherit", shell: true });
+// --clear evita um bug real que já mordeu: o Metro cacheia o bundle
+// transformado por arquivo e não invalida quando só o *valor* de uma env var
+// EXPO_PUBLIC_ muda (o arquivo fonte fica idêntico) — sem isso, um deploy
+// pode ir pro ar com a env var antiga (ou até `undefined`) embutida
+// silenciosamente, sem nenhum erro no build.
+execFileSync("npx", ["expo", "export", "--platform", "web", "--clear"], { cwd: root, stdio: "inherit", shell: true });
 
 // A Vercel ignora por padrão qualquer diretório chamado node_modules no
 // upload. O export do Expo espelha o caminho de origem dos ícones em
