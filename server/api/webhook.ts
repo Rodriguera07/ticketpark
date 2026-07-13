@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { activateMonthlySubscription } from "../lib/subscriptionStore";
+import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 
 /**
  * Mercado Pago manda o ID da cobrança de duas formas: no corpo
@@ -41,7 +42,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       derivePaymentStatus(freshPayment) === "approved" &&
       freshPayment.value >= MONTHLY_PLAN_VALUE
     ) {
-      await activateMonthlySubscription(accountId);
+      const subscription = await activateMonthlySubscription(accountId);
+      await notifyPaymentConfirmed(accountId, subscription);
     }
 
     res.status(200).json({ received: true });

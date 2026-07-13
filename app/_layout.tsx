@@ -6,13 +6,16 @@ import { colors } from "@/presentation/theme/colors";
 import { WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
+import { NotificationsProvider } from "@/presentation/contexts/NotificationsContext";
 
 export default function RootLayout() {
   return (
     <AuthProvider>
       <TrialProvider>
-        <StatusBar style="light" backgroundColor={colors.background} />
-        <RootNavigation />
+        <NotificationsProvider>
+          <StatusBar style="light" backgroundColor={colors.background} />
+          <RootNavigation />
+        </NotificationsProvider>
       </TrialProvider>
     </AuthProvider>
   );

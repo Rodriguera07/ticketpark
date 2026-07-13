@@ -9,8 +9,11 @@ import { DashboardVehicleCard } from "@/presentation/components/dashboard/Dashbo
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useNotifications } from "@/presentation/contexts/NotificationsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
+import { NotificationBell } from "@/presentation/components/NotificationBell";
+import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
 import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
@@ -46,7 +49,9 @@ export function DashboardScreen() {
     printEntryReceipt,
   } = useTickets();
   const { config } = useParkingConfig();
+  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [query, setQuery] = useState("");
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
   const { width } = useWindowDimensions();
   const { isWideWeb } = useResponsiveLayout();
 
@@ -130,13 +135,12 @@ export function DashboardScreen() {
               </View>
 
               <View style={styles.headerActionsRow}>
-                <Pressable
+                <NotificationBell
+                  size={20}
+                  unreadCount={unreadCount}
+                  onPress={() => setNotificationsVisible(true)}
                   style={styles.iconButton}
-                  hitSlop={8}
-                  onPress={() => showAlert("Notificações", "Funcionalidade em breve.")}
-                >
-                  <Ionicons name="notifications-outline" size={20} color="#F5F5F0" />
-                </Pressable>
+                />
 
                 <Pressable style={styles.parkingBadge} onPress={() => router.push("/(tabs)/ajustes")}>
                   <Text style={styles.parkingBadgeText} numberOfLines={1}>
@@ -166,9 +170,7 @@ export function DashboardScreen() {
               </View>
 
               <View style={styles.mobileActionsRow}>
-                <Pressable hitSlop={8} onPress={() => showAlert("Notificações", "Funcionalidade em breve.")}>
-                  <Ionicons name="notifications-outline" size={22} color="#F5F5F0" />
-                </Pressable>
+                <NotificationBell size={22} unreadCount={unreadCount} onPress={() => setNotificationsVisible(true)} />
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
                   <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />
                 </Pressable>
@@ -268,6 +270,14 @@ export function DashboardScreen() {
       ) : (
         vehicleGrid
       )}
+
+      <NotificationsPanel
+        visible={notificationsVisible}
+        notifications={notifications}
+        onClose={() => setNotificationsVisible(false)}
+        onMarkRead={markRead}
+        onMarkAllRead={markAllRead}
+      />
     </SafeAreaView>
   );
 }
