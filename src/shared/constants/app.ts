@@ -1,4 +1,4 @@
-export const APP_NAME = "TicketPark";
+export const APP_NAME = "Go Ticket Park";
 
 // Número de WhatsApp do suporte, exibido nas telas de Ajustes e Política de
 // Privacidade. Mantenha SUPPORT_WHATSAPP_NUMBER em formato E.164 (só dígitos,

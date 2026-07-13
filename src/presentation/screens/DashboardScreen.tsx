@@ -14,6 +14,7 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
+import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
@@ -160,9 +161,7 @@ export function DashboardScreen() {
           ) : (
             <View style={styles.mobileTopBar}>
               <View style={styles.mobileBrandRow}>
-                <View style={styles.mobileLogoBadge}>
-                  <Text style={styles.mobileLogoLetter}>P</Text>
-                </View>
+                <BrandLogo size={36} />
                 <View>
                   <Text style={styles.mobileBrand}>{APP_NAME}</Text>
                   <Text style={styles.title}>Painel</Text>
@@ -393,19 +392,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  mobileLogoBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mobileLogoLetter: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: ticketColors.accentText,
   },
   mobileBrand: {
     fontSize: 13,

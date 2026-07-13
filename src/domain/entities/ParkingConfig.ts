@@ -23,7 +23,7 @@ export interface ParkingConfig {
 }
 
 export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
-  name: "TicketPark Estacionamento",
+  name: "Go Ticket Park Estacionamento",
   cnpj: "12.345.678/0001-90",
   billingMode: "period",
   carRate: 70,

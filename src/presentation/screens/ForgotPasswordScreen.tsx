@@ -10,6 +10,7 @@ import { TicketTextField } from "@/presentation/components/ticket/TicketTextFiel
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { PasswordResetNotConfiguredError } from "@/data/services/PasswordResetApiClient";
 import { PASSWORD_MIN_LENGTH } from "@/shared/constants/auth";
+import { APP_NAME } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
 import { openSupportWhatsApp } from "@/shared/utils/support";
 
@@ -106,7 +107,7 @@ export function ForgotPasswordScreen() {
               <TicketButton
                 label="Falar com o Suporte"
                 icon="logo-whatsapp"
-                onPress={() => openSupportWhatsApp(`Olá! Esqueci a senha da minha conta (${email.trim()}) no TicketPark.`)}
+                onPress={() => openSupportWhatsApp(`Olá! Esqueci a senha da minha conta (${email.trim()}) no ${APP_NAME}.`)}
               />
             </TicketFormCard>
           ) : step === "email" ? (

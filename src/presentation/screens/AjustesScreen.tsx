@@ -133,7 +133,7 @@ export function AjustesScreen() {
               icon="business-outline"
               value={name}
               onChangeText={setName}
-              placeholder="TicketPark Estacionamento"
+              placeholder="Go Ticket Park Estacionamento"
             />
             <TicketTextField
               label="CNPJ"

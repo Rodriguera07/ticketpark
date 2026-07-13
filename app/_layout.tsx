@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
+import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/presentation/theme/colors";
-import { WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
+import { APP_NAME, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
 import { NotificationsProvider } from "@/presentation/contexts/NotificationsContext";
@@ -13,6 +14,9 @@ export default function RootLayout() {
     <AuthProvider>
       <TrialProvider>
         <NotificationsProvider>
+          <Head>
+            <title>{APP_NAME}</title>
+          </Head>
           <StatusBar style="light" backgroundColor={colors.background} />
           <RootNavigation />
         </NotificationsProvider>

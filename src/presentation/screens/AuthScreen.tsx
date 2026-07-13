@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
+import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { APP_NAME, CURRENCY_FORMATTER, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
@@ -188,12 +189,10 @@ export function AuthScreen() {
 
   const brandBlock = (
     <View style={styles.brandRow}>
-      <View style={styles.logoBadge}>
-        <Text style={styles.logoLetter}>P</Text>
-      </View>
+      <BrandLogo size={34} />
       <Text style={styles.wordmark}>
-        <Text style={styles.wordmarkTicket}>Ticket</Text>
-        <Text style={styles.wordmarkPark}>Park</Text>
+        <Text style={styles.wordmarkGo}>Go </Text>
+        <Text style={styles.wordmarkTicket}>Ticket Park</Text>
       </Text>
     </View>
   );
@@ -645,28 +644,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  logoBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoLetter: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: ticketColors.accentText,
-  },
   wordmark: {
     fontSize: 20,
     fontWeight: "700",
   },
+  wordmarkGo: {
+    color: ticketColors.accent,
+  },
   wordmarkTicket: {
     color: "#F5F5F0",
-  },
-  wordmarkPark: {
-    color: ticketColors.accent,
   },
   heroContent: {
     alignItems: "center",

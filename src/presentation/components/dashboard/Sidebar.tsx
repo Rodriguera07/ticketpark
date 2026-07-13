@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useSegments } from "expo-router";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { TRIAL_DURATION_DAYS, MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
@@ -31,12 +32,10 @@ export function Sidebar() {
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
-        <View style={styles.logoBadge}>
-          <Text style={styles.logoLetter}>P</Text>
-        </View>
+        <BrandLogo size={32} />
         <Text style={styles.wordmark}>
-          <Text style={styles.wordmarkTicket}>Ticket</Text>
-          <Text style={styles.wordmarkPark}>Park</Text>
+          <Text style={styles.wordmarkGo}>Go </Text>
+          <Text style={styles.wordmarkTicket}>Ticket Park</Text>
         </Text>
       </View>
 
@@ -106,28 +105,15 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 32,
   },
-  logoBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoLetter: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: ticketColors.accentText,
-  },
   wordmark: {
     fontSize: 18,
     fontWeight: "700",
   },
+  wordmarkGo: {
+    color: ticketColors.accent,
+  },
   wordmarkTicket: {
     color: "#F5F5F0",
-  },
-  wordmarkPark: {
-    color: ticketColors.accent,
   },
   sectionLabel: {
     fontSize: 11,

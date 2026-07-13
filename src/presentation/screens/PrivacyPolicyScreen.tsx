@@ -25,7 +25,7 @@ const SECTIONS: Section[] = [
       "Dados de cadastro: e-mail e senha (ou conta Google, quando você escolhe entrar dessa forma).",
       "Dados do estabelecimento: nome do estacionamento, CNPJ, tarifas cadastradas e mensagem de rodapé do comprovante.",
       "Dados operacionais: registros de entrada e saída de veículos, placas, horários e valores cobrados, gerados durante o uso do aplicativo.",
-      "Dados de pagamento da assinatura: nome, CPF/CNPJ e informações necessárias para gerar cobranças via PIX ou cartão. Os dados sensíveis de cartão são processados diretamente pelo nosso parceiro de pagamentos (Mercado Pago) — o TicketPark não armazena números de cartão.",
+      `Dados de pagamento da assinatura: nome, CPF/CNPJ e informações necessárias para gerar cobranças via PIX ou cartão. Os dados sensíveis de cartão são processados diretamente pelo nosso parceiro de pagamentos (Mercado Pago) — o ${APP_NAME} não armazena números de cartão.`,
     ],
   },
   {
