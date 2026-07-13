@@ -15,7 +15,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
-import { AnimatedBackground } from "@/presentation/components/AnimatedBackground";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { APP_NAME, CURRENCY_FORMATTER, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
@@ -86,6 +85,9 @@ const DECORATIVE_TICKETS: {
     offset: { top: 380, left: 0 },
   },
 ];
+
+const HERO_DESCRIPTION =
+  "Registre entradas e saídas, gere tickets e cobranças na hora e acompanhe o faturamento do seu estacionamento em tempo real.";
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; description: string }[] = [
   { icon: "exit-outline", title: "Entradas e saídas", description: "Registre cada veículo em poucos toques." },
@@ -203,6 +205,22 @@ export function AuthScreen() {
         <Text style={styles.privacyLink}>Política de Privacidade</Text>
       </Pressable>
     </>
+  );
+
+  const featureListBlock = (isNarrow: boolean) => (
+    <View style={isNarrow ? styles.heroFeatureList : styles.featureList}>
+      {FEATURES.map((feature) => (
+        <View key={feature.title} style={styles.featureRow}>
+          <View style={styles.featureIconBadge}>
+            <Ionicons name={feature.icon} size={18} color={ticketColors.accent} />
+          </View>
+          <View style={styles.featureTextGroup}>
+            <Text style={styles.featureTitle}>{feature.title}</Text>
+            <Text style={styles.featureDescription}>{feature.description}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
   );
 
   const cardBlock = (
@@ -354,24 +372,9 @@ export function AuthScreen() {
               <Text style={styles.headline}>
                 Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
               </Text>
-              <Text style={styles.leftDescription}>
-                Registre entradas e saídas, gere tickets e cobranças na hora e acompanhe o faturamento do seu
-                estacionamento em tempo real.
-              </Text>
+              <Text style={styles.leftDescription}>{HERO_DESCRIPTION}</Text>
 
-              <View style={styles.featureList}>
-                {FEATURES.map((feature) => (
-                  <View key={feature.title} style={styles.featureRow}>
-                    <View style={styles.featureIconBadge}>
-                      <Ionicons name={feature.icon} size={18} color={ticketColors.accent} />
-                    </View>
-                    <View style={styles.featureTextGroup}>
-                      <Text style={styles.featureTitle}>{feature.title}</Text>
-                      <Text style={styles.featureDescription}>{feature.description}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
+              {featureListBlock(false)}
             </View>
 
             <Text style={styles.leftFooterText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
@@ -424,14 +427,18 @@ export function AuthScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <AnimatedBackground />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {brandBlock}
 
-        <Text style={styles.heroDescription}>
-          O jeito rápido de controlar o pátio: registre entradas e saídas, gere tickets e cobranças em segundos e
-          acompanhe o faturamento do seu estacionamento em tempo real.
-        </Text>
+        <View style={styles.heroContent}>
+          <Text style={styles.heroEyebrow}>PAINEL DO OPERADOR</Text>
+          <Text style={styles.heroHeadline}>
+            Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
+          </Text>
+          <Text style={styles.heroDescription}>{HERO_DESCRIPTION}</Text>
+
+          {featureListBlock(true)}
+        </View>
 
         {cardBlock}
         {footerBlock}
@@ -661,6 +668,27 @@ const styles = StyleSheet.create({
   wordmarkPark: {
     color: ticketColors.accent,
   },
+  heroContent: {
+    alignItems: "center",
+    gap: 14,
+    width: "100%",
+    maxWidth: 380,
+  },
+  heroEyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 2,
+    color: ticketColors.link,
+    textAlign: "center",
+  },
+  heroHeadline: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: "800",
+    color: "#F5F5F0",
+    textAlign: "center",
+    maxWidth: 320,
+  },
   heroDescription: {
     fontSize: 14,
     lineHeight: 20,
@@ -668,6 +696,12 @@ const styles = StyleSheet.create({
     color: "rgba(244, 239, 226, 0.75)",
     textAlign: "center",
     maxWidth: 360,
+  },
+  heroFeatureList: {
+    gap: 18,
+    marginTop: 8,
+    width: "100%",
+    maxWidth: 320,
   },
   card: {
     width: "100%",

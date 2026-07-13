@@ -15,6 +15,28 @@ export function detectCardBrand(cardNumberDigits: string): CardBrand {
   return "unknown";
 }
 
+export type CardType = "credit" | "debit";
+
+// payment_method_id de débito só existe pra essas bandeiras no Mercado Pago
+// Brasil — Amex e Hipercard não têm variante de débito no gateway.
+const DEBIT_PAYMENT_METHOD_ID: Partial<Record<CardBrand, string>> = {
+  visa: "debvisa",
+  master: "debmaster",
+  elo: "elodebito",
+};
+
+export function supportsDebit(brand: CardBrand): boolean {
+  return brand in DEBIT_PAYMENT_METHOD_ID;
+}
+
+export function cardPaymentMethodId(brand: CardBrand, type: CardType): string {
+  if (type === "debit") {
+    const debitId = DEBIT_PAYMENT_METHOD_ID[brand];
+    if (debitId) return debitId;
+  }
+  return brand;
+}
+
 export function cardBrandLabel(brand: CardBrand): string {
   switch (brand) {
     case "visa":
