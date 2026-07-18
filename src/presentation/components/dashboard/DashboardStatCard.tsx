@@ -18,7 +18,11 @@ export function DashboardStatCard({ icon, label, value, caption, highlighted = f
         <Ionicons name={icon} size={16} color={highlighted ? ticketColors.accentText : ticketColors.textMuted} />
         <Text style={[styles.label, highlighted && styles.labelOnAccent]}>{label}</Text>
       </View>
-      <Text style={[styles.value, highlighted && styles.valueOnAccent]}>{value}</Text>
+      {/* Espaço não-quebrável — sem ele "R$ 150,00" pode quebrar no meio do
+      valor em cards estreitos (2 por linha na web estreita/mobile). */}
+      <Text style={[styles.value, highlighted && styles.valueOnAccent]} numberOfLines={1}>
+        {value.replace(/ /g, " ")}
+      </Text>
       <Text style={[styles.caption, highlighted && styles.captionOnAccent]}>{caption}</Text>
     </View>
   );
@@ -55,7 +59,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   value: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "800",
     color: ticketColors.textPrimary,
   },

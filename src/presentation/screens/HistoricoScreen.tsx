@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
@@ -56,6 +56,7 @@ function groupLabel(date: Date, short: boolean): string {
 interface StatCell {
   label: string;
   value: string;
+  icon: keyof typeof Ionicons.glyphMap;
   highlight?: boolean;
 }
 
@@ -67,7 +68,16 @@ function HistoryStatBar({ cells, compact }: { cells: StatCell[]; compact?: boole
           key={cell.label}
           style={[statBarStyles.cell, compact && statBarStyles.cellCompact, index > 0 && statBarStyles.cellDivider]}
         >
-          <Text style={statBarStyles.cellLabel}>{cell.label}</Text>
+          <View style={statBarStyles.cellLabelRow}>
+            {!compact && (
+              <Ionicons
+                name={cell.icon}
+                size={12}
+                color={cell.highlight ? ticketColors.accent : "rgba(244, 239, 226, 0.5)"}
+              />
+            )}
+            <Text style={statBarStyles.cellLabel}>{cell.label}</Text>
+          </View>
           <Text
             style={[
               statBarStyles.cellValue,
@@ -328,11 +338,17 @@ export function HistoricoScreen() {
   };
 
   const statCells: StatCell[] = [
-    { label: "Faturado", value: CURRENCY_FORMATTER.format(stats.revenue), highlight: true },
-    { label: "Saídas", value: String(stats.count) },
-    { label: isWideWeb ? "Ticket médio" : "Médio", value: CURRENCY_FORMATTER.format(stats.average) },
+    { label: "Faturado", value: CURRENCY_FORMATTER.format(stats.revenue), icon: "wallet-outline", highlight: true },
+    { label: "Saídas", value: String(stats.count), icon: "exit-outline" },
+    { label: isWideWeb ? "Ticket médio" : "Médio", value: CURRENCY_FORMATTER.format(stats.average), icon: "pricetag-outline" },
     ...(isWideWeb
-      ? [{ label: "Permanência média", value: stats.count > 0 ? formatDurationBadge(stats.averageStay) : "—" }]
+      ? [
+          {
+            label: "Permanência média",
+            value: stats.count > 0 ? formatDurationBadge(stats.averageStay) : "—",
+            icon: "time-outline" as const,
+          },
+        ]
       : []),
   ];
 
@@ -433,6 +449,12 @@ export function HistoricoScreen() {
                 color={sortKey === "amount" ? ticketColors.accent : "rgba(244, 239, 226, 0.4)"}
               />
             </Pressable>
+          </View>
+        )}
+
+        {loading && (
+          <View style={styles.loadingState}>
+            <ActivityIndicator color={ticketColors.accent} />
           </View>
         )}
 
@@ -585,7 +607,10 @@ const styles = StyleSheet.create({
   },
   wideGroupCard: {
     borderRadius: 16,
-    paddingHorizontal: 4,
+    borderWidth: 1,
+    borderColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: "rgba(244, 239, 226, 0.03)",
+    paddingHorizontal: 12,
   },
   mobileGroupList: {
     gap: 12,
@@ -628,6 +653,11 @@ const styles = StyleSheet.create({
     color: ticketColors.accent,
     fontWeight: "800",
   },
+  loadingState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 48,
+  },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
@@ -662,6 +692,11 @@ const statBarStyles = StyleSheet.create({
   cellDivider: {
     borderLeftWidth: 1,
     borderLeftColor: "rgba(244, 239, 226, 0.12)",
+  },
+  cellLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
   },
   cellLabel: {
     fontSize: 10,

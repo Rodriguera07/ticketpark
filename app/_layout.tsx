@@ -4,6 +4,8 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/presentation/theme/colors";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { APP_NAME, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
@@ -83,7 +85,8 @@ function RootNavigation() {
   if (authLoading || trialLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <BrandLogo size={48} />
+        <ActivityIndicator size="large" color={ticketColors.accent} style={styles.loadingSpinner} />
       </View>
     );
   }
@@ -109,7 +112,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
+    gap: 28,
+    backgroundColor: ticketColors.pageBackground,
+  },
+  loadingSpinner: {
+    opacity: 0.9,
   },
 });
 
