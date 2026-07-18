@@ -6,6 +6,7 @@ import { Sidebar } from "@/presentation/components/dashboard/Sidebar";
 import { MobileTabBar, WebMobileTabBar } from "@/presentation/components/dashboard/MobileTabBar";
 import { ParkingConfigProvider } from "@/presentation/contexts/ParkingConfigContext";
 import { TicketsProvider } from "@/presentation/contexts/TicketsContext";
+import { ReservationsProvider } from "@/presentation/contexts/ReservationsContext";
 import { ResponsiveLayoutProvider } from "@/presentation/contexts/ResponsiveLayoutContext";
 
 export default function TabsLayout() {
@@ -17,9 +18,11 @@ export default function TabsLayout() {
   return (
     <ParkingConfigProvider>
       <TicketsProvider>
-        <ResponsiveLayoutProvider isWideWeb={isWideWeb}>
-          {Platform.OS === "web" ? <WebDashboardLayout isWideWeb={isWideWeb} /> : <MobileTabsNavigator />}
-        </ResponsiveLayoutProvider>
+        <ReservationsProvider>
+          <ResponsiveLayoutProvider isWideWeb={isWideWeb}>
+            {Platform.OS === "web" ? <WebDashboardLayout isWideWeb={isWideWeb} /> : <MobileTabsNavigator />}
+          </ResponsiveLayoutProvider>
+        </ReservationsProvider>
       </TicketsProvider>
     </ParkingConfigProvider>
   );
@@ -59,6 +62,9 @@ function MobileTabsNavigator() {
       <Tabs.Screen name="entrada" options={{ title: "Nova entrada" }} />
       <Tabs.Screen name="historico" options={{ title: "Histórico" }} />
       <Tabs.Screen name="ajustes" options={{ title: "Ajustes" }} />
+      {/* Sem botão fixo na barra (MobileTabBar só desenha os 5 itens de
+      TAB_ORDER) — acessível via navegação a partir do Painel/Entrada. */}
+      <Tabs.Screen name="reservas" options={{ title: "Reservas" }} />
     </Tabs>
   );
 }

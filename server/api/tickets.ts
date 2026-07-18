@@ -3,11 +3,72 @@ import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
 import { getTickets, saveTickets } from "../lib/ticketStore";
+import { getReservations, saveReservations } from "../lib/reservationStore";
+import { activateDueReservations } from "../lib/reservationActivation";
 
 const BLOCKED_MESSAGE = "Período gratuito encerrado. Assine para continuar usando o Go Ticket Park.";
 
+// Reservas de vaga (server/lib/reservationStore) são atendidas pela mesma
+// função serverless que tickets (?resource=reservations), em vez de um
+// arquivo próprio em api/ — o plano Hobby da Vercel limita a 12 funções por
+// deployment e este projeto já estava no limite.
+async function handleReservations(req: VercelRequest, res: VercelResponse) {
+  if (req.method === "GET") {
+    const claimed = req.query.accountId;
+    const accountId = requireAuth(req, res, typeof claimed === "string" ? claimed : null);
+    if (!accountId) return;
+
+    const entitlement = await checkEntitlement(accountId);
+    if (!entitlement.allowed) {
+      res.status(402).json({ error: BLOCKED_MESSAGE, reason: entitlement.reason });
+      return;
+    }
+
+    try {
+      await activateDueReservations(accountId);
+      const reservations = await getReservations(accountId);
+      res.status(200).json({ reservations });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as reservas" });
+    }
+    return;
+  }
+
+  if (req.method === "POST") {
+    const { accountId: claimed, reservations } = (req.body ?? {}) as { accountId?: string; reservations?: unknown[] };
+    if (!Array.isArray(reservations)) {
+      res.status(400).json({ error: "Parâmetro 'reservations' é obrigatório" });
+      return;
+    }
+    const accountId = requireAuth(req, res, claimed ?? null);
+    if (!accountId) return;
+
+    const entitlement = await checkEntitlement(accountId);
+    if (!entitlement.allowed) {
+      res.status(402).json({ error: BLOCKED_MESSAGE, reason: entitlement.reason });
+      return;
+    }
+
+    try {
+      await saveReservations(accountId, reservations);
+      res.status(200).json({ reservations });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as reservas" });
+    }
+    return;
+  }
+
+  res.status(405).json({ error: "Método não permitido" });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
+
+  const resource = req.method === "GET" ? req.query.resource : (req.body ?? {}).resource;
+  if (resource === "reservations") {
+    await handleReservations(req, res);
+    return;
+  }
 
   if (req.method === "GET") {
     const claimed = req.query.accountId;
@@ -21,6 +82,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
+      // Promove reservas cuja data já chegou a tickets ativos antes de
+      // responder — é isso que faz o check-in "automático" acontecer sem
+      // cron: toda vez que o painel é aberto/atualizado, o servidor confere.
+      await activateDueReservations(accountId);
       const tickets = await getTickets(accountId);
       res.status(200).json({ tickets });
     } catch (error) {

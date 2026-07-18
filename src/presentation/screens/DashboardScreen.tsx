@@ -169,6 +169,9 @@ export function DashboardScreen() {
               </View>
 
               <View style={styles.mobileActionsRow}>
+                <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/reservas")}>
+                  <Ionicons name="calendar-outline" size={22} color="#F5F5F0" />
+                </Pressable>
                 <NotificationBell size={22} unreadCount={unreadCount} onPress={() => setNotificationsVisible(true)} />
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
                   <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />

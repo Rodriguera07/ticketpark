@@ -8,7 +8,7 @@ import { TRIAL_DURATION_DAYS, MONTHLY_PLAN_PRICE } from "@/domain/entities/Subsc
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 
 interface NavItem {
-  href: "/(tabs)" | "/(tabs)/relatorios" | "/(tabs)/historico" | "/(tabs)/ajustes";
+  href: "/(tabs)" | "/(tabs)/relatorios" | "/(tabs)/historico" | "/(tabs)/reservas" | "/(tabs)/ajustes";
   segment: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/(tabs)", segment: "index", label: "Painel", icon: "grid-outline" },
   { href: "/(tabs)/relatorios", segment: "relatorios", label: "Relatórios", icon: "bar-chart-outline" },
   { href: "/(tabs)/historico", segment: "historico", label: "Histórico", icon: "time-outline" },
+  { href: "/(tabs)/reservas", segment: "reservas", label: "Reservas", icon: "calendar-outline" },
   { href: "/(tabs)/ajustes", segment: "ajustes", label: "Ajustes", icon: "settings-outline" },
 ];
 
