@@ -14,8 +14,15 @@ import { WebDateField } from "@/presentation/components/ticket/WebDateField";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
-import { isValidPlate, maskPlateInput, startOfDay, vehicleTypeLabel } from "@/shared/utils/formatters";
-import { formatPlate } from "@/shared/utils/formatters";
+import {
+  formatPlate,
+  formatReservationDateLabel,
+  isValidPlate,
+  maskPlateInput,
+  startOfDay,
+  vehicleTypeLabel,
+} from "@/shared/utils/formatters";
+import { showAlert } from "@/shared/utils/alert";
 
 function toDateOnly(date: Date): string {
   const year = date.getFullYear();
@@ -24,29 +31,21 @@ function toDateOnly(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function fromDateOnly(value: string): Date {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function formatScheduledLabel(scheduledDate: string): string {
-  const target = fromDateOnly(scheduledDate);
-  const today = startOfDay(new Date());
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  if (target.getTime() === today.getTime()) return "HOJE";
-  if (target.getTime() === tomorrow.getTime()) return "AMANHÃ";
-  return target
-    .toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
-    .toUpperCase();
-}
-
-function ReservationRow({ reservation, canceling, onCancel }: { reservation: Reservation; canceling: boolean; onCancel: () => void }) {
+function ReservationRow({
+  reservation,
+  canceling,
+  onCancel,
+  onPrint,
+}: {
+  reservation: Reservation;
+  canceling: boolean;
+  onCancel: () => void;
+  onPrint: () => void;
+}) {
   return (
     <View style={rowStyles.row}>
       <View style={rowStyles.dateBadge}>
-        <Text style={rowStyles.dateBadgeText}>{formatScheduledLabel(reservation.scheduledDate)}</Text>
+        <Text style={rowStyles.dateBadgeText}>{formatReservationDateLabel(reservation.scheduledDate)}</Text>
       </View>
 
       <View style={rowStyles.vehicleIcon}>
@@ -65,6 +64,10 @@ function ReservationRow({ reservation, canceling, onCancel }: { reservation: Res
         </Text>
       </View>
 
+      <Pressable onPress={onPrint} hitSlop={8} style={rowStyles.printButton}>
+        <Ionicons name="print-outline" size={18} color={ticketColors.textPrimary} />
+      </Pressable>
+
       <Pressable onPress={onCancel} disabled={canceling} hitSlop={8} style={rowStyles.cancelButton}>
         <Ionicons name="trash-outline" size={18} color={ticketColors.danger} />
       </Pressable>
@@ -73,7 +76,8 @@ function ReservationRow({ reservation, canceling, onCancel }: { reservation: Res
 }
 
 export function ReservasScreen() {
-  const { reservations, loading, creating, cancelingId, createReservation, cancelReservation } = useReservations();
+  const { reservations, loading, creating, cancelingId, createReservation, cancelReservation, printReservationReceipt } =
+    useReservations();
   const { isWideWeb } = useResponsiveLayout();
 
   const [formVisible, setFormVisible] = useState(false);
@@ -114,6 +118,11 @@ export function ReservasScreen() {
     const id = cancelingReservation.id;
     setCancelingReservation(null);
     cancelReservation(id);
+  };
+
+  const handlePrint = async (reservation: Reservation) => {
+    const result = await printReservationReceipt(reservation);
+    showAlert("Comprovante", result.message);
   };
 
   const handlePickDate = (event: DateTimePickerEvent, selected?: Date) => {
@@ -230,6 +239,7 @@ export function ReservasScreen() {
                 reservation={reservation}
                 canceling={cancelingId === reservation.id}
                 onCancel={() => handleCancel(reservation)}
+                onPrint={() => handlePrint(reservation)}
               />
             ))}
           </View>
@@ -409,6 +419,16 @@ const rowStyles = StyleSheet.create({
   model: {
     fontSize: 12,
     color: ticketColors.textMuted,
+  },
+  printButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.inputBackground,
+    borderWidth: 1,
+    borderColor: ticketColors.inputBorder,
   },
   cancelButton: {
     width: 36,

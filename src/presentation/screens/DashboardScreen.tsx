@@ -7,8 +7,10 @@ import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
+import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useNotifications } from "@/presentation/contexts/NotificationsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
@@ -17,6 +19,7 @@ import { NotificationsPanel } from "@/presentation/components/NotificationsPanel
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { Ticket } from "@/domain/entities/Ticket";
+import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
@@ -53,6 +56,7 @@ export function DashboardScreen() {
     printEntryReceipt,
   } = useTickets();
   const { config } = useParkingConfig();
+  const { reservations, printReservationReceipt } = useReservations();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
@@ -112,6 +116,11 @@ export function DashboardScreen() {
   const handleReprint = async (ticket: Ticket) => {
     const current = await reprintReceipt(ticket.id);
     const result = await printEntryReceipt(current);
+    showAlert("Comprovante", result.message);
+  };
+
+  const handlePrintReservation = async (reservation: Reservation) => {
+    const result = await printReservationReceipt(reservation);
     showAlert("Comprovante", result.message);
   };
 
@@ -203,6 +212,10 @@ export function DashboardScreen() {
             </View>
           )}
 
+          {!isWideWeb && reservations.length > 0 && (
+            <UpcomingReservationsPanel reservations={reservations} onPrint={handlePrintReservation} />
+          )}
+
           <View style={styles.statsRow}>
             <DashboardStatCard
               icon="car-outline"
@@ -275,6 +288,13 @@ export function DashboardScreen() {
           <View style={styles.wideMain}>{vehicleGrid}</View>
           <View style={styles.widePanel}>
             <RecentExitsPanel tickets={recentExits} />
+            {reservations.length > 0 && (
+              <UpcomingReservationsPanel
+                reservations={reservations}
+                onPrint={handlePrintReservation}
+                style={styles.wideReservationsPanel}
+              />
+            )}
           </View>
         </View>
       ) : (
@@ -317,6 +337,10 @@ const styles = StyleSheet.create({
   widePanel: {
     paddingTop: 16,
     paddingRight: 24,
+    gap: 24,
+  },
+  wideReservationsPanel: {
+    width: 320,
   },
   listContent: {
     padding: 16,

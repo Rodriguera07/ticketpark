@@ -204,3 +204,27 @@ export function endOfDay(date: Date): Date {
 export function formatDateShort(date: Date): string {
   return date.toLocaleDateString("pt-BR");
 }
+
+/** Converte "yyyy-MM-dd" (formato de scheduledDate das reservas) para Date local, sem componente de hora. */
+export function dateOnlyToDate(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * Rótulo amigável para a data de uma reserva (HOJE/AMANHÃ/dia da semana) —
+ * mesma lógica de agrupamento por data usada no Histórico, mas para datas
+ * futuras em vez de passadas.
+ */
+export function formatReservationDateLabel(scheduledDate: string): string {
+  const target = dateOnlyToDate(scheduledDate);
+  const today = startOfDay(new Date());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  if (target.getTime() === today.getTime()) return "HOJE";
+  if (target.getTime() === tomorrow.getTime()) return "AMANHÃ";
+  return target
+    .toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
+    .toUpperCase();
+}

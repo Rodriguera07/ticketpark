@@ -1,12 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
+import { Platform } from "react-native";
 import { NewReservationInput, Reservation } from "@/domain/entities/Reservation";
 import { ListReservationsUseCase } from "@/domain/usecases/ListReservationsUseCase";
 import { CreateReservationUseCase } from "@/domain/usecases/CreateReservationUseCase";
 import { CancelReservationUseCase } from "@/domain/usecases/CancelReservationUseCase";
 import { ReservationApiDataSource } from "@/data/datasources/ReservationApiDataSource";
 import { ReservationRepositoryImpl } from "@/data/repositories/ReservationRepositoryImpl";
+import { NativePrintAdapter, PrintResult, PrintService, WebPrintAdapter } from "@/data/services/PrintService";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+
+const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : new NativePrintAdapter());
 
 function buildUseCases(accountId: string) {
   const reservationRepository = new ReservationRepositoryImpl(new ReservationApiDataSource(accountId));
@@ -24,6 +29,7 @@ interface ReservationsContextValue {
   cancelingId: string | null;
   createReservation: (input: NewReservationInput) => Promise<Reservation>;
   cancelReservation: (id: string) => Promise<void>;
+  printReservationReceipt: (reservation: Reservation) => Promise<PrintResult>;
   refresh: () => Promise<void>;
 }
 
@@ -31,6 +37,7 @@ const ReservationsContext = createContext<ReservationsContextValue | undefined>(
 
 export function ReservationsProvider({ children }: PropsWithChildren) {
   const { user } = useAuth();
+  const { config } = useParkingConfig();
   const accountId = user?.id ?? null;
   // GET /api/reservations também promove reservas vencidas a tickets no
   // servidor — atualizar os tickets aqui garante que o Painel reflita isso
@@ -95,9 +102,23 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
     [useCases, refresh]
   );
 
+  const printReservationReceipt = useCallback(
+    (reservation: Reservation) => printService.printReservationReceipt({ parking: config, reservation }),
+    [config]
+  );
+
   const value = useMemo<ReservationsContextValue>(
-    () => ({ reservations, loading, creating, cancelingId, createReservation, cancelReservation, refresh }),
-    [reservations, loading, creating, cancelingId, createReservation, cancelReservation, refresh]
+    () => ({
+      reservations,
+      loading,
+      creating,
+      cancelingId,
+      createReservation,
+      cancelReservation,
+      printReservationReceipt,
+      refresh,
+    }),
+    [reservations, loading, creating, cancelingId, createReservation, cancelReservation, printReservationReceipt, refresh]
   );
 
   return <ReservationsContext.Provider value={value}>{children}</ReservationsContext.Provider>;

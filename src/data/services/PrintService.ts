@@ -2,10 +2,17 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
+import { Reservation } from "@/domain/entities/Reservation";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
-import { formatDateTime, formatDurationMinutes, formatPlate, vehicleTypeLabel } from "@/shared/utils/formatters";
+import {
+  dateOnlyToDate,
+  formatDateTime,
+  formatDurationMinutes,
+  formatPlate,
+  vehicleTypeLabel,
+} from "@/shared/utils/formatters";
 
 export type PrinterPaperWidth = "58mm" | "80mm";
 
@@ -290,6 +297,47 @@ export function buildEntryReceiptEscPos(data: EntryReceiptData, width: PrinterPa
   return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
 
+export interface ReservationReceiptData {
+  parking: Pick<ParkingConfig, "name" | "cnpj" | "address" | "footerMessage" | "showCnpjOnReceipt" | "showAddressOnReceipt">;
+  reservation: Pick<Reservation, "plate" | "vehicleModel" | "vehicleType" | "scheduledDate" | "createdAt">;
+}
+
+/**
+ * Comprovante da reserva em si (sem valor/entrada, que só existem depois
+ * que o check-in automático acontece) — serve só como registro impresso de
+ * que a vaga foi agendada, pra apresentar na chegada se o operador pedir.
+ */
+export function buildReservationReceiptText(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): string {
+  const columns = COLUMNS_BY_WIDTH[width];
+  const { parking, reservation } = data;
+
+  const lines = [
+    centerLine(parking.name.toUpperCase(), columns),
+    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
+    centerLine("COMPROVANTE DE RESERVA", columns),
+    divider(columns),
+    row("Placa:   ", formatPlate(reservation.plate), columns),
+    row("Modelo:  ", reservation.vehicleModel ?? "-", columns),
+    row("Tipo:    ", vehicleTypeLabel(reservation.vehicleType), columns),
+    divider(columns),
+    row("Reservado p/: ", dateOnlyToDate(reservation.scheduledDate).toLocaleDateString("pt-BR"), columns),
+    row("Feito em:     ", formatDateTime(reservation.createdAt), columns),
+    divider(columns),
+    centerLine("Apresente na chegada.", columns),
+    divider(columns),
+    centerLine(parking.footerMessage, columns),
+  ];
+
+  return lines.join("\n");
+}
+
+export function buildReservationReceiptEscPos(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): string {
+  const body = buildReservationReceiptText(data, width);
+
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+}
+
 export interface ExitReceiptData {
   parking: Pick<
     ParkingConfig,
@@ -513,6 +561,16 @@ export class PrintService {
     }
 
     const html = renderReceiptHtml(buildEntryReceiptText(data, width));
+    return this.adapter.printHtml(html);
+  }
+
+  async printReservationReceipt(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+    const connected = await this.adapter.isConnected();
+    if (!connected) {
+      return { success: false, message: "Impressora não conectada." };
+    }
+
+    const html = renderReceiptHtml(buildReservationReceiptText(data, width));
     return this.adapter.printHtml(html);
   }
 
