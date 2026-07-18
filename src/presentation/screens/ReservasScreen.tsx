@@ -11,11 +11,11 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
 import { WebDateField } from "@/presentation/components/ticket/WebDateField";
+import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { isValidPlate, maskPlateInput, startOfDay, vehicleTypeLabel } from "@/shared/utils/formatters";
 import { formatPlate } from "@/shared/utils/formatters";
-import { showAlert } from "@/shared/utils/alert";
 
 function toDateOnly(date: Date): string {
   const year = date.getFullYear();
@@ -82,6 +82,7 @@ export function ReservasScreen() {
   const [model, setModel] = useState("");
   const [scheduledDate, setScheduledDate] = useState(() => startOfDay(new Date()));
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [cancelingReservation, setCancelingReservation] = useState<Reservation | null>(null);
 
   const plateIsValid = isValidPlate(plate);
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -105,10 +106,14 @@ export function ReservasScreen() {
   };
 
   const handleCancel = (reservation: Reservation) => {
-    showAlert("Cancelar reserva", `Cancelar a reserva de ${formatPlate(reservation.plate)}?`, [
-      { text: "Voltar", style: "cancel" },
-      { text: "Cancelar reserva", style: "destructive", onPress: () => cancelReservation(reservation.id) },
-    ]);
+    setCancelingReservation(reservation);
+  };
+
+  const handleConfirmCancel = () => {
+    if (!cancelingReservation) return;
+    const id = cancelingReservation.id;
+    setCancelingReservation(null);
+    cancelReservation(id);
   };
 
   const handlePickDate = (event: DateTimePickerEvent, selected?: Date) => {
@@ -230,6 +235,16 @@ export function ReservasScreen() {
           </View>
         )}
       </ScrollView>
+
+      <ConfirmDialog
+        visible={cancelingReservation != null}
+        title="Cancelar reserva"
+        message={`Cancelar a reserva de ${cancelingReservation ? formatPlate(cancelingReservation.plate) : ""}?`}
+        confirmLabel="Cancelar reserva"
+        cancelLabel="Voltar"
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setCancelingReservation(null)}
+      />
     </SafeAreaView>
   );
 }

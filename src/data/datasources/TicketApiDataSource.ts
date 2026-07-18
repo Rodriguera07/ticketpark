@@ -119,7 +119,7 @@ export class TicketApiDataSource {
     return ticket;
   }
 
-  async finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket> {
+  async finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket> {
     const tickets = await this.getAll();
     const ticket = tickets.find((item) => item.id === id);
     if (!ticket) {
@@ -139,5 +139,23 @@ export class TicketApiDataSource {
 
     await this.saveAll(tickets);
     return ticket;
+  }
+
+  /**
+   * Cancela uma entrada ainda ativa (cliente desistiu de estacionar) —
+   * remove o ticket do array em vez de fechá-lo, então não sobra rastro em
+   * histórico/relatórios (diferente de dar saída, que fecha com um valor).
+   */
+  async cancelEntry(id: string): Promise<void> {
+    const tickets = await this.getAll();
+    const ticket = tickets.find((item) => item.id === id);
+    if (!ticket) {
+      throw new Error("Ticket não encontrado");
+    }
+    if (ticket.status !== "active") {
+      throw new Error("Só é possível cancelar um check-in ainda ativo.");
+    }
+
+    await this.saveAll(tickets.filter((item) => item.id !== id));
   }
 }

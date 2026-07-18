@@ -14,13 +14,13 @@ import { TicketSwitchRow } from "@/presentation/components/ticket/TicketSwitchRo
 import { ReceiptSimulator } from "@/presentation/components/ajustes/ReceiptSimulator";
 import { UnsavedChangesBar } from "@/presentation/components/ajustes/UnsavedChangesBar";
 import { Toast } from "@/presentation/components/Toast";
+import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { formatCurrencyInput, formatDurationBadge, maskCnpj, parseCurrencyInput, sanitizeCurrencyInput } from "@/shared/utils/formatters";
-import { showAlert } from "@/shared/utils/alert";
 import { openSupportEmail, openSupportWhatsApp } from "@/shared/utils/support";
 
 type AjustesTab = "tarifa" | "comprovante" | "conta";
@@ -71,6 +71,7 @@ export function AjustesScreen() {
 
   const [activeTab, setActiveTab] = useState<AjustesTab>("tarifa");
   const [toastVisible, setToastVisible] = useState(false);
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
 
   const [name, setName] = useState(config.name);
   const [cnpj, setCnpj] = useState(config.cnpj);
@@ -165,12 +166,7 @@ export function AjustesScreen() {
 
   const handleDiscard = () => resetFromConfig(config);
 
-  const handleLogout = () => {
-    showAlert("Sair da conta", "Deseja realmente sair?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => logout() },
-    ]);
-  };
+  const handleLogout = () => setLogoutConfirmVisible(true);
 
   const subscription = trialStatus?.subscription;
   const isActive = subscription?.isActive ?? false;
@@ -595,6 +591,18 @@ export function AjustesScreen() {
       </KeyboardAvoidingView>
 
       <Toast visible={toastVisible} message="Alterações salvas" />
+
+      <ConfirmDialog
+        visible={logoutConfirmVisible}
+        title="Sair da conta"
+        message="Deseja realmente sair?"
+        confirmLabel="Sair"
+        onConfirm={() => {
+          setLogoutConfirmVisible(false);
+          logout();
+        }}
+        onCancel={() => setLogoutConfirmVisible(false)}
+      />
     </SafeAreaView>
   );
 }

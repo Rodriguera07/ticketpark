@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
 import { AppState, AppStateStatus, Platform } from "react-native";
-import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
 import { FinalizeTicketUseCase } from "@/domain/usecases/FinalizeTicketUseCase";
+import { CancelTicketEntryUseCase } from "@/domain/usecases/CancelTicketEntryUseCase";
 import { ReprintReceiptUseCase } from "@/domain/usecases/ReprintReceiptUseCase";
 import { RegisterVehicleEntryUseCase } from "@/domain/usecases/RegisterVehicleEntryUseCase";
 import { GetPeriodReportUseCase } from "@/domain/usecases/GetPeriodReportUseCase";
@@ -35,6 +36,7 @@ function buildUseCases(accountId: string) {
   return {
     getDashboardOverviewUseCase: new GetDashboardOverviewUseCase(ticketRepository),
     finalizeTicketUseCase: new FinalizeTicketUseCase(ticketRepository),
+    cancelTicketEntryUseCase: new CancelTicketEntryUseCase(ticketRepository),
     reprintReceiptUseCase: new ReprintReceiptUseCase(ticketRepository),
     registerVehicleEntryUseCase: new RegisterVehicleEntryUseCase(ticketRepository),
     getPeriodReportUseCase: new GetPeriodReportUseCase(ticketRepository),
@@ -52,9 +54,11 @@ interface TicketsContextValue {
   lastExitAt: string | null;
   recentExits: Ticket[];
   finalizingId: string | null;
+  cancelingEntryId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
-  finalizeTicket: (id: string, paymentMethod: PaymentMethod) => Promise<Ticket>;
+  finalizeTicket: (id: string) => Promise<Ticket>;
+  cancelEntry: (id: string) => Promise<void>;
   reprintReceipt: (id: string) => Promise<Ticket>;
   printEntryReceipt: (ticket: Ticket) => Promise<PrintResult>;
   printExitReceipt: (ticket: ExitReceiptData["ticket"]) => Promise<PrintResult>;
@@ -91,6 +95,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [lastExitAt, setLastExitAt] = useState<string | null>(null);
   const [recentExits, setRecentExits] = useState<Ticket[]>([]);
   const [finalizingId, setFinalizingId] = useState<string | null>(null);
+  const [cancelingEntryId, setCancelingEntryId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
 
   // O provider só é montado dentro da área "(tabs)", já protegida por login
@@ -150,13 +155,15 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const finalizeTicket = useCallback(
-    async (id: string, paymentMethod: PaymentMethod) => {
+    async (id: string) => {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
       setFinalizingId(id);
       try {
-        const finalized = await useCases.finalizeTicketUseCase.execute(id, config, paymentMethod);
+        // Sem seleção de forma de pagamento no app — essa opção só faz
+        // sentido com uma máquina de cartão integrada, que ainda não existe.
+        const finalized = await useCases.finalizeTicketUseCase.execute(id, config, null);
         await refresh();
         return finalized;
       } finally {
@@ -164,6 +171,22 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       }
     },
     [useCases, refresh, config]
+  );
+
+  const cancelEntry = useCallback(
+    async (id: string) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para cancelar o check-in.");
+      }
+      setCancelingEntryId(id);
+      try {
+        await useCases.cancelTicketEntryUseCase.execute(id);
+        await refresh();
+      } finally {
+        setCancelingEntryId(null);
+      }
+    },
+    [useCases, refresh]
   );
 
   const reprintReceipt = useCallback(
@@ -226,9 +249,11 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       lastExitAt,
       recentExits,
       finalizingId,
+      cancelingEntryId,
       registering,
       registerEntry,
       finalizeTicket,
+      cancelEntry,
       reprintReceipt,
       printEntryReceipt,
       printExitReceipt,
@@ -248,9 +273,11 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       lastExitAt,
       recentExits,
       finalizingId,
+      cancelingEntryId,
       registering,
       registerEntry,
       finalizeTicket,
+      cancelEntry,
       reprintReceipt,
       printEntryReceipt,
       printExitReceipt,

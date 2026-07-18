@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -5,19 +6,13 @@ import { router } from "expo-router";
 import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
+import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { useAuth } from "@/presentation/contexts/AuthContext";
-import { showAlert } from "@/shared/utils/alert";
 
 export function SubscriptionBlockedScreen() {
   const { logout } = useAuth();
-
-  const handleLogout = () => {
-    showAlert("Sair da conta", "Deseja realmente sair?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => logout() },
-    ]);
-  };
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -39,10 +34,22 @@ export function SubscriptionBlockedScreen() {
           style={styles.button}
         />
 
-        <Pressable onPress={handleLogout} hitSlop={8} style={styles.logoutButton}>
+        <Pressable onPress={() => setLogoutConfirmVisible(true)} hitSlop={8} style={styles.logoutButton}>
           <Text style={styles.logoutLabel}>Sair da conta</Text>
         </Pressable>
       </View>
+
+      <ConfirmDialog
+        visible={logoutConfirmVisible}
+        title="Sair da conta"
+        message="Deseja realmente sair?"
+        confirmLabel="Sair"
+        onConfirm={() => {
+          setLogoutConfirmVisible(false);
+          logout();
+        }}
+        onCancel={() => setLogoutConfirmVisible(false)}
+      />
     </SafeAreaView>
   );
 }

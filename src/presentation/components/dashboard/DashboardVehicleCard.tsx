@@ -8,10 +8,19 @@ interface DashboardVehicleCardProps {
   ticket: Ticket;
   onFinalize: () => void;
   onReprint: () => void;
+  onCancelEntry: () => void;
   finalizing?: boolean;
+  canceling?: boolean;
 }
 
-export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing = false }: DashboardVehicleCardProps) {
+export function DashboardVehicleCard({
+  ticket,
+  onFinalize,
+  onReprint,
+  onCancelEntry,
+  finalizing = false,
+  canceling = false,
+}: DashboardVehicleCardProps) {
   const isCar = ticket.vehicleType === "car";
 
   return (
@@ -48,7 +57,7 @@ export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing
       <View style={styles.actionsRow}>
         <Pressable
           onPress={onFinalize}
-          disabled={finalizing}
+          disabled={finalizing || canceling}
           style={({ pressed }) => [styles.primaryButton, (pressed || finalizing) && styles.buttonPressed]}
         >
           {finalizing ? (
@@ -62,10 +71,21 @@ export function DashboardVehicleCard({ ticket, onFinalize, onReprint, finalizing
         </Pressable>
         <Pressable
           onPress={onReprint}
-          disabled={finalizing}
+          disabled={finalizing || canceling}
           style={({ pressed }) => [styles.secondaryButtonCompact, pressed && styles.buttonPressed]}
         >
           <Ionicons name="print-outline" size={16} color={ticketColors.textPrimary} />
+        </Pressable>
+        <Pressable
+          onPress={onCancelEntry}
+          disabled={finalizing || canceling}
+          style={({ pressed }) => [styles.cancelButtonCompact, pressed && styles.buttonPressed]}
+        >
+          {canceling ? (
+            <ActivityIndicator color={ticketColors.danger} />
+          ) : (
+            <Ionicons name="close-outline" size={18} color={ticketColors.danger} />
+          )}
         </Pressable>
       </View>
     </View>
@@ -181,6 +201,14 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
     borderColor: ticketColors.inputBorder,
+  },
+  cancelButtonCompact: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(198, 67, 46, 0.1)",
   },
   buttonPressed: {
     opacity: 0.85,

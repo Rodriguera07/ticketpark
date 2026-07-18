@@ -8,5 +8,6 @@ export interface ITicketRepository {
   getTicketsClosedBetween(startDate: Date, endDate: Date): Promise<Ticket[]>;
   getClosedTickets(): Promise<Ticket[]>;
   registerEntry(input: NewTicketInput): Promise<Ticket>;
-  finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket>;
+  finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket>;
+  cancelEntry(id: string): Promise<void>;
 }

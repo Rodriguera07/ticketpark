@@ -14,9 +14,9 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
-import { PaymentMethodSheet } from "@/presentation/components/PaymentMethodSheet";
+import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
@@ -46,7 +46,9 @@ export function DashboardScreen() {
     lastExitAt,
     recentExits,
     finalizingId,
+    cancelingEntryId,
     finalizeTicket,
+    cancelEntry,
     reprintReceipt,
     printEntryReceipt,
   } = useTickets();
@@ -54,7 +56,7 @@ export function DashboardScreen() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [exitingTicket, setExitingTicket] = useState<Ticket | null>(null);
+  const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
   const { width } = useWindowDimensions();
   const { isWideWeb } = useResponsiveLayout();
 
@@ -93,14 +95,18 @@ export function DashboardScreen() {
   }, [motorcycleCount, carCount]);
 
   const handleFinalize = (ticket: Ticket) => {
-    setExitingTicket(ticket);
+    finalizeTicket(ticket.id);
   };
 
-  const handleConfirmExit = async (paymentMethod: PaymentMethod) => {
-    if (!exitingTicket) return;
-    const ticketId = exitingTicket.id;
-    setExitingTicket(null);
-    await finalizeTicket(ticketId, paymentMethod);
+  const handleCancelEntry = (ticket: Ticket) => {
+    setCancelingTicket(ticket);
+  };
+
+  const handleConfirmCancelEntry = () => {
+    if (!cancelingTicket) return;
+    const ticketId = cancelingTicket.id;
+    setCancelingTicket(null);
+    cancelEntry(ticketId);
   };
 
   const handleReprint = async (ticket: Ticket) => {
@@ -122,8 +128,10 @@ export function DashboardScreen() {
         <DashboardVehicleCard
           ticket={item}
           finalizing={finalizingId === item.id}
+          canceling={cancelingEntryId === item.id}
           onFinalize={() => handleFinalize(item)}
           onReprint={() => handleReprint(item)}
+          onCancelEntry={() => handleCancelEntry(item)}
         />
       )}
       ListHeaderComponent={
@@ -281,11 +289,14 @@ export function DashboardScreen() {
         onMarkAllRead={markAllRead}
       />
 
-      <PaymentMethodSheet
-        visible={exitingTicket != null}
-        plate={exitingTicket?.plate ?? null}
-        onSelect={handleConfirmExit}
-        onClose={() => setExitingTicket(null)}
+      <ConfirmDialog
+        visible={cancelingTicket != null}
+        title="Cancelar check-in"
+        message={`Cancelar a entrada de ${cancelingTicket?.plate ?? ""}? Não será contabilizado no histórico nem nos relatórios.`}
+        confirmLabel="Cancelar check-in"
+        cancelLabel="Voltar"
+        onConfirm={handleConfirmCancelEntry}
+        onCancel={() => setCancelingTicket(null)}
       />
     </SafeAreaView>
   );
