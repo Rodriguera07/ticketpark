@@ -1,4 +1,4 @@
-import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
 
@@ -29,7 +29,7 @@ export class TicketRepositoryImpl implements ITicketRepository {
     return this.dataSource.registerEntry(input);
   }
 
-  finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket> {
-    return this.dataSource.finalizeTicket(id, pricingConfig);
+  finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket> {
+    return this.dataSource.finalizeTicket(id, pricingConfig, paymentMethod);
   }
 }

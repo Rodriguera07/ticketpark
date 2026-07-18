@@ -1,9 +1,11 @@
 import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
 import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDateTime, formatDurationMinutes, formatPlate } from "@/shared/utils/formatters";
+import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
+import { formatDateTime, formatDurationMinutes, formatPlate, vehicleTypeLabel } from "@/shared/utils/formatters";
 
 export type PrinterPaperWidth = "58mm" | "80mm";
 
@@ -48,6 +50,14 @@ export interface IPrinterAdapter {
   printRaw(payload: string): Promise<PrintResult>;
   /** Comprovante já renderizado como HTML estilizado (ticket com borda, negrito, centralizado). */
   printHtml(html: string): Promise<PrintResult>;
+  /**
+   * Gera um PDF de verdade a partir do HTML do comprovante. No nativo isso é
+   * um arquivo real (expo-print + expo-sharing); no web o Expo Print não
+   * suporta printToFileAsync, então o adaptador web reaproveita o mesmo
+   * diálogo de impressão do navegador (onde "Salvar como PDF" já é uma opção
+   * nativa do próprio SO) — ver WebPrintAdapter.exportPdf.
+   */
+  exportPdf(html: string): Promise<PrintResult>;
 }
 
 // Comandos ESC/POS que envolvem o corpo do comprovante (ver
@@ -152,6 +162,15 @@ export class WebPrintAdapter implements IPrinterAdapter {
 
     return { success: true, message: "Comprovante enviado para impressão." };
   }
+
+  // O Expo Print não expõe printToFileAsync no web — não existe geração de
+  // PDF client-side sem uma lib extra de renderização. A alternativa honesta
+  // é reaproveitar o mesmo diálogo de impressão do navegador, onde "Salvar
+  // como PDF" já é uma opção nativa do próprio SO; a tela mostra um aviso
+  // diferente nesse caso (ver RelatoriosScreen.tsx).
+  async exportPdf(html: string): Promise<PrintResult> {
+    return this.printHtml(html);
+  }
 }
 
 /**
@@ -181,15 +200,28 @@ export class NativePrintAdapter implements IPrinterAdapter {
       };
     }
   }
+
+  async exportPdf(html: string): Promise<PrintResult> {
+    try {
+      const { uri } = await Print.printToFileAsync({ html });
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        return { success: false, message: "Compartilhamento não disponível neste aparelho." };
+      }
+      await Sharing.shareAsync(uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf" });
+      return { success: true, message: "PDF gerado com sucesso." };
+    } catch (error) {
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Não foi possível gerar o PDF agora.",
+      };
+    }
+  }
 }
 
 export interface EntryReceiptData {
   parking: ParkingConfig;
   ticket: Pick<Ticket, "plate" | "vehicleModel" | "vehicleType" | "entryTime">;
-}
-
-function vehicleTypeLabel(type: Ticket["vehicleType"]): string {
-  return type === "car" ? "Carro" : "Moto";
 }
 
 function billingModeLabel(mode: BillingMode): string {
@@ -227,7 +259,8 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
 
   const lines = [
     centerLine(parking.name.toUpperCase(), columns),
-    centerLine(`CNPJ ${parking.cnpj}`, columns),
+    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
     divider(columns),
     row("Entrada: ", formatDateTime(ticket.entryTime), columns),
     row("Placa:   ", formatPlate(ticket.plate), columns),
@@ -258,7 +291,10 @@ export function buildEntryReceiptEscPos(data: EntryReceiptData, width: PrinterPa
 }
 
 export interface ExitReceiptData {
-  parking: Pick<ParkingConfig, "name" | "cnpj" | "footerMessage">;
+  parking: Pick<
+    ParkingConfig,
+    "name" | "cnpj" | "address" | "footerMessage" | "showCnpjOnReceipt" | "showAddressOnReceipt" | "showBreakdownOnReceipt"
+  >;
   ticket: Pick<
     Ticket,
     "plate" | "vehicleModel" | "vehicleType" | "entryTime" | "exitTime" | "billingMode" | "baseAmount" | "additionalAmount" | "amount"
@@ -282,7 +318,8 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
 
   const lines = [
     centerLine(parking.name.toUpperCase(), columns),
-    centerLine(`CNPJ ${parking.cnpj}`, columns),
+    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
     centerLine("COMPROVANTE DE SAÍDA", columns),
     divider(columns),
     row("Placa:    ", formatPlate(ticket.plate), columns),
@@ -292,11 +329,15 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
     row("Entrada:  ", formatDateTime(ticket.entryTime), columns),
     row("Saída:    ", ticket.exitTime ? formatDateTime(ticket.exitTime) : "-", columns),
     row("Permanência: ", formatDurationMinutes(billedMinutes), columns),
-    row("Modelo aplicado: ", ticket.billingMode ? billingModeLabel(ticket.billingMode) : "-", columns),
-    divider(columns),
-    row("Valor base: ", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
-    ...(ticket.additionalAmount && ticket.additionalAmount > 0
-      ? [row("Valor adicional: ", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
+    ...(parking.showBreakdownOnReceipt
+      ? [
+          row("Modelo aplicado: ", ticket.billingMode ? billingModeLabel(ticket.billingMode) : "-", columns),
+          divider(columns),
+          row("Valor base: ", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
+          ...(ticket.additionalAmount && ticket.additionalAmount > 0
+            ? [row("Valor adicional: ", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
+            : []),
+        ]
       : []),
     divider(columns),
     row("Total pago: ", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
@@ -319,14 +360,47 @@ export interface PeriodReportReceiptData {
   periodLabel: string;
 }
 
+export interface PeriodReportPrintOptions {
+  includeSummary?: boolean;
+  includeByVehicleType?: boolean;
+  includeByPaymentMethod?: boolean;
+  includeDailyRevenue?: boolean;
+  /** Default false — a lista detalhada só entra quando o usuário marca o checkbox. */
+  includeExitsDetail?: boolean;
+}
+
+/** Linha rotulada + valor à direita + barra de blocos proporcional ao maior valor do grupo. */
+function barLine(label: string, amount: number, maxAmount: number, columns: number): string {
+  const valueText = CURRENCY_FORMATTER.format(amount).replace("R$", "").trim();
+  const head = `${label} ${valueText}`.padEnd(14).slice(0, 14);
+  const barWidth = Math.max(0, columns - head.length);
+  const filled = maxAmount > 0 ? Math.round((amount / maxAmount) * barWidth) : 0;
+  return `${head}${"█".repeat(filled)}`;
+}
+
 /**
  * Monta o cupom consolidado de um período (usado pelo relatório de
- * Diário/Semanal/Mensal ou intervalo customizado), com o total de veículos
- * por tipo e o faturamento arrecadado.
+ * Diário/Semanal/Mensal ou intervalo customizado): resumo financeiro
+ * (com mediana/média), quebra por tipo de veículo e forma de pagamento,
+ * gráfico de faturamento por dia, alerta de outlier (quando houver) e,
+ * opcionalmente, a lista detalhada de saídas do período.
  */
-export function buildPeriodReportText(data: PeriodReportReceiptData, width: PrinterPaperWidth = "58mm"): string {
+export function buildPeriodReportText(
+  data: PeriodReportReceiptData,
+  width: PrinterPaperWidth = "58mm",
+  options: PeriodReportPrintOptions = {}
+): string {
   const columns = COLUMNS_BY_WIDTH[width];
   const { parking, report, periodLabel } = data;
+  const {
+    includeSummary = true,
+    includeByVehicleType = true,
+    includeByPaymentMethod = true,
+    includeDailyRevenue = true,
+    includeExitsDetail = false,
+  } = options;
+
+  const maxDailyRevenue = report.dailyRevenue.reduce((max, day) => Math.max(max, day.revenue), 0);
 
   const lines = [
     centerLine(parking.name.toUpperCase(), columns),
@@ -341,6 +415,77 @@ export function buildPeriodReportText(data: PeriodReportReceiptData, width: Prin
     row("Total:   ", String(report.vehiclesCount), columns),
     divider(columns),
     row("Faturado:", CURRENCY_FORMATTER.format(report.totalRevenue), columns),
+
+    ...(includeSummary
+      ? [
+          divider(columns),
+          centerLine("RESUMO", columns),
+          row("Ticket mediano: ", CURRENCY_FORMATTER.format(report.medianTicketAmount), columns),
+          row("Ticket médio:   ", CURRENCY_FORMATTER.format(report.averageTicketAmount), columns),
+          row("Perm. mediana:  ", formatDurationMinutes(report.medianStayMinutes), columns),
+          row("Perm. média:    ", formatDurationMinutes(report.averageStayMinutes), columns),
+        ]
+      : []),
+
+    ...(includeByVehicleType && report.byVehicleType.length > 0
+      ? [
+          divider(columns),
+          centerLine("POR TIPO DE VEÍCULO", columns),
+          ...report.byVehicleType.map((entry) =>
+            row(`${vehicleTypeLabel(entry.vehicleType)} (${entry.count}): `, CURRENCY_FORMATTER.format(entry.revenue), columns)
+          ),
+        ]
+      : []),
+
+    ...(includeByPaymentMethod && report.byPaymentMethod.length > 0
+      ? [
+          divider(columns),
+          centerLine("POR FORMA DE PAGAMENTO", columns),
+          ...report.byPaymentMethod.map((entry) =>
+            row(
+              `${PAYMENT_METHOD_LABEL[entry.paymentMethod]} (${entry.count}): `,
+              CURRENCY_FORMATTER.format(entry.revenue),
+              columns
+            )
+          ),
+        ]
+      : []),
+
+    ...(includeDailyRevenue && report.dailyRevenue.length > 0
+      ? [
+          divider(columns),
+          centerLine("FATURAMENTO POR DIA", columns),
+          ...report.dailyRevenue.map((day) => barLine(day.weekdayLabel, day.revenue, maxDailyRevenue, columns)),
+        ]
+      : []),
+
+    ...(report.outlier
+      ? [
+          divider(columns),
+          centerLine("! ATENÇÃO", columns),
+          row("Placa:            ", formatPlate(report.outlier.plate), columns),
+          row("Dias no pátio:    ", String(report.outlier.stayDays), columns),
+          row("% do faturamento: ", `${Math.round(report.outlier.revenueShare * 100)}%`, columns),
+        ]
+      : []),
+
+    ...(includeExitsDetail && report.exits.length > 0
+      ? [
+          divider(columns),
+          centerLine("SAÍDAS DO PERÍODO", columns),
+          ...report.exits.flatMap((exit) => [
+            row("Placa: ", `${formatPlate(exit.plate)}  ${formatDateTime(exit.entryTime)}`, columns),
+            row(
+              "  → ",
+              `${formatDateTime(exit.exitTime)}  ${CURRENCY_FORMATTER.format(exit.amount)}  ${
+                exit.paymentMethod ? PAYMENT_METHOD_LABEL[exit.paymentMethod] : "-"
+              }`,
+              columns
+            ),
+          ]),
+        ]
+      : []),
+
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
@@ -348,8 +493,12 @@ export function buildPeriodReportText(data: PeriodReportReceiptData, width: Prin
   return lines.join("\n");
 }
 
-export function buildPeriodReportEscPos(data: PeriodReportReceiptData, width: PrinterPaperWidth = "58mm"): string {
-  const body = buildPeriodReportText(data, width);
+export function buildPeriodReportEscPos(
+  data: PeriodReportReceiptData,
+  width: PrinterPaperWidth = "58mm",
+  options: PeriodReportPrintOptions = {}
+): string {
+  const body = buildPeriodReportText(data, width, options);
 
   return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
@@ -377,13 +526,26 @@ export class PrintService {
     return this.adapter.printHtml(html);
   }
 
-  async printPeriodReport(data: PeriodReportReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+  async printPeriodReport(
+    data: PeriodReportReceiptData,
+    width: PrinterPaperWidth = "58mm",
+    options?: PeriodReportPrintOptions
+  ): Promise<PrintResult> {
     const connected = await this.adapter.isConnected();
     if (!connected) {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const html = renderReceiptHtml(buildPeriodReportText(data, width));
+    const html = renderReceiptHtml(buildPeriodReportText(data, width, options));
     return this.adapter.printHtml(html);
+  }
+
+  async exportPeriodReportPdf(
+    data: PeriodReportReceiptData,
+    width: PrinterPaperWidth = "58mm",
+    options?: PeriodReportPrintOptions
+  ): Promise<PrintResult> {
+    const html = renderReceiptHtml(buildPeriodReportText(data, width, options));
+    return this.adapter.exportPdf(html);
   }
 }

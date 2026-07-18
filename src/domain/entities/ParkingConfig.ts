@@ -4,6 +4,9 @@ export type AdditionalChargeUnit = "hour" | "minute";
 export interface ParkingConfig {
   name: string;
   cnpj: string;
+  // Endereço exibido no comprovante, abaixo do nome — opcional (string vazia
+  // omite a linha, ver showAddressOnReceipt).
+  address: string;
   // Modelo de cobrança escolhido pelo operador: "hourly" cobra a 1ª hora +
   // excedente por hora/fração ou minuto; "period" cobra um período fechado
   // (diária, turno etc.) configurável, também com excedente ao ultrapassá-lo.
@@ -20,11 +23,17 @@ export interface ParkingConfig {
   motorcycleAdditionalRate: number;
   additionalChargeUnit: AdditionalChargeUnit;
   footerMessage: string;
+  // Controlam o que aparece no comprovante impresso (entrada/saída) — ver
+  // buildEntryReceiptText/buildExitReceiptText em PrintService.
+  showCnpjOnReceipt: boolean;
+  showAddressOnReceipt: boolean;
+  showBreakdownOnReceipt: boolean;
 }
 
 export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
   name: "Go Ticket Park Estacionamento",
   cnpj: "12.345.678/0001-90",
+  address: "",
   billingMode: "period",
   carRate: 70,
   motorcycleRate: 40,
@@ -34,4 +43,7 @@ export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
   motorcycleAdditionalRate: 6,
   additionalChargeUnit: "hour",
   footerMessage: "Obrigado pela preferência! Volte sempre.",
+  showCnpjOnReceipt: true,
+  showAddressOnReceipt: true,
+  showBreakdownOnReceipt: true,
 };

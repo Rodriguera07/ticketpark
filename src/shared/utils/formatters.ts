@@ -1,3 +1,5 @@
+import { VehicleType } from "@/domain/entities/Ticket";
+
 const OLD_PLATE_REGEX = /^[A-Z]{3}[0-9]{4}$/;
 const MERCOSUL_PLATE_REGEX = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
 
@@ -50,6 +52,13 @@ export function formatDateTime(iso: string): string {
   return `${datePart} ${timePart}`;
 }
 
+export function formatDateTimeShort(iso: string): string {
+  const date = new Date(iso);
+  const datePart = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const timePart = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return `${datePart} ${timePart}`;
+}
+
 export function formatElapsed(iso: string): string {
   return formatDurationMinutes(Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
 }
@@ -61,6 +70,30 @@ export function formatDurationMinutes(totalMinutes: number): string {
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
   return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}min` : `${hours}h`;
+}
+
+/**
+ * Variante usada nos badges de permanência do Histórico — minutos com dois
+ * dígitos ("3h 08min") e suporte a dias ("13d 5h") para estadias bem longas,
+ * o que formatDurationMinutes (usado no restante do app) não cobre.
+ */
+export function formatDurationBadge(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.floor(totalMinutes));
+  if (minutes < 60) return `${minutes} min`;
+
+  const totalHours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (totalHours < 24) {
+    return remainingMinutes > 0 ? `${totalHours}h ${String(remainingMinutes).padStart(2, "0")}min` : `${totalHours}h`;
+  }
+
+  const days = Math.floor(totalHours / 24);
+  const remainingHours = totalHours % 24;
+  return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`;
+}
+
+export function vehicleTypeLabel(type: VehicleType): string {
+  return type === "car" ? "Carro" : "Moto";
 }
 
 export function maskCnpj(input: string): string {

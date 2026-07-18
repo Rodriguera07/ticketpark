@@ -23,7 +23,22 @@
       "Bash(git --no-pager diff -- package.json)",
       "Bash(git --no-pager diff -- package-lock.json)",
       "Bash(git --no-pager diff -- .claude/settings.local.json)",
-      "Bash(git --no-pager diff --cached -- src/presentation/screens/AuthScreen.tsx)"
+      "Bash(git --no-pager diff --cached -- src/presentation/screens/AuthScreen.tsx)",
+      "Bash(xargs grep -l \"AuthScreen\\\\|Bem-vindo\\\\|WEB_NARROW_BREAKPOINT\")",
+      "Bash(npx eslint *)",
+      "Bash(node notif-shot.js)",
+      "Bash(node *)",
+      "PowerShell(npm install -g @anthropic-ai/claude-code)",
+      "PowerShell(claude --version)",
+      "Bash(git *)",
+      "Bash(npx --version)",
+      "Bash(npx playwright *)",
+      "Bash(SCRATCH_DIR=\"C:\\\\Users\\\\Pichau\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Pichau-Desktop-ticketpark\\\\b6e505d2-ecde-46f6-9b17-194900cc7342\\\\scratchpad\" node \"C:\\\\Users\\\\Pichau\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Pichau-Desktop-ticketpark\\\\b6e505d2-ecde-46f6-9b17-194900cc7342\\\\scratchpad\\\\screenshot-historico.js\")",
+      "Bash(npm init *)",
+      "Bash(SCRATCH_DIR=\"C:\\\\Users\\\\Pichau\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Pichau-Desktop-ticketpark\\\\b6e505d2-ecde-46f6-9b17-194900cc7342\\\\scratchpad\" node screenshot-historico.js)",
+      "Bash(xargs -I{} sh -c 'echo \"== {} ==\"; head -n 5 \"{}\"')",
+      "Bash(NODE_PATH=\"C:/Users/Pichau/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules\" node *)",
+      "Bash(npx --yes playwright --version)"
     ]
   }
 }

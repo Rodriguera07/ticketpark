@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { authHeaders } from "@/data/services/authToken";
 
@@ -112,13 +112,14 @@ export class TicketApiDataSource {
       billingMode: null,
       baseAmount: null,
       additionalAmount: null,
+      paymentMethod: null,
     };
 
     await this.saveAll([...tickets, ticket]);
     return ticket;
   }
 
-  async finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket> {
+  async finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket> {
     const tickets = await this.getAll();
     const ticket = tickets.find((item) => item.id === id);
     if (!ticket) {
@@ -134,6 +135,7 @@ export class TicketApiDataSource {
     ticket.billingMode = breakdown.billingMode;
     ticket.baseAmount = breakdown.baseAmount;
     ticket.additionalAmount = breakdown.additionalAmount;
+    ticket.paymentMethod = paymentMethod;
 
     await this.saveAll(tickets);
     return ticket;

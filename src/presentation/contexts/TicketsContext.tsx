@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
 import { AppState, AppStateStatus, Platform } from "react-native";
-import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
 import { FinalizeTicketUseCase } from "@/domain/usecases/FinalizeTicketUseCase";
@@ -13,8 +13,10 @@ import { TicketRepositoryImpl } from "@/data/repositories/TicketRepositoryImpl";
 import {
   ExitReceiptData,
   NativePrintAdapter,
+  PeriodReportPrintOptions,
   PrintResult,
   PrintService,
+  PrinterPaperWidth,
   WebPrintAdapter,
 } from "@/data/services/PrintService";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
@@ -52,12 +54,23 @@ interface TicketsContextValue {
   finalizingId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
-  finalizeTicket: (id: string) => Promise<Ticket>;
+  finalizeTicket: (id: string, paymentMethod: PaymentMethod) => Promise<Ticket>;
   reprintReceipt: (id: string) => Promise<Ticket>;
   printEntryReceipt: (ticket: Ticket) => Promise<PrintResult>;
   printExitReceipt: (ticket: ExitReceiptData["ticket"]) => Promise<PrintResult>;
   getPeriodReport: (startDate: Date, endDate: Date) => Promise<PeriodReport>;
-  printPeriodReport: (report: PeriodReport, periodLabel: string) => Promise<PrintResult>;
+  printPeriodReport: (
+    report: PeriodReport,
+    periodLabel: string,
+    width?: PrinterPaperWidth,
+    options?: PeriodReportPrintOptions
+  ) => Promise<PrintResult>;
+  exportPeriodReportPdf: (
+    report: PeriodReport,
+    periodLabel: string,
+    width?: PrinterPaperWidth,
+    options?: PeriodReportPrintOptions
+  ) => Promise<PrintResult>;
   getTicketHistory: () => Promise<Ticket[]>;
   refresh: () => Promise<void>;
 }
@@ -137,13 +150,13 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const finalizeTicket = useCallback(
-    async (id: string) => {
+    async (id: string, paymentMethod: PaymentMethod) => {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
       setFinalizingId(id);
       try {
-        const finalized = await useCases.finalizeTicketUseCase.execute(id, config);
+        const finalized = await useCases.finalizeTicketUseCase.execute(id, config, paymentMethod);
         await refresh();
         return finalized;
       } finally {
@@ -184,8 +197,14 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const printPeriodReport = useCallback(
-    (report: PeriodReport, periodLabel: string) =>
-      printService.printPeriodReport({ parking: config, report, periodLabel }),
+    (report: PeriodReport, periodLabel: string, width?: PrinterPaperWidth, options?: PeriodReportPrintOptions) =>
+      printService.printPeriodReport({ parking: config, report, periodLabel }, width, options),
+    [config]
+  );
+
+  const exportPeriodReportPdf = useCallback(
+    (report: PeriodReport, periodLabel: string, width?: PrinterPaperWidth, options?: PeriodReportPrintOptions) =>
+      printService.exportPeriodReportPdf({ parking: config, report, periodLabel }, width, options),
     [config]
   );
 
@@ -215,6 +234,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       printExitReceipt,
       getPeriodReport,
       printPeriodReport,
+      exportPeriodReportPdf,
       getTicketHistory,
       refresh,
     }),
@@ -236,6 +256,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       printExitReceipt,
       getPeriodReport,
       printPeriodReport,
+      exportPeriodReportPdf,
       getTicketHistory,
       refresh,
     ]

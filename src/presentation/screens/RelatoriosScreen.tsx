@@ -1,15 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PeriodReport } from "@/domain/entities/Report";
+import { PeriodReportPrintOptions, PrinterPaperWidth } from "@/data/services/PrintService";
 import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
+import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketSegmentedControl";
+import { TicketSwitchRow } from "@/presentation/components/ticket/TicketSwitchRow";
 import { WebDateField } from "@/presentation/components/ticket/WebDateField";
+import { ReportReceiptPreview } from "@/presentation/components/relatorios/ReportReceiptPreview";
+import { ReportActionBar } from "@/presentation/components/relatorios/ReportActionBar";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
-import { CURRENCY_FORMATTER } from "@/shared/constants/app";
+import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { endOfDay, formatDateShort, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
 
@@ -22,21 +28,68 @@ const QUICK_FILTERS: { key: QuickFilterKey; label: string; daysBack: number }[] 
   { key: "monthly", label: "Mensal", daysBack: 29 },
 ];
 
+const PAPER_WIDTH_OPTIONS: { value: PrinterPaperWidth; label: string }[] = [
+  { value: "58mm", label: "58mm" },
+  { value: "80mm", label: "80mm" },
+];
+
+// Auto-refetch do relatório ao mudar o período — evita um novo fetch a cada
+// clique intermediário quando o usuário mexe em início/fim em sequência
+// (ex: "início > fim" força um ajuste automático do fim também).
+const REFETCH_DEBOUNCE_MS = 300;
+
 export function RelatoriosScreen() {
-  const { getPeriodReport, printPeriodReport } = useTickets();
+  const { getPeriodReport, printPeriodReport, exportPeriodReportPdf } = useTickets();
+  const { config } = useParkingConfig();
+  const { isWideWeb } = useResponsiveLayout();
 
   const [startDate, setStartDate] = useState(() => startOfDay(new Date()));
   const [endDate, setEndDate] = useState(() => endOfDay(new Date()));
   const [quickFilter, setQuickFilter] = useState<QuickFilterKey | null>("daily");
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
+
+  const [paperWidth, setPaperWidth] = useState<PrinterPaperWidth>("80mm");
+  const [includeSummary, setIncludeSummary] = useState(true);
+  const [includeByVehicleType, setIncludeByVehicleType] = useState(true);
+  const [includeByPaymentMethod, setIncludeByPaymentMethod] = useState(true);
+  const [includeDailyRevenue, setIncludeDailyRevenue] = useState(true);
+  const [includeExitsDetail, setIncludeExitsDetail] = useState(false);
+
   const [report, setReport] = useState<PeriodReport | null>(null);
-  const [loadingAction, setLoadingAction] = useState<"screen" | "print" | null>(null);
+  const [reportLoading, setReportLoading] = useState(true);
+  const [printLoading, setPrintLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   const periodLabel = useMemo(() => {
     const match = QUICK_FILTERS.find((item) => item.key === quickFilter);
     if (match) return match.label;
     return `${formatDateShort(startDate)} a ${formatDateShort(endDate)}`;
   }, [quickFilter, startDate, endDate]);
+
+  const printOptions = useMemo<PeriodReportPrintOptions>(
+    () => ({ includeSummary, includeByVehicleType, includeByPaymentMethod, includeDailyRevenue, includeExitsDetail }),
+    [includeSummary, includeByVehicleType, includeByPaymentMethod, includeDailyRevenue, includeExitsDetail]
+  );
+
+  // Prévia sempre viva: qualquer mudança no período busca o relatório de
+  // novo, sem precisar de um botão "Exibir na tela" separado.
+  useEffect(() => {
+    let cancelled = false;
+    setReportLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await getPeriodReport(startDate, endDate);
+        if (!cancelled) setReport(result);
+      } finally {
+        if (!cancelled) setReportLoading(false);
+      }
+    }, REFETCH_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [startDate, endDate, getPeriodReport]);
 
   const applyQuickFilter = (filter: QuickFilterKey, daysBack: number) => {
     const now = new Date();
@@ -46,7 +99,6 @@ export function RelatoriosScreen() {
     setStartDate(startOfDay(start));
     setEndDate(endOfDay(now));
     setQuickFilter(filter);
-    setReport(null);
   };
 
   const handlePickDate = (event: DateTimePickerEvent, selected?: Date) => {
@@ -62,183 +114,234 @@ export function RelatoriosScreen() {
     }
 
     setQuickFilter(null);
-    setReport(null);
-  };
-
-  const handleShowOnScreen = async () => {
-    setLoadingAction("screen");
-    try {
-      const result = await getPeriodReport(startDate, endDate);
-      setReport(result);
-    } finally {
-      setLoadingAction(null);
-    }
   };
 
   const handlePrint = async () => {
-    setLoadingAction("print");
+    if (!report) return;
+    setPrintLoading(true);
     try {
-      const result = await getPeriodReport(startDate, endDate);
-      setReport(result);
-      const printResult = await printPeriodReport(result, periodLabel);
-      showAlert("Relatório", printResult.message);
+      const result = await printPeriodReport(report, periodLabel, paperWidth, printOptions);
+      showAlert("Relatório", result.message);
     } finally {
-      setLoadingAction(null);
+      setPrintLoading(false);
     }
   };
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Relatórios</Text>
-        <Text style={styles.subtitle}>Selecione o período para consultar ou imprimir</Text>
+  const handleExportPdf = async () => {
+    if (!report) return;
+    setPdfLoading(true);
+    try {
+      const result = await exportPeriodReportPdf(report, periodLabel, paperWidth, printOptions);
+      if (Platform.OS === "web") {
+        showAlert(
+          "Baixar PDF",
+          result.success ? 'Escolha "Salvar como PDF" na janela de impressão que abriu.' : result.message
+        );
+      } else {
+        showAlert("Relatório", result.message);
+      }
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
-        <View style={styles.quickFilterRow}>
-          {QUICK_FILTERS.map((filter) => {
-            const isActive = quickFilter === filter.key;
-            return (
-              <Pressable
-                key={filter.key}
-                onPress={() => applyQuickFilter(filter.key, filter.daysBack)}
-                style={[styles.quickFilterPill, isActive && styles.quickFilterPillActive]}
-              >
-                <Text style={[styles.quickFilterLabel, isActive && styles.quickFilterLabelActive]}>
-                  {filter.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+  const periodoCard = (
+    <TicketFormCard>
+      <Text style={styles.sectionLabel}>Período</Text>
+      <TicketSegmentedControl
+        value={quickFilter ?? ("" as QuickFilterKey)}
+        onChange={(key) => {
+          const match = QUICK_FILTERS.find((item) => item.key === key);
+          if (match) applyQuickFilter(match.key, match.daysBack);
+        }}
+        options={QUICK_FILTERS.map((filter) => ({ value: filter.key, label: filter.label }))}
+      />
+
+      <Text style={styles.dividerLabel}>ou intervalo específico</Text>
+
+      {Platform.OS === "web" ? (
+        <View style={styles.dateRow}>
+          <View style={styles.dateField}>
+            <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+            <WebDateField
+              label="Início"
+              value={startDate}
+              maxDate={endDate}
+              onChange={(selected) => {
+                const nextStart = startOfDay(selected);
+                setStartDate(nextStart);
+                if (nextStart > endDate) setEndDate(endOfDay(selected));
+                setQuickFilter(null);
+              }}
+            />
+          </View>
+
+          <View style={styles.dateField}>
+            <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+            <WebDateField
+              label="Fim"
+              value={endDate}
+              minDate={startDate}
+              onChange={(selected) => {
+                setEndDate(endOfDay(selected));
+                setQuickFilter(null);
+              }}
+            />
+          </View>
         </View>
-
-        <TicketFormCard>
-          <Text style={styles.sectionLabel}>Período customizado</Text>
-
-          {Platform.OS === "web" ? (
-            <View style={styles.dateRow}>
-              <View style={styles.dateField}>
-                <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-                <WebDateField
-                  label="Início"
-                  value={startDate}
-                  maxDate={endDate}
-                  onChange={(selected) => {
-                    const nextStart = startOfDay(selected);
-                    setStartDate(nextStart);
-                    if (nextStart > endDate) setEndDate(endOfDay(selected));
-                    setQuickFilter(null);
-                    setReport(null);
-                  }}
-                />
+      ) : (
+        <>
+          <View style={styles.dateRow}>
+            <Pressable style={styles.dateField} onPress={() => setActivePicker(activePicker === "start" ? null : "start")}>
+              <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+              <View>
+                <Text style={styles.dateLabel}>Início</Text>
+                <Text style={styles.dateValue}>{formatDateShort(startDate)}</Text>
               </View>
+            </Pressable>
 
-              <View style={styles.dateField}>
-                <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-                <WebDateField
-                  label="Fim"
-                  value={endDate}
-                  minDate={startDate}
-                  onChange={(selected) => {
-                    setEndDate(endOfDay(selected));
-                    setQuickFilter(null);
-                    setReport(null);
-                  }}
-                />
+            <Pressable style={styles.dateField} onPress={() => setActivePicker(activePicker === "end" ? null : "end")}>
+              <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+              <View>
+                <Text style={styles.dateLabel}>Fim</Text>
+                <Text style={styles.dateValue}>{formatDateShort(endDate)}</Text>
               </View>
-            </View>
-          ) : (
-            <>
-              <View style={styles.dateRow}>
-                <Pressable
-                  style={styles.dateField}
-                  onPress={() => setActivePicker(activePicker === "start" ? null : "start")}
-                >
-                  <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-                  <View>
-                    <Text style={styles.dateLabel}>Início</Text>
-                    <Text style={styles.dateValue}>{formatDateShort(startDate)}</Text>
-                  </View>
-                </Pressable>
+            </Pressable>
+          </View>
 
-                <Pressable
-                  style={styles.dateField}
-                  onPress={() => setActivePicker(activePicker === "end" ? null : "end")}
-                >
-                  <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-                  <View>
-                    <Text style={styles.dateLabel}>Fim</Text>
-                    <Text style={styles.dateValue}>{formatDateShort(endDate)}</Text>
-                  </View>
-                </Pressable>
-              </View>
-
-              {activePicker && (
-                <DateTimePicker
-                  value={activePicker === "start" ? startDate : endDate}
-                  mode="date"
-                  display={Platform.OS === "ios" ? "inline" : "default"}
-                  onChange={handlePickDate}
-                  maximumDate={activePicker === "start" ? endDate : undefined}
-                  minimumDate={activePicker === "end" ? startDate : undefined}
-                />
-              )}
-
-              {Platform.OS === "ios" && activePicker && (
-                <TicketButton label="Concluir" variant="secondary" onPress={() => setActivePicker(null)} />
-              )}
-            </>
+          {activePicker && (
+            <DateTimePicker
+              value={activePicker === "start" ? startDate : endDate}
+              mode="date"
+              display={Platform.OS === "ios" ? "inline" : "default"}
+              onChange={handlePickDate}
+              maximumDate={activePicker === "start" ? endDate : undefined}
+              minimumDate={activePicker === "end" ? startDate : undefined}
+            />
           )}
-        </TicketFormCard>
 
+          {Platform.OS === "ios" && activePicker && (
+            <TicketButton label="Concluir" variant="secondary" onPress={() => setActivePicker(null)} />
+          )}
+        </>
+      )}
+    </TicketFormCard>
+  );
+
+  const bobinaCard = (
+    <TicketFormCard>
+      <Text style={styles.sectionLabel}>Largura da bobina</Text>
+      <TicketSegmentedControl value={paperWidth} onChange={setPaperWidth} options={PAPER_WIDTH_OPTIONS} />
+
+      {isWideWeb && (
         <View style={styles.actionsRow}>
           <TicketButton
-            label="Exibir na Tela"
-            icon="eye-outline"
+            label="Baixar PDF"
+            icon="download-outline"
             variant="secondary"
-            onPress={handleShowOnScreen}
-            loading={loadingAction === "screen"}
+            onPress={handleExportPdf}
+            loading={pdfLoading}
+            disabled={!report}
             style={styles.actionButton}
           />
           <TicketButton
-            label="Imprimir Relatório"
+            label="Imprimir na bobina"
             icon="print-outline"
             onPress={handlePrint}
-            loading={loadingAction === "print"}
+            loading={printLoading}
+            disabled={!report}
             style={styles.actionButton}
           />
         </View>
+      )}
+    </TicketFormCard>
+  );
 
-        {report && (
-          <TicketFormCard>
-            <Text style={styles.sectionLabel}>{periodLabel}</Text>
+  const incluirCard = (
+    <TicketFormCard>
+      <Text style={styles.sectionLabel}>Incluir</Text>
+      <TicketSwitchRow label="Resumo financeiro" value={includeSummary} onValueChange={setIncludeSummary} />
+      <TicketSwitchRow label="Por tipo de veículo" value={includeByVehicleType} onValueChange={setIncludeByVehicleType} />
+      <TicketSwitchRow
+        label="Por forma de pagamento"
+        value={includeByPaymentMethod}
+        onValueChange={setIncludeByPaymentMethod}
+      />
+      <TicketSwitchRow label="Faturamento por dia" value={includeDailyRevenue} onValueChange={setIncludeDailyRevenue} />
+      <TicketSwitchRow
+        label="Lista de saídas (detalhado)"
+        description="Uma linha por veículo: placa, entrada, saída, valor e forma de pagamento."
+        value={includeExitsDetail}
+        onValueChange={setIncludeExitsDetail}
+        bordered={false}
+      />
+    </TicketFormCard>
+  );
 
-            <View style={styles.resultRow}>
-              <View style={styles.resultItem}>
-                <MaterialCommunityIcons name="car" size={22} color={ticketColors.textPrimary} />
-                <Text style={styles.resultValue}>{report.carCount}</Text>
-                <Text style={styles.resultCaption}>Carros</Text>
-              </View>
-              <View style={styles.resultItem}>
-                <MaterialCommunityIcons name="motorbike" size={22} color={ticketColors.textPrimary} />
-                <Text style={styles.resultValue}>{report.motorcycleCount}</Text>
-                <Text style={styles.resultCaption}>Motos</Text>
-              </View>
-              <View style={styles.resultItem}>
-                <Ionicons name="layers-outline" size={22} color={ticketColors.textPrimary} />
-                <Text style={styles.resultValue}>{report.vehiclesCount}</Text>
-                <Text style={styles.resultCaption}>Total</Text>
-              </View>
+  const previewPanel = (
+    <View style={styles.previewWrap}>
+      <View style={styles.previewHeadRow}>
+        <Text style={styles.previewEyebrow}>Pré-visualização · bobina {paperWidth}</Text>
+        <View style={styles.livePill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.liveLabel}>AO VIVO</Text>
+        </View>
+      </View>
+
+      {report ? (
+        <ReportReceiptPreview
+          report={report}
+          parking={config}
+          periodLabel={periodLabel}
+          paperWidth={paperWidth}
+          includeSummary={includeSummary}
+          includeByVehicleType={includeByVehicleType}
+          includeByPaymentMethod={includeByPaymentMethod}
+          includeDailyRevenue={includeDailyRevenue}
+          includeExitsDetail={includeExitsDetail}
+        />
+      ) : (
+        <Text style={styles.previewLoading}>{reportLoading ? "Carregando prévia…" : "Nenhum dado para o período."}</Text>
+      )}
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <ScrollView contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}>
+        <View>
+          <Text style={styles.title}>Relatórios</Text>
+          <Text style={styles.subtitle}>Escolha o período e imprima na bobina, ou baixe em PDF</Text>
+        </View>
+
+        {isWideWeb ? (
+          <View style={styles.wideCols}>
+            <View style={styles.wideMain}>
+              {periodoCard}
+              {bobinaCard}
+              {incluirCard}
             </View>
-
-            <View style={styles.revenueRow}>
-              <Ionicons name="cash-outline" size={24} color={ticketColors.textPrimary} />
-              <View>
-                <Text style={styles.resultCaption}>Faturamento do período</Text>
-                <Text style={styles.revenueValue}>{CURRENCY_FORMATTER.format(report.totalRevenue)}</Text>
-              </View>
-            </View>
-          </TicketFormCard>
+            <View style={styles.widePreviewCol}>{previewPanel}</View>
+          </View>
+        ) : (
+          <>
+            {periodoCard}
+            {bobinaCard}
+            {incluirCard}
+            {previewPanel}
+          </>
         )}
       </ScrollView>
+
+      {!isWideWeb && (
+        <ReportActionBar
+          onPrint={handlePrint}
+          onExportPdf={handleExportPdf}
+          printing={printLoading}
+          exporting={pdfLoading}
+          disabled={!report}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -248,12 +351,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: ticketColors.pageBackground,
   },
-  content: {
+  contentNarrow: {
     padding: 16,
+    paddingBottom: 120,
     gap: 16,
     width: "100%",
     maxWidth: FORM_MAX_WIDTH,
     alignSelf: "center",
+  },
+  contentWide: {
+    padding: 24,
+    paddingBottom: 48,
+    gap: 20,
   },
   title: {
     fontSize: 28,
@@ -264,35 +373,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     color: "rgba(244, 239, 226, 0.6)",
-    marginTop: -8,
+    marginTop: 4,
   },
   sectionLabel: {
     fontSize: 14,
     fontWeight: "700",
     color: ticketColors.textPrimary,
   },
-  quickFilterRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  quickFilterPill: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: ticketColors.card,
-  },
-  quickFilterPillActive: {
-    backgroundColor: ticketColors.accent,
-  },
-  quickFilterLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: ticketColors.textMuted,
-  },
-  quickFilterLabelActive: {
-    color: ticketColors.accentText,
+  dividerLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ticketColors.textFaint,
+    textAlign: "center",
+    marginVertical: 4,
   },
   dateRow: {
     flexDirection: "row",
@@ -327,35 +420,58 @@ const styles = StyleSheet.create({
   actionButton: {
     flex: 1,
   },
-  resultRow: {
+  wideCols: {
     flexDirection: "row",
+    gap: 22,
+    alignItems: "flex-start",
+  },
+  wideMain: {
+    flex: 1,
+    gap: 16,
+    minWidth: 0,
+  },
+  widePreviewCol: {
+    width: 360,
+    ...(Platform.OS === "web" ? ({ position: "sticky", top: 24 } as object) : null),
+  },
+  previewWrap: {
+    gap: 10,
+  },
+  previewHeadRow: {
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 4,
   },
-  resultItem: {
-    alignItems: "center",
-    gap: 4,
+  previewEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: "rgba(244, 239, 226, 0.55)",
+    textTransform: "uppercase",
   },
-  resultValue: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: ticketColors.textPrimary,
-  },
-  resultCaption: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: ticketColors.textMuted,
-  },
-  revenueRow: {
+  livePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: ticketColors.inputBorder,
+    gap: 6,
   },
-  revenueValue: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: ticketColors.textPrimary,
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#3FBF87",
+  },
+  liveLabel: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: "#3FBF87",
+  },
+  previewLoading: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "rgba(244, 239, 226, 0.55)",
+    textAlign: "center",
+    paddingVertical: 40,
   },
 });

@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 
-type Variant = "primary" | "secondary";
+type Variant = "primary" | "secondary" | "danger";
 
 interface TicketButtonProps {
   label: string;
@@ -12,6 +12,8 @@ interface TicketButtonProps {
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  /** Overrides icon/label/border color for a "secondary" button (e.g. brand colors for support actions). */
+  tintColor?: string;
 }
 
 export function TicketButton({
@@ -22,9 +24,11 @@ export function TicketButton({
   loading = false,
   disabled = false,
   style,
+  tintColor,
 }: TicketButtonProps) {
   const isDisabled = disabled || loading;
-  const labelColor = variant === "primary" ? ticketColors.accentText : ticketColors.textPrimary;
+  const labelColor =
+    tintColor ?? (variant === "primary" ? ticketColors.accentText : variant === "danger" ? "#FFFFFF" : ticketColors.textPrimary);
 
   return (
     <Pressable
@@ -32,7 +36,8 @@ export function TicketButton({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        variant === "primary" ? styles.primary : styles.secondary,
+        variant === "primary" ? styles.primary : variant === "danger" ? styles.danger : styles.secondary,
+        tintColor && variant === "secondary" ? { borderColor: tintColor } : null,
         isDisabled && styles.disabled,
         pressed && !isDisabled && styles.pressed,
         style,
@@ -65,6 +70,9 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
     borderColor: ticketColors.inputBorder,
+  },
+  danger: {
+    backgroundColor: ticketColors.danger,
   },
   content: {
     flexDirection: "row",

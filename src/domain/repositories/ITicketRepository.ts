@@ -1,4 +1,4 @@
-import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 
 export interface ITicketRepository {
@@ -8,5 +8,5 @@ export interface ITicketRepository {
   getTicketsClosedBetween(startDate: Date, endDate: Date): Promise<Ticket[]>;
   getClosedTickets(): Promise<Ticket[]>;
   registerEntry(input: NewTicketInput): Promise<Ticket>;
-  finalizeTicket(id: string, pricingConfig: PricingConfigInput): Promise<Ticket>;
+  finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket>;
 }

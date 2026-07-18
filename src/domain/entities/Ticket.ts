@@ -2,6 +2,7 @@ import { BillingMode } from "@/domain/entities/ParkingConfig";
 
 export type TicketStatus = "active" | "closed";
 export type VehicleType = "car" | "motorcycle";
+export type PaymentMethod = "cash" | "pix" | "credit" | "debit";
 
 export interface Ticket {
   id: string;
@@ -19,6 +20,9 @@ export interface Ticket {
   billingMode: BillingMode | null;
   baseAmount: number | null;
   additionalAmount: number | null;
+  // Forma de pagamento escolhida pelo operador ao dar saída — só é conhecida
+  // na finalização, por isso null enquanto o ticket está ativo.
+  paymentMethod: PaymentMethod | null;
 }
 
 export interface DashboardOverview {

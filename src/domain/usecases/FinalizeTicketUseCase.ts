@@ -1,11 +1,11 @@
-import { Ticket } from "@/domain/entities/Ticket";
+import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
 
 export class FinalizeTicketUseCase {
   constructor(private readonly ticketRepository: ITicketRepository) {}
 
-  execute(ticketId: string, pricingConfig: PricingConfigInput): Promise<Ticket> {
-    return this.ticketRepository.finalizeTicket(ticketId, pricingConfig);
+  execute(ticketId: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod): Promise<Ticket> {
+    return this.ticketRepository.finalizeTicket(ticketId, pricingConfig, paymentMethod);
   }
 }

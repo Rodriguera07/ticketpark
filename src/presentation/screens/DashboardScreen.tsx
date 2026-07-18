@@ -14,8 +14,9 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
+import { PaymentMethodSheet } from "@/presentation/components/PaymentMethodSheet";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { Ticket } from "@/domain/entities/Ticket";
+import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
@@ -53,6 +54,7 @@ export function DashboardScreen() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [exitingTicket, setExitingTicket] = useState<Ticket | null>(null);
   const { width } = useWindowDimensions();
   const { isWideWeb } = useResponsiveLayout();
 
@@ -91,16 +93,14 @@ export function DashboardScreen() {
   }, [motorcycleCount, carCount]);
 
   const handleFinalize = (ticket: Ticket) => {
-    showAlert("Finalizar atendimento", `Confirma a saída do veículo ${ticket.plate}?`, [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Confirmar",
-        style: "destructive",
-        onPress: async () => {
-          await finalizeTicket(ticket.id);
-        },
-      },
-    ]);
+    setExitingTicket(ticket);
+  };
+
+  const handleConfirmExit = async (paymentMethod: PaymentMethod) => {
+    if (!exitingTicket) return;
+    const ticketId = exitingTicket.id;
+    setExitingTicket(null);
+    await finalizeTicket(ticketId, paymentMethod);
   };
 
   const handleReprint = async (ticket: Ticket) => {
@@ -276,6 +276,13 @@ export function DashboardScreen() {
         onClose={() => setNotificationsVisible(false)}
         onMarkRead={markRead}
         onMarkAllRead={markAllRead}
+      />
+
+      <PaymentMethodSheet
+        visible={exitingTicket != null}
+        plate={exitingTicket?.plate ?? null}
+        onSelect={handleConfirmExit}
+        onClose={() => setExitingTicket(null)}
       />
     </SafeAreaView>
   );
