@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
@@ -59,13 +59,27 @@ interface StatCell {
   highlight?: boolean;
 }
 
-function HistoryStatBar({ cells }: { cells: StatCell[] }) {
+function HistoryStatBar({ cells, compact }: { cells: StatCell[]; compact?: boolean }) {
   return (
     <View style={statBarStyles.bar}>
       {cells.map((cell, index) => (
-        <View key={cell.label} style={[statBarStyles.cell, index > 0 && statBarStyles.cellDivider]}>
+        <View
+          key={cell.label}
+          style={[statBarStyles.cell, compact && statBarStyles.cellCompact, index > 0 && statBarStyles.cellDivider]}
+        >
           <Text style={statBarStyles.cellLabel}>{cell.label}</Text>
-          <Text style={[statBarStyles.cellValue, cell.highlight && statBarStyles.cellValueHighlight]}>{cell.value}</Text>
+          <Text
+            style={[
+              statBarStyles.cellValue,
+              compact && statBarStyles.cellValueCompact,
+              cell.highlight && statBarStyles.cellValueHighlight,
+            ]}
+            numberOfLines={1}
+          >
+            {/* Espaço fixo entre "R$" e o número — sem ele o texto quebra no
+            meio do valor em telas estreitas (ex.: "R$ 220,0" / "0"). */}
+            {cell.value.replace(" ", " ")}
+          </Text>
         </View>
       ))}
     </View>
@@ -342,26 +356,31 @@ export function HistoricoScreen() {
     </View>
   );
 
-  const filterChips = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
-      {PERIOD_FILTERS.map((filter) => (
-        <FilterChip
-          key={filter.key}
-          label={filter.label}
-          active={periodFilter === filter.key}
-          onPress={() => setPeriodFilter(filter.key)}
-        />
-      ))}
-      {VEHICLE_FILTERS.map((filter, index) => (
-        <FilterChip
-          key={filter.key}
-          label={filter.label}
-          active={vehicleFilter === filter.key}
-          onPress={() => setVehicleFilter(filter.key)}
-          style={index === 0 ? styles.filterGroupGap : undefined}
-        />
-      ))}
-    </ScrollView>
+  const filterChips = (extraStyle?: ViewStyle) => (
+    <View style={[styles.filterChipsOuter, extraStyle]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
+        {PERIOD_FILTERS.map((filter) => (
+          <FilterChip
+            key={filter.key}
+            label={filter.label}
+            active={periodFilter === filter.key}
+            onPress={() => setPeriodFilter(filter.key)}
+          />
+        ))}
+        {VEHICLE_FILTERS.map((filter, index) => (
+          <FilterChip
+            key={filter.key}
+            label={filter.label}
+            active={vehicleFilter === filter.key}
+            onPress={() => setVehicleFilter(filter.key)}
+            style={index === 0 ? styles.filterGroupGap : undefined}
+          />
+        ))}
+      </ScrollView>
+      {/* Sinaliza que a lista de chips rola horizontalmente — sem isso o
+      corte na borda da tela parece um erro de layout em vez de "tem mais". */}
+      {Platform.OS === "web" && <View style={styles.filterChipsFade} pointerEvents="none" />}
+    </View>
   );
 
   return (
@@ -382,14 +401,14 @@ export function HistoricoScreen() {
             <HistoryStatBar cells={statCells} />
             <View style={styles.searchFilterRow}>
               {searchBar}
-              <View style={styles.filterChipsWrap}>{filterChips}</View>
+              {filterChips(styles.filterChipsFlex)}
             </View>
           </>
         ) : (
           <>
             {searchBar}
-            {filterChips}
-            <HistoryStatBar cells={statCells} />
+            {filterChips()}
+            <HistoryStatBar cells={statCells} compact />
           </>
         )}
 
@@ -505,8 +524,9 @@ const styles = StyleSheet.create({
     borderColor: ticketColors.inputBorder,
   },
   searchWrapperWide: {
-    flex: 0,
-    width: 280,
+    flexGrow: 0,
+    flexShrink: 0,
+    width: 320,
   },
   searchInput: {
     flex: 1,
@@ -518,8 +538,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  filterChipsWrap: {
+  filterChipsFlex: {
     flex: 1,
+    minWidth: 0,
+  },
+  filterChipsOuter: {
+    position: "relative",
+  },
+  filterChipsFade: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 28,
+    ...({ backgroundImage: `linear-gradient(to right, transparent, ${ticketColors.pageBackground})` } as object),
   },
   filtersRow: {
     flexDirection: "row",
@@ -618,9 +650,14 @@ const statBarStyles = StyleSheet.create({
   },
   cell: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 16,
     paddingHorizontal: 14,
     gap: 6,
+    overflow: "hidden",
+  },
+  cellCompact: {
+    paddingHorizontal: 8,
   },
   cellDivider: {
     borderLeftWidth: 1,
@@ -637,6 +674,9 @@ const statBarStyles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "800",
     color: "#F5F5F0",
+  },
+  cellValueCompact: {
+    fontSize: 17,
   },
   cellValueHighlight: {
     color: ticketColors.accent,
