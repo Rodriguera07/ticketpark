@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -6,8 +6,19 @@ import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
+import { useAuth } from "@/presentation/contexts/AuthContext";
+import { showAlert } from "@/shared/utils/alert";
 
 export function SubscriptionBlockedScreen() {
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    showAlert("Sair da conta", "Deseja realmente sair?", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Sair", style: "destructive", onPress: () => logout() },
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.content}>
@@ -27,6 +38,10 @@ export function SubscriptionBlockedScreen() {
           onPress={() => router.push("/checkout")}
           style={styles.button}
         />
+
+        <Pressable onPress={handleLogout} hitSlop={8} style={styles.logoutButton}>
+          <Text style={styles.logoutLabel}>Sair da conta</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -67,5 +82,14 @@ const styles = StyleSheet.create({
   },
   button: {
     alignSelf: "stretch",
+  },
+  logoutButton: {
+    marginTop: 4,
+    padding: 8,
+  },
+  logoutLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "rgba(244, 239, 226, 0.55)",
   },
 });
