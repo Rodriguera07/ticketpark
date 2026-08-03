@@ -1,6 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,10 +10,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextStyle,
   useWindowDimensions,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
@@ -40,6 +44,7 @@ const DECORATIVE_TICKETS: {
   tagColor: string;
   tagTextColor: string;
   rotate: string;
+  tagRotate: string;
   offset: { top: number; left: number };
 }[] = [
   {
@@ -53,6 +58,7 @@ const DECORATIVE_TICKETS: {
     tagColor: ticketColors.accent,
     tagTextColor: ticketColors.accentText,
     rotate: "-3deg",
+    tagRotate: "-4deg",
     offset: { top: 0, left: 10 },
   },
   {
@@ -66,6 +72,7 @@ const DECORATIVE_TICKETS: {
     tagColor: ticketColors.green,
     tagTextColor: ticketColors.accentText,
     rotate: "5deg",
+    tagRotate: "8deg",
     offset: { top: 190, left: 70 },
   },
   {
@@ -79,9 +86,27 @@ const DECORATIVE_TICKETS: {
     tagColor: ticketColors.link,
     tagTextColor: ticketColors.accentText,
     rotate: "-7deg",
+    tagRotate: "-6deg",
     offset: { top: 380, left: 0 },
   },
 ];
+
+// Duração/atraso de cada card no "flutuar" (translateY sobe e desce em loop)
+// — valores variados pra não ficarem sincronizados, como no mockup original em CSS.
+const FLOAT_CONFIG = [
+  { duration: 3000, delay: 0 },
+  { duration: 3500, delay: 300 },
+  { duration: 3250, delay: 600 },
+];
+
+// Aproxima o "radial-gradient(1200px 700px at 78% 12%, #eef0ff 0%, #eef0f7 42%,
+// #e7e9f4 100%)" do mockup — RN não tem gradiente radial nativo, então usamos
+// um linear na mesma direção (do canto superior-direito, onde o radial é mais
+// claro, até o canto inferior-esquerdo).
+const AUTH_GRADIENT_COLORS = ["#EEF0FF", "#EEF0F7", "#E7E9F4"] as const;
+const AUTH_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
+const AUTH_GRADIENT_START = { x: 1, y: 0 };
+const AUTH_GRADIENT_END = { x: 0.15, y: 1 };
 
 const HERO_DESCRIPTION =
   "Registre entradas e saídas, gere tickets e cobranças na hora e acompanhe o faturamento do seu estacionamento em tempo real.";
@@ -103,15 +128,36 @@ export function AuthScreen() {
   // Só cabe uma terceira coluna de tickets decorativos quando sobra espaço
   // de verdade entre o texto e o card de login — abaixo disso, os dois já
   // disputam a largura entre si.
-  const showDecorCollage = isWideWeb && width >= 1180;
+  const showDecorCollage = isWideWeb && width >= 1260;
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [focusedField, setFocusedField] = useState<"email" | "password" | "confirm" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const floatAnims = useRef(DECORATIVE_TICKETS.map(() => new Animated.Value(0))).current;
+
+  useEffect(() => {
+    if (!showDecorCollage) return;
+
+    const loops = floatAnims.map((anim, index) => {
+      const { duration, delay } = FLOAT_CONFIG[index];
+      return Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(anim, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(anim, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ])
+      );
+    });
+    loops.forEach((loop) => loop.start());
+    return () => loops.forEach((loop) => loop.stop());
+  }, [showDecorCollage, floatAnims]);
 
   const handleGoogleSuccess = useCallback(
     async (googleEmail: string) => {
@@ -219,6 +265,7 @@ export function AuthScreen() {
   );
 
   const cardBlock = (
+        <View style={styles.cardShadowWrap}>
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <View style={styles.metaRow}>
@@ -255,7 +302,7 @@ export function AuthScreen() {
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>E-mail</Text>
-              <View style={styles.inputWrapper}>
+              <View style={[styles.inputWrapper, focusedField === "email" && styles.inputWrapperFocused]}>
                 <Ionicons name="mail-outline" size={18} color={ticketColors.textMuted} />
                 <TextInput
                   value={email}
@@ -265,6 +312,8 @@ export function AuthScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  onFocus={() => setFocusedField("email")}
+                  onBlur={() => setFocusedField(null)}
                   style={styles.input}
                 />
               </View>
@@ -272,7 +321,7 @@ export function AuthScreen() {
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>Senha</Text>
-              <View style={styles.inputWrapper}>
+              <View style={[styles.inputWrapper, focusedField === "password" && styles.inputWrapperFocused]}>
                 <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
                 <TextInput
                   value={password}
@@ -281,6 +330,8 @@ export function AuthScreen() {
                   placeholderTextColor={ticketColors.textFaint}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  onFocus={() => setFocusedField("password")}
+                  onBlur={() => setFocusedField(null)}
                   style={styles.input}
                 />
                 <Pressable onPress={() => setShowPassword((value) => !value)} hitSlop={8}>
@@ -296,11 +347,13 @@ export function AuthScreen() {
             {mode === "register" && (
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Confirmar senha</Text>
-                <View style={styles.inputWrapper}>
+                <View style={[styles.inputWrapper, focusedField === "confirm" && styles.inputWrapperFocused]}>
                   <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
                   <TextInput
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
+                    onFocus={() => setFocusedField("confirm")}
+                    onBlur={() => setFocusedField(null)}
                     placeholder="••••••••"
                     placeholderTextColor={ticketColors.textFaint}
                     secureTextEntry={!showPassword}
@@ -312,9 +365,17 @@ export function AuthScreen() {
             )}
 
             {mode === "login" && (
-              <Pressable style={styles.forgotWrapper} onPress={() => router.push("/forgot-password")}>
-                <Text style={styles.forgotText}>Esqueceu a senha?</Text>
-              </Pressable>
+              <View style={styles.rowLine}>
+                <Pressable style={styles.rememberRow} onPress={() => setRememberMe((value) => !value)} hitSlop={6}>
+                  <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+                    {rememberMe && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
+                  </View>
+                  <Text style={styles.rememberText}>Lembrar-me</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push("/forgot-password")} hitSlop={6}>
+                  <Text style={styles.forgotText}>Esqueceu a senha?</Text>
+                </Pressable>
+              </View>
             )}
 
             {error && <Text style={styles.errorText}>{error}</Text>}
@@ -351,13 +412,26 @@ export function AuthScreen() {
                 </>
               )}
             </Pressable>
+
+            <View style={styles.trustRow}>
+              <Ionicons name="lock-closed-outline" size={14} color={ticketColors.textFaint} />
+              <Text style={styles.trustText}>Conexão segura e dados protegidos</Text>
+            </View>
           </View>
+        </View>
         </View>
   );
 
   if (isWideWeb) {
     return (
-      <KeyboardAvoidingView style={styles.page} behavior={undefined}>
+      <LinearGradient
+        colors={AUTH_GRADIENT_COLORS}
+        locations={AUTH_GRADIENT_LOCATIONS}
+        start={AUTH_GRADIENT_START}
+        end={AUTH_GRADIENT_END}
+        style={styles.page}
+      >
+      <KeyboardAvoidingView style={styles.flexFill} behavior={undefined}>
         <View style={styles.wideRow}>
           <View style={styles.leftPanel}>
             {brandBlock}
@@ -377,12 +451,21 @@ export function AuthScreen() {
 
           {showDecorCollage && (
             <View style={styles.decorCollage}>
-              {DECORATIVE_TICKETS.map((ticket) => (
-                <View
+              {DECORATIVE_TICKETS.map((ticket, index) => (
+                <Animated.View
                   key={ticket.plate}
                   style={[
                     styles.decorativeCard,
-                    { top: ticket.offset.top, left: ticket.offset.left, transform: [{ rotate: ticket.rotate }] },
+                    {
+                      top: ticket.offset.top,
+                      left: ticket.offset.left,
+                      transform: [
+                        { rotate: ticket.rotate },
+                        {
+                          translateY: floatAnims[index].interpolate({ inputRange: [0, 1], outputRange: [0, -14] }),
+                        },
+                      ],
+                    },
                   ]}
                 >
                   <View style={styles.decorativeTopRow}>
@@ -402,11 +485,16 @@ export function AuthScreen() {
                   </View>
                   <Text style={styles.decorativeEntry}>{ticket.statusLine}</Text>
 
-                  <View style={[styles.decorativeTag, { backgroundColor: ticket.tagColor }]}>
+                  <View
+                    style={[
+                      styles.decorativeTag,
+                      { backgroundColor: ticket.tagColor, transform: [{ rotate: ticket.tagRotate }] },
+                    ]}
+                  >
                     <Text style={[styles.decorativeTagLabel, { color: ticket.tagTextColor }]}>{ticket.tagLabel}</Text>
                     <Text style={[styles.decorativeTagValue, { color: ticket.tagTextColor }]}>{ticket.tagValue}</Text>
                   </View>
-                </View>
+                </Animated.View>
               ))}
             </View>
           )}
@@ -417,11 +505,19 @@ export function AuthScreen() {
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      </LinearGradient>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <LinearGradient
+      colors={AUTH_GRADIENT_COLORS}
+      locations={AUTH_GRADIENT_LOCATIONS}
+      start={AUTH_GRADIENT_START}
+      end={AUTH_GRADIENT_END}
+      style={styles.page}
+    >
+    <KeyboardAvoidingView style={styles.flexFill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {brandBlock}
 
@@ -439,6 +535,7 @@ export function AuthScreen() {
         {footerBlock}
       </ScrollView>
     </KeyboardAvoidingView>
+    </LinearGradient>
   );
 }
 
@@ -447,7 +544,9 @@ const NOTCH_SIZE = 28;
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
+  },
+  flexFill: {
+    flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
@@ -536,13 +635,15 @@ const styles = StyleSheet.create({
     width: 260,
     backgroundColor: ticketColors.card,
     borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.6)",
     padding: 16,
     gap: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowColor: "#141A3C",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.16,
+    shadowRadius: 40,
+    elevation: 8,
   },
   decorativeTopRow: {
     flexDirection: "row",
@@ -593,7 +694,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: ticketColors.textMuted,
-    borderTopWidth: 1,
+    borderTopWidth: 1.5,
     borderStyle: "dashed",
     borderTopColor: ticketColors.inputBorder,
     paddingTop: 8,
@@ -685,9 +786,17 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 320,
   },
-  card: {
+  cardShadowWrap: {
     width: "100%",
     maxWidth: 380,
+    borderRadius: 28,
+    shadowColor: "#141A3C",
+    shadowOffset: { width: 0, height: 24 },
+    shadowOpacity: 0.14,
+    shadowRadius: 60,
+    elevation: 14,
+  },
+  card: {
     backgroundColor: ticketColors.card,
     borderRadius: 28,
     overflow: "hidden",
@@ -723,7 +832,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dashedLine: {
-    borderBottomWidth: 1.5,
+    borderBottomWidth: 2,
     borderStyle: "dashed",
     borderColor: ticketColors.inputBorder,
     marginHorizontal: NOTCH_SIZE / 2 + 6,
@@ -792,24 +901,73 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     backgroundColor: ticketColors.inputBackground,
-    borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
+  },
+  inputWrapperFocused: {
+    backgroundColor: ticketColors.card,
+    borderColor: ticketColors.accent,
+    shadowColor: ticketColors.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
   input: {
     flex: 1,
     fontSize: 15,
     color: ticketColors.textPrimary,
+    // Remove o contorno de foco padrão do navegador — o "brilho" azul do
+    // inputWrapperFocused já indica o campo ativo, sem precisar dos dois.
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as unknown as TextStyle) : null),
   },
-  forgotWrapper: {
-    alignSelf: "flex-end",
+  rowLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  rememberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: ticketColors.inputBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: ticketColors.accent,
+    borderColor: ticketColors.accent,
+  },
+  rememberText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
   },
   forgotText: {
     fontSize: 13,
     fontWeight: "600",
     color: ticketColors.link,
+  },
+  trustRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    marginTop: 2,
+  },
+  trustText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ticketColors.textFaint,
   },
   errorText: {
     fontSize: 13,
