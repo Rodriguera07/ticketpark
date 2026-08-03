@@ -1,29 +1,41 @@
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
+
+export type StatCardTone = "blue" | "violet" | "green" | "amber";
+
+const TONE_COLORS: Record<StatCardTone, { bg: string; fg: string }> = {
+  blue: { bg: ticketColors.accentMuted, fg: ticketColors.accent },
+  violet: { bg: ticketColors.violetBg, fg: ticketColors.violet },
+  green: { bg: ticketColors.greenBg, fg: ticketColors.green },
+  amber: { bg: ticketColors.amberBg, fg: ticketColors.amber },
+};
 
 interface DashboardStatCardProps {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   caption: string;
-  highlighted?: boolean;
+  tone?: StatCardTone;
   style?: ViewStyle;
 }
 
-export function DashboardStatCard({ icon, label, value, caption, highlighted = false, style }: DashboardStatCardProps) {
+export function DashboardStatCard({ icon, label, value, caption, tone = "blue", style }: DashboardStatCardProps) {
+  const toneColors = TONE_COLORS[tone];
+
   return (
-    <View style={[styles.card, highlighted ? styles.cardHighlighted : styles.cardDefault, style]}>
-      <View style={styles.labelRow}>
-        <Ionicons name={icon} size={16} color={highlighted ? ticketColors.accentText : ticketColors.textMuted} />
-        <Text style={[styles.label, highlighted && styles.labelOnAccent]}>{label}</Text>
+    <View style={[styles.card, style]}>
+      <View style={[styles.iconBox, { backgroundColor: toneColors.bg }]}>
+        <Ionicons name={icon} size={20} color={toneColors.fg} />
       </View>
-      {/* Espaço não-quebrável — sem ele "R$ 150,00" pode quebrar no meio do
-      valor em cards estreitos (2 por linha na web estreita/mobile). */}
-      <Text style={[styles.value, highlighted && styles.valueOnAccent]} numberOfLines={1}>
-        {value.replace(/ /g, " ")}
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value} numberOfLines={1}>
+        {value}
       </Text>
-      <Text style={[styles.caption, highlighted && styles.captionOnAccent]}>{caption}</Text>
+      <Text style={styles.caption} numberOfLines={1}>
+        {caption}
+      </Text>
     </View>
   );
 }
@@ -32,47 +44,35 @@ const styles = StyleSheet.create({
   card: {
     flexGrow: 1,
     flexBasis: 220,
-    borderRadius: 20,
-    padding: 20,
-    gap: 8,
-  },
-  cardDefault: {
     backgroundColor: ticketColors.card,
-  },
-  cardHighlighted: {
-    backgroundColor: ticketColors.accent,
-  },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: radius.lg,
+    padding: 20,
     gap: 6,
+    ...cardShadow,
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
   },
   label: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1,
+    fontSize: 13,
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
-    textTransform: "uppercase",
-  },
-  labelOnAccent: {
-    color: ticketColors.accentText,
-    opacity: 0.75,
   },
   value: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 25,
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
-  },
-  valueOnAccent: {
-    color: ticketColors.accentText,
+    letterSpacing: -0.5,
   },
   caption: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: ticketColors.textMuted,
-  },
-  captionOnAccent: {
-    color: ticketColors.accentText,
-    opacity: 0.75,
+    fontSize: 12.5,
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
+    marginTop: 2,
   },
 });

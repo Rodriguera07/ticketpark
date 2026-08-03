@@ -3,8 +3,8 @@ import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, Vie
 import { Stack, useRouter, useSegments } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
-import { colors } from "@/presentation/theme/colors";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { useAppFonts } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { APP_NAME, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
@@ -12,6 +12,17 @@ import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
 import { NotificationsProvider } from "@/presentation/contexts/NotificationsContext";
 
 export default function RootLayout() {
+  const [fontsLoaded] = useAppFonts();
+
+  if (!fontsLoaded) {
+    return (
+      <View style={styles.loadingContainer}>
+        <BrandLogo size={48} />
+        <ActivityIndicator size="large" color={ticketColors.accent} style={styles.loadingSpinner} />
+      </View>
+    );
+  }
+
   return (
     <AuthProvider>
       <TrialProvider>
@@ -19,7 +30,7 @@ export default function RootLayout() {
           <Head>
             <title>{APP_NAME}</title>
           </Head>
-          <StatusBar style="light" backgroundColor={colors.background} />
+          <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
           <RootNavigation />
         </NotificationsProvider>
       </TrialProvider>
@@ -94,7 +105,7 @@ function RootNavigation() {
   return (
     <View style={webBackdrop}>
       <View style={getWebFrame(useWideFrame)}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ticketColors.pageBackground } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="auth" />
           <Stack.Screen name="blocked" />
@@ -124,7 +135,7 @@ const styles = StyleSheet.create({
 // que o StyleSheet.create do react-native rejeitaria em tempo de tipos.
 const webBackdrop: ViewStyle =
   Platform.OS === "web"
-    ? ({ flex: 1, alignItems: "center", backgroundColor: "#0A0A0A", minHeight: "100dvh" } as unknown as ViewStyle)
+    ? ({ flex: 1, alignItems: "center", backgroundColor: ticketColors.navy, minHeight: "100dvh" } as unknown as ViewStyle)
     : { flex: 1 };
 
 // O painel do pátio (área "(tabs)") ganha um layout de dashboard com sidebar
@@ -139,7 +150,7 @@ function getWebFrame(wide: boolean): ViewStyle {
     flex: 1,
     width: "100%",
     maxWidth: 480,
-    backgroundColor: colors.background,
-    boxShadow: "0 0 40px rgba(0, 0, 0, 0.6)",
+    backgroundColor: ticketColors.pageBackground,
+    boxShadow: "0 20px 60px rgba(10, 15, 35, 0.35)",
   } as unknown as ViewStyle;
 }

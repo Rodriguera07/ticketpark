@@ -22,10 +22,6 @@ import { showAlert } from "@/shared/utils/alert";
 
 type Mode = "login" | "register";
 
-// Verde do selo "PAGO" do painel (RecentExitsPanel) — reaproveitado aqui só
-// como valor solto porque é o único outro lugar que usa essa cor; não vale
-// promovê-la para o ticketColors compartilhado por um único uso a mais.
-const PAID_GREEN = "#2E8B57";
 
 /**
  * Coleção de "tickets" decorativos que preenche o espaço vazio entre o
@@ -67,8 +63,8 @@ const DECORATIVE_TICKETS: {
     statusLine: "Saída às 09:54 · concluída",
     tagLabel: "TICKET",
     tagValue: "PAGO",
-    tagColor: PAID_GREEN,
-    tagTextColor: "#F5F5F0",
+    tagColor: ticketColors.green,
+    tagTextColor: ticketColors.accentText,
     rotate: "5deg",
     offset: { top: 190, left: 70 },
   },
@@ -81,7 +77,7 @@ const DECORATIVE_TICKETS: {
     tagLabel: "NO PÁTIO",
     tagValue: "1h12",
     tagColor: ticketColors.link,
-    tagTextColor: "#F5F5F0",
+    tagTextColor: ticketColors.accentText,
     rotate: "-7deg",
     offset: { top: 380, left: 0 },
   },
@@ -491,7 +487,7 @@ const styles = StyleSheet.create({
     fontSize: 44,
     lineHeight: 50,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
     maxWidth: 480,
   },
   headlineAccent: {
@@ -501,7 +497,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.65)",
+    color: ticketColors.textMuted,
     maxWidth: 440,
   },
   featureList: {
@@ -519,7 +515,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: ticketColors.accentMuted,
   },
   featureTextGroup: {
     flex: 1,
@@ -528,12 +524,12 @@ const styles = StyleSheet.create({
   featureTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   featureDescription: {
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
   },
   decorativeCard: {
     position: "absolute",
@@ -652,7 +648,7 @@ const styles = StyleSheet.create({
     color: ticketColors.accent,
   },
   wordmarkTicket: {
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   heroContent: {
     alignItems: "center",
@@ -671,7 +667,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
     textAlign: "center",
     maxWidth: 320,
   },
@@ -679,7 +675,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.75)",
+    color: ticketColors.textMuted,
     textAlign: "center",
     maxWidth: 360,
   },

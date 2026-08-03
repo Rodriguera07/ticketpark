@@ -1,16 +1,16 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Ticket } from "@/domain/entities/Ticket";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatPlate, formatTime } from "@/shared/utils/formatters";
 
 interface RecentExitsPanelProps {
   tickets: Ticket[];
+  style?: ViewStyle;
 }
-
-const PAID_GREEN = "#2E8B57";
 
 function stayMinutes(ticket: Ticket): number {
   if (!ticket.exitTime) return 0;
@@ -19,11 +19,10 @@ function stayMinutes(ticket: Ticket): number {
 
 // Painel fixo ao lado da grade de veículos, só na web larga — mostra as
 // últimas saídas de hoje (já pagas, por isso o selo) com atalho pro
-// histórico completo. Usa a paleta ticketColors (mesma do restante do
-// painel), não o tema escuro genérico usado em HistoricoScreen.
-export function RecentExitsPanel({ tickets }: RecentExitsPanelProps) {
+// histórico completo.
+export function RecentExitsPanel({ tickets, style }: RecentExitsPanelProps) {
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, style]}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>Saídas recentes</Text>
         <View style={styles.todayBadge}>
@@ -59,7 +58,7 @@ export function RecentExitsPanel({ tickets }: RecentExitsPanelProps) {
 
       <Pressable style={styles.historyLink} onPress={() => router.push("/(tabs)/historico")}>
         <Text style={styles.historyLinkText}>Ver histórico completo</Text>
-        <Ionicons name="arrow-forward" size={14} color="#F5F5F0" />
+        <Ionicons name="arrow-forward" size={14} color={ticketColors.textMuted} />
       </Pressable>
     </View>
   );
@@ -67,8 +66,12 @@ export function RecentExitsPanel({ tickets }: RecentExitsPanelProps) {
 
 const styles = StyleSheet.create({
   panel: {
-    width: 320,
+    width: "100%",
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.lg,
+    padding: 20,
     gap: 14,
+    ...cardShadow,
   },
   headerRow: {
     flexDirection: "row",
@@ -77,33 +80,32 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: "700",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
   todayBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.3)",
+    borderRadius: radius.full,
+    backgroundColor: ticketColors.grayBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   todayBadgeText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 0.5,
-    color: "rgba(244, 239, 226, 0.8)",
+    color: ticketColors.textMuted,
   },
   emptyText: {
     fontSize: 13,
-    fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.5)",
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
   },
   list: {
     gap: 12,
   },
   row: {
-    backgroundColor: ticketColors.card,
-    borderRadius: 16,
+    backgroundColor: ticketColors.cardAlt,
+    borderRadius: radius.md,
     padding: 14,
     gap: 8,
     overflow: "hidden",
@@ -115,17 +117,17 @@ const styles = StyleSheet.create({
     width: 100,
     paddingVertical: 3,
     alignItems: "center",
-    backgroundColor: "rgba(46, 139, 87, 0.12)",
+    backgroundColor: ticketColors.greenBg,
     borderWidth: 1,
-    borderColor: PAID_GREEN,
+    borderColor: ticketColors.green,
     borderRadius: 4,
     transform: [{ rotate: "28deg" }],
   },
   stampText: {
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     letterSpacing: 1,
-    color: PAID_GREEN,
+    color: ticketColors.green,
   },
   rowTop: {
     gap: 2,
@@ -133,12 +135,13 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 12,
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   rowBottom: {
@@ -152,12 +155,12 @@ const styles = StyleSheet.create({
   },
   exitInfo: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   amount: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   historyLink: {
@@ -166,13 +169,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.2)",
+    borderColor: ticketColors.line,
   },
   historyLinkText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
 });

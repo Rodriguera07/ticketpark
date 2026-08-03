@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textFaint,
     textTransform: "uppercase",
   },
   livePill: {
@@ -181,13 +181,13 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#3FBF87",
+    backgroundColor: ticketColors.green,
   },
   liveLabel: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "#3FBF87",
+    color: ticketColors.green,
   },
   perforationRow: {
     height: NOTCH_SIZE,
@@ -298,9 +298,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   simCard: {
-    backgroundColor: "rgba(244, 239, 226, 0.06)",
+    backgroundColor: ticketColors.cardAlt,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.12)",
+    borderColor: ticketColors.line,
     borderRadius: 16,
     padding: 14,
     gap: 12,
@@ -314,15 +314,15 @@ const styles = StyleSheet.create({
   simLabel: {
     fontSize: 12.5,
     fontWeight: "600",
-    color: "rgba(244, 239, 226, 0.7)",
+    color: ticketColors.textMuted,
   },
   simInput: {
     width: 72,
     height: 34,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.2)",
-    color: "#F5F5F0",
+    borderColor: ticketColors.inputBorder,
+    color: ticketColors.textPrimary,
     fontWeight: "700",
     fontSize: 13,
     textAlign: "center",
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   presetChip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.2)",
+    borderColor: ticketColors.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   presetLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "rgba(244, 239, 226, 0.7)",
+    color: ticketColors.textMuted,
   },
   presetLabelActive: {
     color: ticketColors.accentText,

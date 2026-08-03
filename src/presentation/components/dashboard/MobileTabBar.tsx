@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, useSegments } from "expo-router";
-import { colors } from "@/presentation/theme/colors";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 const TAB_ORDER = ["index", "relatorios", "entrada", "historico", "ajustes"] as const;
 type TabName = (typeof TAB_ORDER)[number];
@@ -45,7 +45,7 @@ function TabBarView({ activeName, onPress }: TabBarViewProps) {
 
         return (
           <Pressable key={name} onPress={() => onPress(name)} style={styles.item}>
-            <Ionicons name={meta.icon} size={22} color={isFocused ? ticketColors.accent : colors.textSecondary} />
+            <Ionicons name={meta.icon} size={22} color={isFocused ? ticketColors.accent : ticketColors.textFaint} />
             <Text style={[styles.label, isFocused && styles.labelActive]}>{meta.label}</Text>
           </Pressable>
         );
@@ -98,9 +98,9 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
     alignItems: "flex-end",
-    backgroundColor: "#0E1A24",
+    backgroundColor: ticketColors.card,
     borderTopWidth: 1,
-    borderTopColor: "rgba(244, 239, 226, 0.08)",
+    borderTopColor: ticketColors.line,
     paddingTop: 8,
     paddingBottom: 10,
     paddingHorizontal: 4,
@@ -112,12 +112,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontWeight: "600",
-    color: colors.textSecondary,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.textFaint,
   },
   labelActive: {
     color: ticketColors.accent,
-    fontWeight: "700",
   },
   centerItem: {
     flex: 1,
@@ -133,11 +132,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 4,
-    borderColor: "#0E1A24",
+    borderColor: ticketColors.card,
   },
   centerLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accent,
   },
 });

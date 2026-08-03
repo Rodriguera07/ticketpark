@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Ticket } from "@/domain/entities/Ticket";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
 
 interface DashboardVehicleCardProps {
@@ -37,7 +38,7 @@ export function DashboardVehicleCard({
 
       <View style={styles.vehicleRow}>
         <View style={styles.vehicleIcon}>
-          <MaterialCommunityIcons name={isCar ? "car" : "motorbike"} size={22} color={ticketColors.textPrimary} />
+          <MaterialCommunityIcons name={isCar ? "car" : "motorbike"} size={22} color={ticketColors.accent} />
         </View>
         <View style={styles.plateInfo}>
           <Text style={styles.plate}>{formatPlate(ticket.plate)}</Text>
@@ -74,7 +75,7 @@ export function DashboardVehicleCard({
           disabled={finalizing || canceling}
           style={({ pressed }) => [styles.secondaryButtonCompact, pressed && styles.buttonPressed]}
         >
-          <Ionicons name="print-outline" size={16} color={ticketColors.textPrimary} />
+          <Ionicons name="print-outline" size={16} color={ticketColors.accent} />
         </Pressable>
         <Pressable
           onPress={onCancelEntry}
@@ -96,9 +97,10 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: ticketColors.card,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     padding: 18,
     gap: 14,
+    ...cardShadow,
   },
   topRow: {
     flexDirection: "row",
@@ -112,24 +114,24 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.textMuted,
   },
   spotBadge: {
-    backgroundColor: ticketColors.cardAlt,
+    backgroundColor: ticketColors.grayBg,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   spotText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   ticketNumber: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textFaint,
   },
   vehicleRow: {
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: ticketColors.cardAlt,
+    backgroundColor: ticketColors.accentMuted,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -150,12 +152,13 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 13,
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   divider: {
@@ -170,7 +173,7 @@ const styles = StyleSheet.create({
   },
   entryText: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   actionsRow: {
@@ -184,12 +187,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     height: 44,
-    borderRadius: 12,
+    borderRadius: radius.sm,
     backgroundColor: ticketColors.accent,
   },
   primaryButtonLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   secondaryButtonCompact: {
@@ -197,18 +200,16 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: ticketColors.inputBackground,
-    borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.accentMuted,
   },
   cancelButtonCompact: {
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(198, 67, 46, 0.1)",
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.dangerBg,
   },
   buttonPressed: {
     opacity: 0.85,

@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { AdditionalChargeUnit, BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
-import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { FORM_MAX_WIDTH, ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -47,6 +47,8 @@ const CONFIG_FIELDS: (keyof ParkingConfig)[] = [
   "showCnpjOnReceipt",
   "showAddressOnReceipt",
   "showBreakdownOnReceipt",
+  "totalSpots",
+  "monthlyRevenueGoal",
 ];
 
 const PERIOD_PRESETS: { label: string; minutes: number }[] = [
@@ -90,6 +92,8 @@ export function AjustesScreen() {
   const [showCnpjOnReceipt, setShowCnpjOnReceipt] = useState(config.showCnpjOnReceipt);
   const [showAddressOnReceipt, setShowAddressOnReceipt] = useState(config.showAddressOnReceipt);
   const [showBreakdownOnReceipt, setShowBreakdownOnReceipt] = useState(config.showBreakdownOnReceipt);
+  const [totalSpots, setTotalSpots] = useState(String(config.totalSpots));
+  const [monthlyRevenueGoal, setMonthlyRevenueGoal] = useState(formatCurrencyInput(config.monthlyRevenueGoal));
 
   const resetFromConfig = (source: ParkingConfig) => {
     setName(source.name);
@@ -107,6 +111,8 @@ export function AjustesScreen() {
     setShowCnpjOnReceipt(source.showCnpjOnReceipt);
     setShowAddressOnReceipt(source.showAddressOnReceipt);
     setShowBreakdownOnReceipt(source.showBreakdownOnReceipt);
+    setTotalSpots(String(source.totalSpots));
+    setMonthlyRevenueGoal(formatCurrencyInput(source.monthlyRevenueGoal));
   };
 
   useEffect(() => {
@@ -131,6 +137,8 @@ export function AjustesScreen() {
       showCnpjOnReceipt,
       showAddressOnReceipt,
       showBreakdownOnReceipt,
+      totalSpots: parseInt(totalSpots, 10) || 0,
+      monthlyRevenueGoal: parseCurrencyInput(monthlyRevenueGoal),
     }),
     [
       name,
@@ -148,6 +156,8 @@ export function AjustesScreen() {
       showCnpjOnReceipt,
       showAddressOnReceipt,
       showBreakdownOnReceipt,
+      totalSpots,
+      monthlyRevenueGoal,
       config,
     ]
   );
@@ -411,6 +421,29 @@ export function AjustesScreen() {
           />
         )}
       </TicketFormCard>
+
+      <TicketFormCard>
+        <Text style={styles.sectionLabel}>Painel</Text>
+        <Text style={styles.caption}>Usados no anel de ocupação e na meta do mês do Painel.</Text>
+
+        <TicketTextField
+          label="Total de vagas do pátio"
+          icon="grid-outline"
+          value={totalSpots}
+          onChangeText={(text) => setTotalSpots(sanitizeMinutesInput(text))}
+          placeholder="60"
+          keyboardType="number-pad"
+        />
+        <TicketTextField
+          label="Meta de faturamento mensal"
+          icon="trending-up-outline"
+          prefix="R$"
+          value={monthlyRevenueGoal}
+          onChangeText={(text) => setMonthlyRevenueGoal(sanitizeCurrencyInput(text))}
+          placeholder="25000,00"
+          keyboardType="decimal-pad"
+        />
+      </TicketFormCard>
     </>
   );
 
@@ -636,11 +669,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 14,
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
     marginTop: 4,
   },
   secondaryHeaderButton: {
@@ -649,17 +682,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: ticketColors.card,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
   },
   secondaryHeaderButtonLabel: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   tabsRow: {
     flexDirection: "row",
     gap: 6,
-    backgroundColor: "rgba(244, 239, 226, 0.05)",
+    backgroundColor: ticketColors.grayBg,
     borderRadius: 14,
     padding: 5,
   },
@@ -675,7 +710,7 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 13.5,
     fontWeight: "600",
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
   },
   tabLabelActive: {
     color: ticketColors.accentText,
@@ -754,10 +789,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: ticketColors.card,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    ...cardShadow,
   },
   trialTextGroup: {
     flex: 1,
@@ -766,12 +802,12 @@ const styles = StyleSheet.create({
   trialTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
   },
   trialButton: {
     backgroundColor: ticketColors.accent,
@@ -795,7 +831,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(36, 26, 5, 0.6)",
+    color: "rgba(255, 255, 255, 0.75)",
   },
   heroValue: {
     fontSize: 28,
@@ -806,7 +842,7 @@ const styles = StyleSheet.create({
   heroSub: {
     fontSize: 12.5,
     fontWeight: "600",
-    color: "rgba(36, 26, 5, 0.75)",
+    color: "rgba(255, 255, 255, 0.85)",
   },
   heroFootRow: {
     flexDirection: "row",
@@ -816,7 +852,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderStyle: "dashed",
-    borderTopColor: "rgba(36, 26, 5, 0.25)",
+    borderTopColor: "rgba(255, 255, 255, 0.25)",
   },
   heroFootText: {
     fontSize: 12.5,
@@ -842,10 +878,10 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.accent,
   },
   statCellDark: {
-    backgroundColor: "rgba(244, 239, 226, 0.05)",
+    backgroundColor: ticketColors.navy,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "rgba(244, 239, 226, 0.2)",
+    borderColor: "rgba(255, 255, 255, 0.15)",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -871,7 +907,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#3FBF87",
+    backgroundColor: ticketColors.green,
   },
   statSubLight: {
     fontSize: 12,
@@ -883,7 +919,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(36, 26, 5, 0.6)",
+    color: "rgba(255, 255, 255, 0.75)",
   },
   statValueGold: {
     fontSize: 22,
@@ -893,7 +929,7 @@ const styles = StyleSheet.create({
   statSubGold: {
     fontSize: 12,
     fontWeight: "600",
-    color: "rgba(36, 26, 5, 0.75)",
+    color: "rgba(255, 255, 255, 0.85)",
   },
   statDarkIcon: {
     width: 40,
@@ -901,7 +937,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(242, 169, 37, 0.14)",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
     flexShrink: 0,
   },
   statDarkTextGroup: {
@@ -911,12 +947,12 @@ const styles = StyleSheet.create({
   statDarkTitle: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: "#FFFFFF",
   },
   statDarkSubtitle: {
     fontSize: 12,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: "rgba(255, 255, 255, 0.55)",
   },
   statDarkButton: {
     borderRadius: 999,
@@ -974,11 +1010,11 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 12,
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
     textDecorationLine: "underline",
   },
   footerVersion: {
     fontSize: 12,
-    color: "rgba(244, 239, 226, 0.4)",
+    color: ticketColors.textFaint,
   },
 });

@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
 
 interface ToastProps {
   visible: boolean;
@@ -21,7 +22,7 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     bottom: 24,
-    backgroundColor: "#3FBF87",
+    backgroundColor: ticketColors.green,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: "center",
@@ -34,6 +35,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#04241A",
+    color: "#FFFFFF",
   },
 });

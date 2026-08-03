@@ -367,12 +367,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
     marginTop: 4,
   },
   sectionLabel: {
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
     textTransform: "uppercase",
   },
   livePill: {
@@ -459,18 +459,18 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#3FBF87",
+    backgroundColor: ticketColors.green,
   },
   liveLabel: {
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "#3FBF87",
+    color: ticketColors.green,
   },
   previewLoading: {
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
     textAlign: "center",
     paddingVertical: 40,
   },

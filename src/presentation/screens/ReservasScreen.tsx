@@ -292,12 +292,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
     marginTop: 2,
   },
   newButton: {
@@ -436,6 +436,6 @@ const rowStyles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(198, 67, 46, 0.1)",
+    backgroundColor: ticketColors.dangerBg,
   },
 });

@@ -30,6 +30,7 @@ export interface DashboardOverview {
   vehiclesCount: number;
   accumulatedRevenue: number;
   todayRevenue: number;
+  todayEntriesCount: number;
   todayExitsCount: number;
   averageStayMinutes: number | null;
   lastExitAt: string | null;

@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
@@ -16,7 +16,6 @@ type VehicleFilter = "all" | VehicleType;
 type SortKey = "date" | "amount";
 
 const LONG_STAY_THRESHOLD_MINUTES = 24 * 60;
-const PAID_GREEN = "#2E8B57";
 
 const PERIOD_FILTERS: { key: PeriodFilter; label: string }[] = [
   { key: "today", label: "Hoje" },
@@ -73,7 +72,7 @@ function HistoryStatBar({ cells, compact }: { cells: StatCell[]; compact?: boole
               <Ionicons
                 name={cell.icon}
                 size={12}
-                color={cell.highlight ? ticketColors.accent : "rgba(244, 239, 226, 0.5)"}
+                color={cell.highlight ? ticketColors.accent : ticketColors.textFaint}
               />
             )}
             <Text style={statBarStyles.cellLabel}>{cell.label}</Text>
@@ -125,7 +124,7 @@ function WideHistoryRow({ ticket, isLast }: { ticket: Ticket; isLast: boolean })
           <MaterialCommunityIcons
             name={ticket.vehicleType === "car" ? "car" : "motorbike"}
             size={18}
-            color="#F5F5F0"
+            color={ticketColors.accent}
           />
         </View>
         <View>
@@ -408,7 +407,7 @@ export function HistoricoScreen() {
             <Text style={styles.subtitle}>Veículos que já saíram do pátio</Text>
           </View>
           <Pressable onPress={handleExport} disabled={exporting} hitSlop={8} style={styles.exportButton}>
-            <Ionicons name="download-outline" size={20} color="#F5F5F0" />
+            <Ionicons name="download-outline" size={20} color={ticketColors.textPrimary} />
           </Pressable>
         </View>
 
@@ -438,7 +437,7 @@ export function HistoricoScreen() {
               <Ionicons
                 name={sortKey === "date" && sortDir === "asc" ? "arrow-up" : "arrow-down"}
                 size={12}
-                color={sortKey === "date" ? ticketColors.accent : "rgba(244, 239, 226, 0.4)"}
+                color={sortKey === "date" ? ticketColors.accent : ticketColors.textFaint}
               />
             </Pressable>
             <Pressable onPress={() => toggleSort("amount")} style={styles.tableHeaderSortableRight}>
@@ -446,7 +445,7 @@ export function HistoricoScreen() {
               <Ionicons
                 name={sortKey === "amount" && sortDir === "asc" ? "arrow-up" : "arrow-down"}
                 size={12}
-                color={sortKey === "amount" ? ticketColors.accent : "rgba(244, 239, 226, 0.4)"}
+                color={sortKey === "amount" ? ticketColors.accent : ticketColors.textFaint}
               />
             </Pressable>
           </View>
@@ -518,12 +517,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
     marginTop: 2,
   },
   exportButton: {
@@ -532,7 +531,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: ticketColors.grayBg,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
   },
   searchWrapper: {
     flexDirection: "row",
@@ -598,19 +599,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
-    color: "rgba(244, 239, 226, 0.5)",
+    color: ticketColors.textFaint,
   },
   groupHeaderTotal: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   wideGroupCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.08)",
-    backgroundColor: "rgba(244, 239, 226, 0.03)",
+    borderColor: ticketColors.line,
+    backgroundColor: ticketColors.card,
     paddingHorizontal: 12,
+    ...cardShadow,
   },
   mobileGroupList: {
     gap: 12,
@@ -621,14 +623,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(244, 239, 226, 0.1)",
+    borderBottomColor: ticketColors.line,
   },
   tableHeaderVehicle: {
     flex: 1.3,
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "rgba(244, 239, 226, 0.5)",
+    color: ticketColors.textFaint,
     textTransform: "uppercase",
   },
   tableHeaderSortable: {
@@ -647,7 +649,7 @@ const styles = StyleSheet.create({
   tableHeaderLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: "rgba(244, 239, 226, 0.5)",
+    color: ticketColors.textFaint,
   },
   tableHeaderLabelActive: {
     color: ticketColors.accent,
@@ -674,9 +676,11 @@ const statBarStyles = StyleSheet.create({
   bar: {
     flexDirection: "row",
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.12)",
+    borderColor: ticketColors.line,
+    backgroundColor: ticketColors.card,
     borderRadius: 16,
     overflow: "hidden",
+    ...cardShadow,
   },
   cell: {
     flex: 1,
@@ -691,7 +695,7 @@ const statBarStyles = StyleSheet.create({
   },
   cellDivider: {
     borderLeftWidth: 1,
-    borderLeftColor: "rgba(244, 239, 226, 0.12)",
+    borderLeftColor: ticketColors.line,
   },
   cellLabelRow: {
     flexDirection: "row",
@@ -702,13 +706,13 @@ const statBarStyles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1,
-    color: "rgba(244, 239, 226, 0.5)",
+    color: ticketColors.textFaint,
     textTransform: "uppercase",
   },
   cellValue: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   cellValueCompact: {
     fontSize: 17,
@@ -724,7 +728,7 @@ const chipStyles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.25)",
+    borderColor: ticketColors.inputBorder,
   },
   chipActive: {
     backgroundColor: ticketColors.accent,
@@ -733,7 +737,7 @@ const chipStyles = StyleSheet.create({
   chipLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: "rgba(244, 239, 226, 0.75)",
+    color: ticketColors.textMuted,
   },
   chipLabelActive: {
     color: ticketColors.accentText,
@@ -749,7 +753,7 @@ const wideRowStyles = StyleSheet.create({
   },
   rowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(244, 239, 226, 0.08)",
+    borderBottomColor: ticketColors.line,
   },
   vehicleCell: {
     flex: 1.3,
@@ -763,17 +767,17 @@ const wideRowStyles = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
+    backgroundColor: ticketColors.accentMuted,
   },
   plate: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 12,
-    color: "rgba(244, 239, 226, 0.5)",
+    color: ticketColors.textFaint,
     marginTop: 1,
   },
   timeCell: {
@@ -785,23 +789,23 @@ const wideRowStyles = StyleSheet.create({
   timeText: {
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.75)",
+    color: ticketColors.textMuted,
   },
   durationBadge: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.25)",
+    borderColor: ticketColors.inputBorder,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   durationBadgeWarning: {
-    backgroundColor: "rgba(198, 67, 46, 0.15)",
+    backgroundColor: ticketColors.dangerBg,
     borderColor: ticketColors.danger,
   },
   durationText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   durationTextWarning: {
     color: ticketColors.danger,
@@ -814,7 +818,7 @@ const wideRowStyles = StyleSheet.create({
   amount: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   paymentRow: {
     flexDirection: "row",
@@ -825,12 +829,12 @@ const wideRowStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: PAID_GREEN,
+    backgroundColor: ticketColors.green,
   },
   paymentText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "rgba(244, 239, 226, 0.55)",
+    color: ticketColors.textMuted,
   },
 });
 
@@ -888,7 +892,7 @@ const mobileCardStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: PAID_GREEN,
+    backgroundColor: ticketColors.green,
   },
   paymentText: {
     fontSize: 12,
@@ -919,7 +923,7 @@ const mobileCardStyles = StyleSheet.create({
     paddingVertical: 3,
   },
   durationBadgeWarning: {
-    backgroundColor: "rgba(198, 67, 46, 0.12)",
+    backgroundColor: ticketColors.dangerBg,
     borderColor: ticketColors.danger,
   },
   durationText: {
@@ -934,7 +938,7 @@ const mobileCardStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "rgba(198, 67, 46, 0.12)",
+    backgroundColor: ticketColors.dangerBg,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,

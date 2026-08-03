@@ -7,12 +7,13 @@ interface NotificationBellProps {
   unreadCount: number;
   onPress: () => void;
   style?: ViewStyle;
+  color?: string;
 }
 
-export function NotificationBell({ size, unreadCount, onPress, style }: NotificationBellProps) {
+export function NotificationBell({ size, unreadCount, onPress, style, color = ticketColors.textMuted }: NotificationBellProps) {
   return (
     <Pressable style={[styles.wrapper, style]} hitSlop={8} onPress={onPress}>
-      <Ionicons name="notifications-outline" size={size} color="#F5F5F0" />
+      <Ionicons name="notifications-outline" size={size} color={color} />
       {unreadCount > 0 && <View style={styles.badge} />}
     </Pressable>
   );
@@ -31,6 +32,6 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: ticketColors.danger,
     borderWidth: 1.5,
-    borderColor: ticketColors.pageBackground,
+    borderColor: ticketColors.card,
   },
 });

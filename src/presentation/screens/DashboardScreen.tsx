@@ -1,13 +1,20 @@
-import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
+import { VehicleTable } from "@/presentation/components/dashboard/VehicleTable";
+import { OccupancyRing } from "@/presentation/components/dashboard/OccupancyRing";
+import { MonthlyGoalCard } from "@/presentation/components/dashboard/MonthlyGoalCard";
+import { RevenueChart } from "@/presentation/components/dashboard/RevenueChart";
+import { TodaySummaryCard } from "@/presentation/components/dashboard/TodaySummaryCard";
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
 import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
+import { Topbar } from "@/presentation/components/dashboard/Topbar";
 import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
@@ -21,22 +28,9 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
+import { formatDurationMinutes, formatElapsed, startOfMonth } from "@/shared/utils/formatters";
+import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 import { showAlert } from "@/shared/utils/alert";
-
-const SIDEBAR_WIDTH = 240;
-const RECENT_PANEL_WIDTH = 320;
-
-function getParkingInitials(name: string): string {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase())
-      .join("") || "P"
-  );
-}
 
 export function DashboardScreen() {
   const { trialStatus, daysRemaining } = useTrial();
@@ -44,6 +38,7 @@ export function DashboardScreen() {
     tickets,
     loading,
     todayRevenue,
+    todayEntriesCount,
     todayExitsCount,
     averageStayMinutes,
     lastExitAt,
@@ -54,6 +49,7 @@ export function DashboardScreen() {
     cancelEntry,
     reprintReceipt,
     printEntryReceipt,
+    getPeriodReport,
   } = useTickets();
   const { config } = useParkingConfig();
   const { reservations, printReservationReceipt } = useReservations();
@@ -61,14 +57,9 @@ export function DashboardScreen() {
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
-  const { width } = useWindowDimensions();
+  const [monthToDateRevenue, setMonthToDateRevenue] = useState(0);
+  const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
-
-  // Na web larga, sobra espaço com a sidebar + painel de saídas recentes já
-  // descontados, então a grade de veículos pode ganhar mais colunas. No app
-  // nativo e na web estreita (barra de abas) mantemos sempre 1 coluna.
-  const availableContentWidth = width - SIDEBAR_WIDTH - RECENT_PANEL_WIDTH;
-  const numColumns = !isWideWeb ? 1 : availableContentWidth >= 1300 ? 3 : availableContentWidth >= 760 ? 2 : 1;
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
@@ -98,6 +89,36 @@ export function DashboardScreen() {
     return parts.length > 0 ? parts.join(" · ") : "Pátio vazio no momento";
   }, [motorcycleCount, carCount]);
 
+  const freeSpots = Math.max(0, config.totalSpots - tickets.length);
+  const averageTicketToday = todayExitsCount > 0 ? todayRevenue / todayExitsCount : null;
+
+  // Faturamento do mês corrente (pra Meta do mês) e a série dos últimos 6
+  // meses (pro gráfico) só existem na web larga — reconsulta quando uma
+  // saída é registrada hoje, pra manter os dois em sincronia com o pátio.
+  useEffect(() => {
+    if (!isWideWeb) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [monthReport, series] = await Promise.all([
+          getPeriodReport(startOfMonth(new Date()), new Date()),
+          getMonthlyRevenueSeries(getPeriodReport),
+        ]);
+        if (cancelled) return;
+        setMonthToDateRevenue(monthReport.totalRevenue);
+        setMonthlySeries(series);
+      } catch {
+        // Pode disparar no instante entre montar (tabs) e o redirecionamento
+        // pra /auth quando não há sessão ainda — inofensivo, ignora.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isWideWeb, getPeriodReport, todayExitsCount]);
+
   const handleFinalize = (ticket: Ticket) => {
     finalizeTicket(ticket.id);
   };
@@ -124,58 +145,152 @@ export function DashboardScreen() {
     showAlert("Comprovante", result.message);
   };
 
-  const vehicleGrid = (
-    <FlatList
-      key={`cols-${numColumns}`}
-      data={filteredTickets}
-      keyExtractor={(item) => item.id}
-      numColumns={numColumns}
-      columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
-      contentContainerStyle={styles.listContent}
-      ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
-      renderItem={({ item }) => (
-        <DashboardVehicleCard
-          ticket={item}
-          finalizing={finalizingId === item.id}
-          canceling={cancelingEntryId === item.id}
-          onFinalize={() => handleFinalize(item)}
-          onReprint={() => handleReprint(item)}
-          onCancelEntry={() => handleCancelEntry(item)}
+  if (isWideWeb) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <Topbar
+          searchValue={query}
+          onSearchChange={setQuery}
+          unreadCount={unreadCount}
+          onPressNotifications={() => setNotificationsVisible(true)}
+          primaryAction={{ label: "Novo check-in", icon: "add", onPress: () => router.push("/(tabs)/entrada") }}
         />
-      )}
-      ListHeaderComponent={
-        <View style={styles.headerArea}>
-          {isWideWeb ? (
-            <View style={styles.titleRow}>
-              <View>
-                <Text style={styles.greeting}>Bem-vindo de volta,</Text>
-                <Text style={styles.title}>Painel do pátio</Text>
-              </View>
 
-              <View style={styles.headerActionsRow}>
-                <NotificationBell
-                  size={20}
-                  unreadCount={unreadCount}
-                  onPress={() => setNotificationsVisible(true)}
-                  style={styles.iconButton}
-                />
+        <ScrollView contentContainerStyle={styles.wideContent}>
+          <View style={styles.pageHead}>
+            <Text style={styles.pageTitle}>Painel do pátio</Text>
+            <Text style={styles.pageSubtitle}>Confira o movimento do seu estacionamento hoje</Text>
+          </View>
 
-                <Pressable style={styles.parkingBadge} onPress={() => router.push("/(tabs)/ajustes")}>
-                  <Text style={styles.parkingBadgeText} numberOfLines={1}>
-                    {config.name}
+          <View style={styles.kpisRow}>
+            <DashboardStatCard
+              icon="car-outline"
+              label="Veículos no pátio"
+              value={String(tickets.length)}
+              caption={occupancyCaption}
+              tone="blue"
+            />
+            <DashboardStatCard
+              icon="checkmark-done-outline"
+              label="Vagas livres"
+              value={String(freeSpots)}
+              caption={`de ${config.totalSpots} vagas totais`}
+              tone="green"
+            />
+            <DashboardStatCard
+              icon="wallet-outline"
+              label="Faturamento hoje"
+              value={CURRENCY_FORMATTER.format(todayRevenue)}
+              caption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
+              tone="violet"
+            />
+            <DashboardStatCard
+              icon="pricetag-outline"
+              label="Ticket médio"
+              value={averageTicketToday != null ? CURRENCY_FORMATTER.format(averageTicketToday) : "—"}
+              caption={lastExitAt ? `Última saída há ${formatElapsed(lastExitAt)}` : "Nenhuma saída hoje"}
+              tone="amber"
+            />
+          </View>
+
+          <View style={styles.splitRow}>
+            <View style={styles.splitMain}>
+              <View style={styles.sectionHeaderRow}>
+                <View>
+                  <Text style={styles.sectionTitle}>Veículos no pátio</Text>
+                  <Text style={styles.sectionSubtitle}>
+                    {filteredTickets.length} veículo{filteredTickets.length === 1 ? "" : "s"} estacionado{filteredTickets.length === 1 ? "" : "s"} agora
                   </Text>
-                  <View style={styles.parkingAvatar}>
-                    <Text style={styles.parkingAvatarText}>{getParkingInitials(config.name)}</Text>
-                  </View>
-                </Pressable>
-
-                <Pressable style={styles.newEntryButton} onPress={() => router.push("/(tabs)/entrada")}>
-                  <Ionicons name="add" size={18} color={ticketColors.accentText} />
-                  <Text style={styles.newEntryButtonLabel}>Nova entrada</Text>
-                </Pressable>
+                </View>
               </View>
+
+              {filteredTickets.length === 0 ? (
+                <View style={styles.emptyCard}>
+                  <Ionicons name="search-outline" size={28} color={ticketColors.textFaint} />
+                  <Text style={styles.emptyText}>
+                    {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
+                  </Text>
+                </View>
+              ) : (
+                <VehicleTable
+                  tickets={filteredTickets}
+                  config={config}
+                  finalizingId={finalizingId}
+                  cancelingEntryId={cancelingEntryId}
+                  onFinalize={handleFinalize}
+                  onReprint={handleReprint}
+                  onCancelEntry={handleCancelEntry}
+                />
+              )}
             </View>
-          ) : (
+
+            <View style={styles.splitRail}>
+              <OccupancyRing occupied={tickets.length} totalSpots={config.totalSpots} />
+              <MonthlyGoalCard achieved={monthToDateRevenue} goal={config.monthlyRevenueGoal} />
+            </View>
+          </View>
+
+          <View style={styles.splitRow}>
+            <RevenueChart data={monthlySeries} />
+            <TodaySummaryCard
+              entriesCount={todayEntriesCount}
+              exitsCount={todayExitsCount}
+              averageTicket={averageTicketToday}
+              averageStayMinutes={averageStayMinutes}
+              activeReservationsCount={reservations.length}
+            />
+          </View>
+
+          <View style={styles.splitRow}>
+            <RecentExitsPanel tickets={recentExits} style={styles.pairPanel} />
+            <UpcomingReservationsPanel
+              reservations={reservations}
+              onPrint={handlePrintReservation}
+              style={styles.pairPanel}
+            />
+          </View>
+        </ScrollView>
+
+        <NotificationsPanel
+          visible={notificationsVisible}
+          notifications={notifications}
+          onClose={() => setNotificationsVisible(false)}
+          onMarkRead={markRead}
+          onMarkAllRead={markAllRead}
+        />
+
+        <ConfirmDialog
+          visible={cancelingTicket != null}
+          title="Cancelar check-in"
+          message={`Cancelar a entrada de ${cancelingTicket?.plate ?? ""}? Não será contabilizado no histórico nem nos relatórios.`}
+          confirmLabel="Cancelar check-in"
+          cancelLabel="Voltar"
+          onConfirm={handleConfirmCancelEntry}
+          onCancel={() => setCancelingTicket(null)}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <FlatList
+        data={filteredTickets}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
+        renderItem={({ item }) => (
+          <DashboardVehicleCard
+            ticket={item}
+            finalizing={finalizingId === item.id}
+            canceling={cancelingEntryId === item.id}
+            onFinalize={() => handleFinalize(item)}
+            onReprint={() => handleReprint(item)}
+            onCancelEntry={() => handleCancelEntry(item)}
+          />
+        )}
+        ListHeaderComponent={
+          <View style={styles.headerArea}>
             <View style={styles.mobileTopBar}>
               <View style={styles.mobileBrandRow}>
                 <BrandLogo size={36} />
@@ -187,119 +302,90 @@ export function DashboardScreen() {
 
               <View style={styles.mobileActionsRow}>
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/reservas")}>
-                  <Ionicons name="calendar-outline" size={22} color="#F5F5F0" />
+                  <Ionicons name="calendar-outline" size={22} color={ticketColors.textMuted} />
                 </Pressable>
                 <NotificationBell size={22} unreadCount={unreadCount} onPress={() => setNotificationsVisible(true)} />
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
-                  <Ionicons name="person-circle-outline" size={24} color="#F5F5F0" />
+                  <Ionicons name="person-circle-outline" size={24} color={ticketColors.textMuted} />
                 </Pressable>
               </View>
             </View>
-          )}
 
-          {!isWideWeb && isOnTrial && (
-            <View style={styles.trialBanner}>
-              <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
-              <View style={styles.trialTextGroup}>
-                <Text style={styles.trialTitle}>
-                  {daysRemaining > 0 ? `${daysRemaining} dias grátis restantes` : "Seu período gratuito terminou"}
-                </Text>
-                <Text style={styles.trialSubtitle}>Ative o plano e não perca o histórico</Text>
+            {isOnTrial && (
+              <View style={styles.trialBanner}>
+                <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
+                <View style={styles.trialTextGroup}>
+                  <Text style={styles.trialTitle}>
+                    {daysRemaining > 0 ? `${daysRemaining} dias grátis restantes` : "Seu período gratuito terminou"}
+                  </Text>
+                  <Text style={styles.trialSubtitle}>Ative o plano e não perca o histórico</Text>
+                </View>
+                <Pressable style={styles.trialButton} onPress={() => router.push("/checkout")}>
+                  <Text style={styles.trialButtonLabel}>Ativar</Text>
+                </Pressable>
               </View>
-              <Pressable style={styles.trialButton} onPress={() => router.push("/checkout")}>
-                <Text style={styles.trialButtonLabel}>Ativar</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {!isWideWeb && reservations.length > 0 && (
-            <UpcomingReservationsPanel reservations={reservations} onPrint={handlePrintReservation} />
-          )}
-
-          <View style={styles.statsRow}>
-            <DashboardStatCard
-              icon="car-outline"
-              label="No pátio agora"
-              value={String(tickets.length)}
-              caption={occupancyCaption}
-              style={!isWideWeb ? styles.statCardHalf : undefined}
-            />
-            <DashboardStatCard
-              icon="wallet-outline"
-              label="Faturamento acumulado"
-              value={CURRENCY_FORMATTER.format(todayRevenue)}
-              caption={`Hoje · ${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
-              highlighted
-              style={!isWideWeb ? styles.statCardHalf : undefined}
-            />
-            {isWideWeb && (
-              <DashboardStatCard
-                icon="time-outline"
-                label="Permanência média"
-                value={averageStayMinutes != null ? formatDurationMinutes(averageStayMinutes) : "—"}
-                caption={lastExitAt ? `Última saída há ${formatElapsed(lastExitAt)}` : "Nenhuma saída hoje"}
-              />
             )}
-          </View>
 
-          <View style={styles.searchWrapper}>
-            <Ionicons name="search-outline" size={20} color={ticketColors.textMuted} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Buscar por placa ou modelo..."
-              placeholderTextColor={ticketColors.textFaint}
-              autoCapitalize="characters"
-              returnKeyType="search"
-              style={styles.searchInput}
-            />
-            {query.length > 0 && (
-              <Pressable onPress={() => setQuery("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color={ticketColors.textMuted} />
-              </Pressable>
-            )}
-          </View>
-
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Veículos no pátio</Text>
-            <View style={styles.activeCountBadge}>
-              <Text style={styles.activeCountText}>{tickets.length} ATIVOS</Text>
-            </View>
-          </View>
-        </View>
-      }
-      ListEmptyComponent={
-        !loading ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="search-outline" size={32} color={ticketColors.textFaint} />
-            <Text style={styles.emptyText}>
-              {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
-            </Text>
-          </View>
-        ) : null
-      }
-    />
-  );
-
-  return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      {isWideWeb ? (
-        <View style={styles.wideRow}>
-          <View style={styles.wideMain}>{vehicleGrid}</View>
-          <View style={styles.widePanel}>
-            <RecentExitsPanel tickets={recentExits} />
             {reservations.length > 0 && (
-              <UpcomingReservationsPanel
-                reservations={reservations}
-                onPrint={handlePrintReservation}
-                style={styles.wideReservationsPanel}
-              />
+              <UpcomingReservationsPanel reservations={reservations} onPrint={handlePrintReservation} />
             )}
+
+            <View style={styles.statsRow}>
+              <DashboardStatCard
+                icon="car-outline"
+                label="No pátio agora"
+                value={String(tickets.length)}
+                caption={occupancyCaption}
+                tone="blue"
+                style={styles.statCardHalf}
+              />
+              <DashboardStatCard
+                icon="wallet-outline"
+                label="Faturamento hoje"
+                value={CURRENCY_FORMATTER.format(todayRevenue)}
+                caption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} hoje`}
+                tone="violet"
+                style={styles.statCardHalf}
+              />
+            </View>
+
+            <View style={styles.searchWrapper}>
+              <Ionicons name="search-outline" size={20} color={ticketColors.textFaint} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Buscar por placa ou modelo..."
+                placeholderTextColor={ticketColors.textFaint}
+                autoCapitalize="characters"
+                returnKeyType="search"
+                style={styles.searchInput}
+              />
+              {query.length > 0 && (
+                <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color={ticketColors.textFaint} />
+                </Pressable>
+              )}
+            </View>
+
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Veículos no pátio</Text>
+              <View style={styles.activeCountBadge}>
+                <Text style={styles.activeCountText}>{tickets.length} ATIVOS</Text>
+              </View>
+            </View>
           </View>
-        </View>
-      ) : (
-        vehicleGrid
-      )}
+        }
+        ListEmptyComponent={
+          !loading ? (
+            <View style={styles.emptyState}>
+              <Ionicons name="search-outline" size={32} color={ticketColors.textFaint} />
+              <Text style={styles.emptyText}>
+                {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
 
       <NotificationsPanel
         visible={notificationsVisible}
@@ -327,106 +413,79 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: ticketColors.pageBackground,
   },
-  wideRow: {
-    flex: 1,
+  wideContent: {
+    padding: 28,
+    gap: 22,
+    flexGrow: 1,
+  },
+  pageHead: {
+    gap: 3,
+  },
+  pageTitle: {
+    fontSize: 23,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  pageSubtitle: {
+    fontSize: 14,
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textMuted,
+  },
+  kpisRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 18,
   },
-  wideMain: {
+  splitRow: {
+    flexDirection: "row",
+    gap: 22,
+    alignItems: "flex-start",
+  },
+  splitMain: {
+    flex: 1,
+    gap: 16,
+    minWidth: 0,
+  },
+  splitRail: {
+    width: 340,
+    gap: 22,
+  },
+  pairPanel: {
     flex: 1,
   },
-  widePanel: {
-    paddingTop: 16,
-    paddingRight: 24,
-    gap: 24,
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
-  wideReservationsPanel: {
-    width: 320,
+  sectionTitle: {
+    fontSize: 17,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
+  sectionSubtitle: {
+    fontSize: 12.5,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.textFaint,
+    marginTop: 2,
+  },
+  emptyCard: {
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.lg,
+    padding: 48,
+    alignItems: "center",
+    gap: 8,
+    ...cardShadow,
+  },
+  // --- mobile ---
   listContent: {
     padding: 16,
     flexGrow: 1,
   },
-  columnWrapper: {
-    gap: 16,
-  },
   headerArea: {
     gap: 16,
     marginBottom: 16,
-  },
-  titleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  greeting: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: ticketColors.link,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#F5F5F0",
-    marginTop: 2,
-  },
-  headerActionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
-  },
-  parkingBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "rgba(244, 239, 226, 0.1)",
-    borderRadius: 999,
-    paddingLeft: 14,
-    paddingRight: 4,
-    paddingVertical: 4,
-    maxWidth: 220,
-  },
-  parkingBadgeText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#F5F5F0",
-    flexShrink: 1,
-  },
-  parkingAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  parkingAvatarText: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: ticketColors.accentText,
-  },
-  newEntryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: ticketColors.accent,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    height: 40,
-  },
-  newEntryButtonLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: ticketColors.accentText,
   },
   mobileTopBar: {
     flexDirection: "row",
@@ -440,8 +499,14 @@ const styles = StyleSheet.create({
   },
   mobileBrand: {
     fontSize: 13,
-    fontWeight: "600",
-    color: ticketColors.link,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.accent,
+  },
+  title: {
+    fontSize: 22,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
+    marginTop: 2,
   },
   mobileActionsRow: {
     flexDirection: "row",
@@ -452,10 +517,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "rgba(244, 239, 226, 0.08)",
-    borderRadius: 14,
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    ...cardShadow,
   },
   trialTextGroup: {
     flex: 1,
@@ -463,13 +529,13 @@ const styles = StyleSheet.create({
   },
   trialTitle: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
-    fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.55)",
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
   },
   trialButton: {
     backgroundColor: ticketColors.accent,
@@ -479,7 +545,7 @@ const styles = StyleSheet.create({
   },
   trialButtonLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   statsRow: {
@@ -494,41 +560,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: ticketColors.inputBackground,
-    borderRadius: 14,
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.md,
     paddingHorizontal: 16,
     height: 52,
     borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
+    borderColor: ticketColors.line,
   },
   searchInput: {
     flex: 1,
+    fontFamily: fontFamily("regular"),
     color: ticketColors.textPrimary,
     fontSize: 15,
   },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#F5F5F0",
-  },
   activeCountBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.3)",
+    borderRadius: radius.full,
+    backgroundColor: ticketColors.grayBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   activeCountText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 0.5,
-    color: "rgba(244, 239, 226, 0.8)",
+    color: ticketColors.textMuted,
   },
   emptyState: {
     flex: 1,
@@ -539,6 +594,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 15,
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textFaint,
   },
 });

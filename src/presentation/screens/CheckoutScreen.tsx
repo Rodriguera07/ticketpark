@@ -161,12 +161,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
     marginTop: -8,
   },
   sectionLabel: {
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   sectionLabelOnDark: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   planCard: {
     gap: 10,
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   hintText: {
     fontSize: 12,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
     marginTop: -8,
   },
 });

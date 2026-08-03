@@ -28,6 +28,10 @@ export interface ParkingConfig {
   showCnpjOnReceipt: boolean;
   showAddressOnReceipt: boolean;
   showBreakdownOnReceipt: boolean;
+  // Usados só no Painel (anel de ocupação e card "Meta do mês") — 0 significa
+  // "não configurado" e os widgets tratam isso como estado vazio, não erro.
+  totalSpots: number;
+  monthlyRevenueGoal: number;
 }
 
 export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
@@ -46,4 +50,6 @@ export const DEFAULT_PARKING_CONFIG: ParkingConfig = {
   showCnpjOnReceipt: true,
   showAddressOnReceipt: true,
   showBreakdownOnReceipt: true,
+  totalSpots: 60,
+  monthlyRevenueGoal: 25000,
 };

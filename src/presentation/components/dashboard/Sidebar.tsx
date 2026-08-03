@@ -1,9 +1,15 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useSegments } from "expo-router";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
+import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useTrial } from "@/presentation/contexts/TrialContext";
+import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { useAuth } from "@/presentation/contexts/AuthContext";
 import { TRIAL_DURATION_DAYS, MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 
@@ -12,55 +18,85 @@ interface NavItem {
   segment: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  badge?: number;
 }
 
-// "Nova entrada" saiu daqui e virou um botão em destaque no cabeçalho do
-// Painel (DashboardScreen) — a sidebar foca só na navegação entre telas.
-const NAV_ITEMS: NavItem[] = [
-  { href: "/(tabs)", segment: "index", label: "Painel", icon: "grid-outline" },
-  { href: "/(tabs)/relatorios", segment: "relatorios", label: "Relatórios", icon: "bar-chart-outline" },
-  { href: "/(tabs)/historico", segment: "historico", label: "Histórico", icon: "time-outline" },
-  { href: "/(tabs)/reservas", segment: "reservas", label: "Reservas", icon: "calendar-outline" },
-  { href: "/(tabs)/ajustes", segment: "ajustes", label: "Ajustes", icon: "settings-outline" },
-];
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
 
 export function Sidebar() {
   const segments = useSegments();
   const activeSegment = segments[segments.length - 1] ?? "index";
   const { trialStatus, daysRemaining } = useTrial();
+  const { tickets } = useTickets();
+  const { config } = useParkingConfig();
+  const { user, logout } = useAuth();
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+
+  const groups: NavGroup[] = [
+    {
+      label: "PRINCIPAL",
+      items: [
+        { href: "/(tabs)", segment: "index", label: "Painel", icon: "grid-outline", badge: tickets.length },
+        { href: "/(tabs)/historico", segment: "historico", label: "Histórico", icon: "time-outline" },
+      ],
+    },
+    {
+      label: "GESTÃO",
+      items: [
+        { href: "/(tabs)/relatorios", segment: "relatorios", label: "Relatórios", icon: "bar-chart-outline" },
+        { href: "/(tabs)/reservas", segment: "reservas", label: "Reservas", icon: "calendar-outline" },
+        { href: "/(tabs)/ajustes", segment: "ajustes", label: "Ajustes", icon: "settings-outline" },
+      ],
+    },
+  ];
+
+  const initial = (user?.email?.trim()?.[0] ?? "?").toUpperCase();
 
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
-        <BrandLogo size={32} />
-        <Text style={styles.wordmark}>
-          <Text style={styles.wordmarkGo}>Go </Text>
-          <Text style={styles.wordmarkTicket}>Ticket Park</Text>
-        </Text>
+        <View style={styles.mark}>
+          <BrandLogo size={26} />
+        </View>
+        <View style={styles.brandText}>
+          <Text style={styles.wordmark} numberOfLines={1}>
+            Go Ticket Park
+          </Text>
+          <Text style={styles.brandSubtitle} numberOfLines={1}>
+            {config.name}
+          </Text>
+        </View>
       </View>
 
-      <Text style={styles.sectionLabel}>OPERAÇÃO</Text>
-
-      <View style={styles.navList}>
-        {NAV_ITEMS.map((item) => {
-          const isActive = item.segment === activeSegment || (item.segment === "index" && activeSegment === "(tabs)");
-          return (
-            <Pressable
-              key={item.href}
-              onPress={() => router.push(item.href)}
-              style={[styles.navItem, isActive && styles.navItemActive]}
-            >
-              <Ionicons
-                name={item.icon}
-                size={20}
-                color={isActive ? ticketColors.accentText : "rgba(244, 239, 226, 0.6)"}
-              />
-              <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {groups.map((group) => (
+        <View key={group.label}>
+          <Text style={styles.sectionLabel}>{group.label}</Text>
+          <View style={styles.navList}>
+            {group.items.map((item) => {
+              const isActive = item.segment === activeSegment || (item.segment === "index" && activeSegment === "(tabs)");
+              return (
+                <Pressable
+                  key={item.href}
+                  onPress={() => router.push(item.href)}
+                  style={[styles.navItem, isActive && styles.navItemActive]}
+                >
+                  <Ionicons name={item.icon} size={19} color={isActive ? "#FFFFFF" : ticketColors.textMuted} />
+                  <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{item.label}</Text>
+                  {item.badge != null && item.badge > 0 && (
+                    <View style={[styles.navBadge, isActive && styles.navBadgeActive]}>
+                      <Text style={[styles.navBadgeText, isActive && styles.navBadgeTextActive]}>{item.badge}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
 
       <View style={styles.spacer} />
 
@@ -71,9 +107,7 @@ export function Sidebar() {
         >
           <Text style={styles.trialLabel}>PERÍODO GRATUITO</Text>
           <Text style={styles.trialDays}>{daysRemaining} dia(s) restantes</Text>
-          <Text style={styles.trialCaption}>
-            Depois, {CURRENCY_FORMATTER.format(MONTHLY_PLAN_PRICE)}/mês
-          </Text>
+          <Text style={styles.trialCaption}>Depois, {CURRENCY_FORMATTER.format(MONTHLY_PLAN_PRICE)}/mês</Text>
           <View style={styles.progressTrack}>
             <View
               style={[
@@ -88,40 +122,93 @@ export function Sidebar() {
           </View>
         </Pressable>
       )}
+
+      <View style={styles.sidebarFoot}>
+        <View style={styles.sidebarFootTop}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <View style={styles.who}>
+            <Text style={styles.whoEmail} numberOfLines={1}>
+              {user?.email ?? "Operador"}
+            </Text>
+            <Text style={styles.whoRole}>Operador</Text>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={() => setLogoutConfirmVisible(true)}
+          style={({ pressed }) => [styles.logoutRow, pressed && styles.logoutRowPressed]}
+        >
+          <Ionicons name="log-out-outline" size={16} color={ticketColors.danger} />
+          <Text style={styles.logoutLabel}>Sair da conta</Text>
+        </Pressable>
+      </View>
+
+      <ConfirmDialog
+        visible={logoutConfirmVisible}
+        title="Sair da conta"
+        message="Deseja realmente sair?"
+        confirmLabel="Sair"
+        onConfirm={() => {
+          setLogoutConfirmVisible(false);
+          logout();
+        }}
+        onCancel={() => setLogoutConfirmVisible(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: 240,
-    backgroundColor: "#0E1A24",
-    paddingHorizontal: 20,
-    paddingVertical: 28,
-    gap: 8,
+    width: 250,
+    backgroundColor: ticketColors.card,
+    borderRightWidth: 1,
+    borderRightColor: ticketColors.line,
+    paddingHorizontal: 16,
+    paddingVertical: 22,
+    gap: 4,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 32,
+    gap: 11,
+    paddingHorizontal: 6,
+    marginBottom: 20,
+  },
+  mark: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandText: {
+    flex: 1,
+    minWidth: 0,
   },
   wordmark: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 15,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
+    letterSpacing: -0.3,
   },
-  wordmarkGo: {
-    color: ticketColors.accent,
-  },
-  wordmarkTicket: {
-    color: "#F5F5F0",
+  brandSubtitle: {
+    fontSize: 11,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.textFaint,
+    marginTop: 1,
   },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-    color: "rgba(244, 239, 226, 0.35)",
-    marginBottom: 4,
+    fontFamily: fontFamily("bold"),
+    letterSpacing: 0.6,
+    color: ticketColors.textFaint,
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 8,
   },
   navList: {
     gap: 2,
@@ -132,50 +219,68 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: radius.sm,
   },
   navItemActive: {
-    backgroundColor: ticketColors.accent,
+    backgroundColor: ticketColors.navy,
   },
   navLabel: {
+    flex: 1,
     fontSize: 14,
-    fontWeight: "600",
-    color: "rgba(244, 239, 226, 0.7)",
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.textMuted,
   },
   navLabelActive: {
-    color: ticketColors.accentText,
-    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  navBadge: {
+    backgroundColor: ticketColors.accentMuted,
+    borderRadius: radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  navBadgeActive: {
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  navBadgeText: {
+    fontSize: 11,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.accent,
+  },
+  navBadgeTextActive: {
+    color: "#FFFFFF",
   },
   spacer: {
     flex: 1,
   },
   trialWidget: {
-    backgroundColor: "rgba(244, 239, 226, 0.06)",
-    borderRadius: 14,
+    backgroundColor: ticketColors.cardAlt,
+    borderRadius: radius.lg,
     padding: 16,
     gap: 4,
+    marginBottom: 12,
   },
   trialLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.accent,
   },
   trialDays: {
     fontSize: 18,
-    fontWeight: "800",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
   },
   trialCaption: {
     fontSize: 12,
-    fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.5)",
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
     marginBottom: 8,
   },
   progressTrack: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: "rgba(244, 239, 226, 0.12)",
+    backgroundColor: ticketColors.grayBg,
     overflow: "hidden",
   },
   progressFill: {
@@ -194,7 +299,62 @@ const styles = StyleSheet.create({
   },
   trialCtaLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accent,
+  },
+  sidebarFoot: {
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: ticketColors.cardAlt,
+    gap: 10,
+  },
+  sidebarFootTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+  },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.accentAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 14,
+    fontFamily: fontFamily("bold"),
+    color: "#FFFFFF",
+  },
+  who: {
+    flex: 1,
+    minWidth: 0,
+  },
+  whoEmail: {
+    fontSize: 13,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
+  },
+  whoRole: {
+    fontSize: 11.5,
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
+  },
+  logoutRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.dangerBg,
+  },
+  logoutRowPressed: {
+    opacity: 0.7,
+  },
+  logoutLabel: {
+    fontSize: 12.5,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.danger,
   },
 });

@@ -205,6 +205,19 @@ export function formatDateShort(date: Date): string {
   return date.toLocaleDateString("pt-BR");
 }
 
+export function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
+}
+
+export function endOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+
+export function shortMonthLabel(date: Date): string {
+  const label = new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(date).replace(".", "");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 /** Converte "yyyy-MM-dd" (formato de scheduledDate das reservas) para Date local, sem componente de hora. */
 export function dateOnlyToDate(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);

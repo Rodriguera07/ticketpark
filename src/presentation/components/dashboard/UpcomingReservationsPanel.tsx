@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Reservation } from "@/domain/entities/Reservation";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { formatPlate, formatReservationDateLabel, vehicleTypeLabel } from "@/shared/utils/formatters";
 
 interface UpcomingReservationsPanelProps {
@@ -14,7 +15,7 @@ interface UpcomingReservationsPanelProps {
 const VISIBLE_LIMIT = 4;
 
 // Lembrete de reservas agendadas no Painel — mesmo visual do
-// RecentExitsPanel (cartão cream, link pra tela completa), só que olhando
+// RecentExitsPanel (card branco, link pra tela completa), só que olhando
 // pra frente (próximas chegadas) em vez de olhando pra trás (saídas de hoje).
 // Sem largura fixa própria (ao contrário do RecentExitsPanel): usado tanto
 // na coluna lateral da web larga (320px) quanto em largura total no
@@ -63,7 +64,7 @@ export function UpcomingReservationsPanel({ reservations, onPrint, style }: Upco
 
       <Pressable style={styles.link} onPress={() => router.push("/(tabs)/reservas")}>
         <Text style={styles.linkText}>{remaining > 0 ? `Ver todas (+${remaining})` : "Ver todas as reservas"}</Text>
-        <Ionicons name="arrow-forward" size={14} color="#F5F5F0" />
+        <Ionicons name="arrow-forward" size={14} color={ticketColors.textMuted} />
       </Pressable>
     </View>
   );
@@ -72,7 +73,11 @@ export function UpcomingReservationsPanel({ reservations, onPrint, style }: Upco
 const styles = StyleSheet.create({
   panel: {
     width: "100%",
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.lg,
+    padding: 20,
     gap: 14,
+    ...cardShadow,
   },
   headerRow: {
     flexDirection: "row",
@@ -81,27 +86,26 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: "700",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
   countBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.3)",
+    borderRadius: radius.full,
+    backgroundColor: ticketColors.grayBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   countBadgeText: {
     fontSize: 11,
-    fontWeight: "700",
-    color: "rgba(244, 239, 226, 0.8)",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textMuted,
   },
   list: {
     gap: 10,
   },
   row: {
-    backgroundColor: ticketColors.card,
-    borderRadius: 16,
+    backgroundColor: ticketColors.cardAlt,
+    borderRadius: radius.md,
     padding: 12,
     gap: 6,
   },
@@ -115,7 +119,7 @@ const styles = StyleSheet.create({
   },
   dateBadgeText: {
     fontSize: 9.5,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
@@ -126,7 +130,7 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -139,6 +143,7 @@ const styles = StyleSheet.create({
   model: {
     flex: 1,
     fontSize: 12,
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   link: {
@@ -147,13 +152,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: "rgba(244, 239, 226, 0.2)",
+    borderColor: ticketColors.line,
   },
   linkText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#F5F5F0",
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
 });

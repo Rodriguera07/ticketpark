@@ -106,12 +106,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#F5F5F0",
+    color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: "rgba(244, 239, 226, 0.6)",
+    color: ticketColors.textMuted,
     marginTop: -8,
   },
   field: {

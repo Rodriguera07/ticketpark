@@ -2,7 +2,7 @@ import { Platform, StyleSheet, Text, View } from "react-native";
 import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { PrinterPaperWidth } from "@/data/services/PrintService";
-import { reportColors } from "@/presentation/theme/reportPalette";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
 import { formatDateShort, formatDateTime, formatDurationMinutes, formatPlate, vehicleTypeLabel } from "@/shared/utils/formatters";
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     width: NOTCH_SIZE,
     height: NOTCH_SIZE,
     borderRadius: NOTCH_SIZE / 2,
-    backgroundColor: reportColors.ink900,
+    backgroundColor: ticketColors.pageBackground,
   },
   notchRight: {
     position: "absolute",
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     width: NOTCH_SIZE,
     height: NOTCH_SIZE,
     borderRadius: NOTCH_SIZE / 2,
-    backgroundColor: reportColors.ink900,
+    backgroundColor: ticketColors.pageBackground,
   },
   ticket: {
     backgroundColor: "#FFFFFF",
