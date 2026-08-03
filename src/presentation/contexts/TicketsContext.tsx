@@ -4,6 +4,7 @@ import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
 import { FinalizeTicketUseCase } from "@/domain/usecases/FinalizeTicketUseCase";
+import { FinalizeTicketsUseCase } from "@/domain/usecases/FinalizeTicketsUseCase";
 import { CancelTicketEntryUseCase } from "@/domain/usecases/CancelTicketEntryUseCase";
 import { ReprintReceiptUseCase } from "@/domain/usecases/ReprintReceiptUseCase";
 import { RegisterVehicleEntryUseCase } from "@/domain/usecases/RegisterVehicleEntryUseCase";
@@ -36,6 +37,7 @@ function buildUseCases(accountId: string) {
   return {
     getDashboardOverviewUseCase: new GetDashboardOverviewUseCase(ticketRepository),
     finalizeTicketUseCase: new FinalizeTicketUseCase(ticketRepository),
+    finalizeTicketsUseCase: new FinalizeTicketsUseCase(ticketRepository),
     cancelTicketEntryUseCase: new CancelTicketEntryUseCase(ticketRepository),
     reprintReceiptUseCase: new ReprintReceiptUseCase(ticketRepository),
     registerVehicleEntryUseCase: new RegisterVehicleEntryUseCase(ticketRepository),
@@ -54,11 +56,12 @@ interface TicketsContextValue {
   averageStayMinutes: number | null;
   lastExitAt: string | null;
   recentExits: Ticket[];
-  finalizingId: string | null;
+  finalizingIds: string[];
   cancelingEntryId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
   finalizeTicket: (id: string) => Promise<Ticket>;
+  finalizeTickets: (ids: string[]) => Promise<Ticket[]>;
   cancelEntry: (id: string) => Promise<void>;
   reprintReceipt: (id: string) => Promise<Ticket>;
   printEntryReceipt: (ticket: Ticket) => Promise<PrintResult>;
@@ -96,7 +99,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [averageStayMinutes, setAverageStayMinutes] = useState<number | null>(null);
   const [lastExitAt, setLastExitAt] = useState<string | null>(null);
   const [recentExits, setRecentExits] = useState<Ticket[]>([]);
-  const [finalizingId, setFinalizingId] = useState<string | null>(null);
+  const [finalizingIds, setFinalizingIds] = useState<string[]>([]);
   const [cancelingEntryId, setCancelingEntryId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
 
@@ -162,7 +165,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
-      setFinalizingId(id);
+      setFinalizingIds([id]);
       try {
         // Sem seleção de forma de pagamento no app — essa opção só faz
         // sentido com uma máquina de cartão integrada, que ainda não existe.
@@ -170,7 +173,24 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         await refresh();
         return finalized;
       } finally {
-        setFinalizingId(null);
+        setFinalizingIds([]);
+      }
+    },
+    [useCases, refresh, config]
+  );
+
+  const finalizeTickets = useCallback(
+    async (ids: string[]) => {
+      if (!useCases) {
+        throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
+      }
+      setFinalizingIds(ids);
+      try {
+        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, null);
+        await refresh();
+        return finalized;
+      } finally {
+        setFinalizingIds([]);
       }
     },
     [useCases, refresh, config]
@@ -252,11 +272,12 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       averageStayMinutes,
       lastExitAt,
       recentExits,
-      finalizingId,
+      finalizingIds,
       cancelingEntryId,
       registering,
       registerEntry,
       finalizeTicket,
+      finalizeTickets,
       cancelEntry,
       reprintReceipt,
       printEntryReceipt,
@@ -277,11 +298,12 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       averageStayMinutes,
       lastExitAt,
       recentExits,
-      finalizingId,
+      finalizingIds,
       cancelingEntryId,
       registering,
       registerEntry,
       finalizeTicket,
+      finalizeTickets,
       cancelEntry,
       reprintReceipt,
       printEntryReceipt,

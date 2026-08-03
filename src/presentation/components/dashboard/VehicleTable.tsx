@@ -11,8 +11,14 @@ import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatter
 interface VehicleTableProps {
   tickets: Ticket[];
   config: ParkingConfig;
-  finalizingId: string | null;
+  finalizingIds: string[];
   cancelingEntryId: string | null;
+  selectedIds: string[];
+  bulkFinalizing: boolean;
+  onToggleSelect: (id: string) => void;
+  onToggleSelectAll: () => void;
+  onBulkFinalizeRequest: () => void;
+  onClearSelection: () => void;
   onFinalize: (ticket: Ticket) => void;
   onReprint: (ticket: Ticket) => void;
   onCancelEntry: (ticket: Ticket) => void;
@@ -25,22 +31,88 @@ function estimateCurrentAmount(config: ParkingConfig, ticket: Ticket): number {
   return calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, new Date().toISOString()).totalAmount;
 }
 
-const MIN_TABLE_WIDTH = 700;
+const MIN_TABLE_WIDTH = 730;
+
+function Checkbox({
+  checked,
+  onPress,
+  disabled,
+  accessibilityLabel,
+}: {
+  checked: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  accessibilityLabel: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={8}
+      style={styles.checkboxHit}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled }}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+        {checked && <Ionicons name="checkmark" size={12} color={ticketColors.accentText} />}
+      </View>
+    </Pressable>
+  );
+}
 
 export function VehicleTable({
   tickets,
   config,
-  finalizingId,
+  finalizingIds,
   cancelingEntryId,
+  selectedIds,
+  bulkFinalizing,
+  onToggleSelect,
+  onToggleSelectAll,
+  onBulkFinalizeRequest,
+  onClearSelection,
   onFinalize,
   onReprint,
   onCancelEntry,
 }: VehicleTableProps) {
+  const allSelected = tickets.length > 0 && selectedIds.length === tickets.length;
+
   return (
     <View style={styles.wrapper}>
+      {selectedIds.length > 0 && (
+        <View style={styles.selectionBar}>
+          <Text style={styles.selectionText}>
+            {selectedIds.length} veículo{selectedIds.length === 1 ? "" : "s"} selecionado{selectedIds.length === 1 ? "" : "s"}
+          </Text>
+          <View style={styles.selectionActions}>
+            <Pressable onPress={onClearSelection} disabled={bulkFinalizing} hitSlop={6}>
+              <Text style={styles.selectionClearText}>Cancelar seleção</Text>
+            </Pressable>
+            <Pressable
+              onPress={onBulkFinalizeRequest}
+              disabled={bulkFinalizing}
+              style={({ pressed }) => [styles.bulkButton, pressed && styles.checkoutButtonPressed]}
+            >
+              {bulkFinalizing ? (
+                <ActivityIndicator size="small" color={ticketColors.accentText} />
+              ) : (
+                <>
+                  <Ionicons name="exit-outline" size={14} color={ticketColors.accentText} />
+                  <Text style={styles.checkoutButtonText}>Check-out em lote</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={{ minWidth: MIN_TABLE_WIDTH, width: "100%" }}>
           <View style={styles.headerRow}>
+            <View style={styles.colCheckbox}>
+              <Checkbox checked={allSelected} onPress={onToggleSelectAll} accessibilityLabel="Selecionar todos os veículos" />
+            </View>
             <Text style={[styles.headerCell, styles.colPlate]}>PLACA</Text>
             <Text style={[styles.headerCell, styles.colVehicle]}>VEÍCULO</Text>
             <Text style={[styles.headerCell, styles.colTime]}>ENTRADA</Text>
@@ -52,10 +124,23 @@ export function VehicleTable({
 
           {tickets.map((ticket, index) => {
             const isCar = ticket.vehicleType === "car";
-            const isBusy = finalizingId === ticket.id || cancelingEntryId === ticket.id;
+            const isBusy = finalizingIds.includes(ticket.id) || cancelingEntryId === ticket.id;
+            const isSelected = selectedIds.includes(ticket.id);
 
             return (
-              <View key={ticket.id} style={[styles.row, index === tickets.length - 1 && styles.rowLast]}>
+              <View
+                key={ticket.id}
+                style={[styles.row, index === tickets.length - 1 && styles.rowLast, isSelected && styles.rowSelected]}
+              >
+                <View style={styles.colCheckbox}>
+                  <Checkbox
+                    checked={isSelected}
+                    onPress={() => onToggleSelect(ticket.id)}
+                    disabled={isBusy}
+                    accessibilityLabel={`Selecionar ${formatPlate(ticket.plate)}`}
+                  />
+                </View>
+
                 <View style={styles.colPlate}>
                   <View style={styles.plate}>
                     <Text style={styles.plateText}>{formatPlate(ticket.plate)}</Text>
@@ -91,7 +176,7 @@ export function VehicleTable({
                     disabled={isBusy}
                     style={({ pressed }) => [styles.checkoutButton, pressed && styles.checkoutButtonPressed]}
                   >
-                    {finalizingId === ticket.id ? (
+                    {finalizingIds.includes(ticket.id) ? (
                       <ActivityIndicator size="small" color={ticketColors.accentText} />
                     ) : (
                       <>
@@ -140,6 +225,44 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     ...cardShadow,
   },
+  selectionBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: ticketColors.accentMuted,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: ticketColors.line,
+  },
+  selectionText: {
+    fontSize: 13,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.accent,
+  },
+  selectionActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  selectionClearText: {
+    fontSize: 12.5,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.textMuted,
+  },
+  bulkButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: ticketColors.accent,
+    borderRadius: 9,
+    paddingHorizontal: 14,
+    height: 34,
+    minWidth: 150,
+  },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -165,6 +288,10 @@ const styles = StyleSheet.create({
   rowLast: {
     borderBottomWidth: 0,
   },
+  rowSelected: {
+    backgroundColor: ticketColors.cardAlt,
+  },
+  colCheckbox: { width: 34 },
   colPlate: { width: 90 },
   colVehicle: { flex: 1, minWidth: 100 },
   colTime: { width: 74 },
@@ -172,6 +299,22 @@ const styles = StyleSheet.create({
   colValue: { width: 76 },
   colActions: { width: 190 },
   right: { textAlign: "right" },
+  checkboxHit: {
+    alignSelf: "flex-start",
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: ticketColors.inputBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: ticketColors.accent,
+    borderColor: ticketColors.accent,
+  },
   plate: {
     alignSelf: "flex-start",
     minWidth: 78,

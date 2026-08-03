@@ -142,6 +142,44 @@ export class TicketApiDataSource {
   }
 
   /**
+   * Dá saída em vários tickets de uma vez (checkout em lote) com uma única
+   * leitura e uma única gravação — chamar finalizeTicket em loop faria N
+   * ida-e-voltas e, pior, cada POST reescreve o array inteiro, então
+   * finalizações em paralelo se pisariam (a última sobrescreveria as
+   * anteriores). Ids não encontrados são ignorados silenciosamente: o
+   * usuário só seleciona tickets que já via ativos na tela, então isso só
+   * aconteceria numa corrida rara com outro dispositivo dando saída no
+   * mesmo veículo entre a seleção e o clique.
+   */
+  async finalizeTickets(
+    ids: string[],
+    pricingConfig: PricingConfigInput,
+    paymentMethod: PaymentMethod | null
+  ): Promise<Ticket[]> {
+    const tickets = await this.getAll();
+    const idSet = new Set(ids);
+    const exitTime = new Date().toISOString();
+    const finalized: Ticket[] = [];
+
+    for (const ticket of tickets) {
+      if (!idSet.has(ticket.id) || ticket.status !== "active") continue;
+
+      const breakdown = calculateTicketAmount(pricingConfig, ticket.vehicleType, ticket.entryTime, exitTime);
+      ticket.status = "closed";
+      ticket.exitTime = exitTime;
+      ticket.amount = breakdown.totalAmount;
+      ticket.billingMode = breakdown.billingMode;
+      ticket.baseAmount = breakdown.baseAmount;
+      ticket.additionalAmount = breakdown.additionalAmount;
+      ticket.paymentMethod = paymentMethod;
+      finalized.push(ticket);
+    }
+
+    await this.saveAll(tickets);
+    return finalized;
+  }
+
+  /**
    * Cancela uma entrada ainda ativa (cliente desistiu de estacionar) —
    * remove o ticket do array em vez de fechá-lo, então não sobra rastro em
    * histórico/relatórios (diferente de dar saída, que fecha com um valor).

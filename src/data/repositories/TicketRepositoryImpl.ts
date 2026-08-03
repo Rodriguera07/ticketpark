@@ -33,6 +33,10 @@ export class TicketRepositoryImpl implements ITicketRepository {
     return this.dataSource.finalizeTicket(id, pricingConfig, paymentMethod);
   }
 
+  finalizeTickets(ids: string[], pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket[]> {
+    return this.dataSource.finalizeTickets(ids, pricingConfig, paymentMethod);
+  }
+
   cancelEntry(id: string): Promise<void> {
     return this.dataSource.cancelEntry(id);
   }

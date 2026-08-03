@@ -43,9 +43,10 @@ export function DashboardScreen() {
     averageStayMinutes,
     lastExitAt,
     recentExits,
-    finalizingId,
+    finalizingIds,
     cancelingEntryId,
     finalizeTicket,
+    finalizeTickets,
     cancelEntry,
     reprintReceipt,
     printEntryReceipt,
@@ -57,6 +58,9 @@ export function DashboardScreen() {
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
+  const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
+  const [bulkFinalizing, setBulkFinalizing] = useState(false);
+  const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
   const [monthToDateRevenue, setMonthToDateRevenue] = useState(0);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
@@ -119,8 +123,41 @@ export function DashboardScreen() {
     };
   }, [isWideWeb, getPeriodReport, todayExitsCount]);
 
+  // Mantém a seleção só com tickets que ainda estão no pátio — sem isso, um
+  // veículo selecionado que já saiu (por essa aba ou por outro dispositivo)
+  // deixava a barra de seleção com uma contagem fantasma.
+  useEffect(() => {
+    setSelectedTicketIds((current) => current.filter((id) => tickets.some((ticket) => ticket.id === id)));
+  }, [tickets]);
+
   const handleFinalize = (ticket: Ticket) => {
     finalizeTicket(ticket.id);
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedTicketIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  };
+
+  const handleToggleSelectAll = () => {
+    setSelectedTicketIds((current) =>
+      current.length === filteredTickets.length ? [] : filteredTickets.map((ticket) => ticket.id)
+    );
+  };
+
+  const handleClearSelection = () => setSelectedTicketIds([]);
+
+  const handleBulkFinalizeRequest = () => setBulkConfirmVisible(true);
+
+  const handleConfirmBulkFinalize = async () => {
+    setBulkConfirmVisible(false);
+    const ids = selectedTicketIds;
+    setBulkFinalizing(true);
+    try {
+      await finalizeTickets(ids);
+      setSelectedTicketIds([]);
+    } finally {
+      setBulkFinalizing(false);
+    }
   };
 
   const handleCancelEntry = (ticket: Ticket) => {
@@ -215,8 +252,14 @@ export function DashboardScreen() {
                 <VehicleTable
                   tickets={filteredTickets}
                   config={config}
-                  finalizingId={finalizingId}
+                  finalizingIds={finalizingIds}
                   cancelingEntryId={cancelingEntryId}
+                  selectedIds={selectedTicketIds}
+                  bulkFinalizing={bulkFinalizing}
+                  onToggleSelect={handleToggleSelect}
+                  onToggleSelectAll={handleToggleSelectAll}
+                  onBulkFinalizeRequest={handleBulkFinalizeRequest}
+                  onClearSelection={handleClearSelection}
                   onFinalize={handleFinalize}
                   onReprint={handleReprint}
                   onCancelEntry={handleCancelEntry}
@@ -268,6 +311,17 @@ export function DashboardScreen() {
           onConfirm={handleConfirmCancelEntry}
           onCancel={() => setCancelingTicket(null)}
         />
+
+        <ConfirmDialog
+          visible={bulkConfirmVisible}
+          title="Check-out em lote"
+          message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}?`}
+          confirmLabel="Check-out"
+          cancelLabel="Voltar"
+          destructive={false}
+          onConfirm={handleConfirmBulkFinalize}
+          onCancel={() => setBulkConfirmVisible(false)}
+        />
       </SafeAreaView>
     );
   }
@@ -282,7 +336,7 @@ export function DashboardScreen() {
         renderItem={({ item }) => (
           <DashboardVehicleCard
             ticket={item}
-            finalizing={finalizingId === item.id}
+            finalizing={finalizingIds.includes(item.id)}
             canceling={cancelingEntryId === item.id}
             onFinalize={() => handleFinalize(item)}
             onReprint={() => handleReprint(item)}

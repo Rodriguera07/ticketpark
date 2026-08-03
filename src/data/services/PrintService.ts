@@ -90,12 +90,13 @@ function escapeHtml(text: string): string {
 
 /**
  * Envolve o texto puro do comprovante (já alinhado em colunas por
- * buildEntryReceiptText/buildExitReceiptText/buildPeriodReportText) num
- * cartão com cara de ticket: borda sólida arredondada, negrito e alto
- * contraste (preto sobre branco, à prova de dark mode do navegador),
- * centralizado na página. Compartilhado por WebPrintAdapter e
- * NativePrintAdapter para o comprovante impresso ser idêntico nas duas
- * plataformas.
+ * buildEntryReceiptText/buildExitReceiptText/buildPeriodReportText) em negrito
+ * e alto contraste (preto sobre branco, à prova de dark mode do navegador),
+ * centralizado na página — sem moldura ao redor: numa impressora térmica de
+ * verdade o papel já é a borda, uma caixa desenhada só desperdiça bobina e
+ * sai cortada nas laterais em impressoras de 58mm. Compartilhado por
+ * WebPrintAdapter e NativePrintAdapter para o comprovante impresso ser
+ * idêntico nas duas plataformas.
  */
 function renderReceiptHtml(bodyText: string): string {
   return (
@@ -104,8 +105,8 @@ function renderReceiptHtml(bodyText: string): string {
     `* { box-sizing: border-box; } ` +
     `html, body { margin: 0; padding: 0; background: #ffffff; color-scheme: light; } ` +
     `body { display: flex; justify-content: center; padding: 10px; } ` +
-    `.ticket { width: 100%; max-width: 340px; border: 2px solid #000000; border-radius: 10px; ` +
-    `padding: 18px 16px; background: #ffffff; color: #000000; ` +
+    `.ticket { width: 100%; max-width: 340px; ` +
+    `padding: 8px 4px; background: #ffffff; color: #000000; ` +
     `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: 14px; ` +
     `line-height: 1.6; white-space: pre-wrap; text-align: left; }` +
     `</style></head><body><div class="ticket">${escapeHtml(bodyText)}</div></body></html>`

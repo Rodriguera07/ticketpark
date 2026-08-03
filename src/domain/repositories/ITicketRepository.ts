@@ -9,5 +9,6 @@ export interface ITicketRepository {
   getClosedTickets(): Promise<Ticket[]>;
   registerEntry(input: NewTicketInput): Promise<Ticket>;
   finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket>;
+  finalizeTickets(ids: string[], pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket[]>;
   cancelEntry(id: string): Promise<void>;
 }
