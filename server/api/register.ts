@@ -4,6 +4,7 @@ import { applyCors } from "../lib/cors";
 import { createAccountIfAbsent } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
 import { createSessionToken } from "../lib/sessionToken";
+import { addConsentRecord } from "../lib/consentStore";
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -21,13 +22,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { email, password } = (req.body ?? {}) as { email?: string; password?: string };
+  const { email, password, acceptedPrivacyPolicyVersion } = (req.body ?? {}) as {
+    email?: string;
+    password?: string;
+    acceptedPrivacyPolicyVersion?: string;
+  };
   if (typeof email !== "string" || !email.includes("@")) {
     res.status(400).json({ error: "Informe um e-mail válido." });
     return;
   }
   if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
     res.status(400).json({ error: `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` });
+    return;
+  }
+  if (typeof acceptedPrivacyPolicyVersion !== "string" || acceptedPrivacyPolicyVersion.length === 0) {
+    res.status(400).json({ error: "É necessário aceitar a Política de Privacidade para criar a conta." });
     return;
   }
 
@@ -53,6 +62,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(409).json({ error: "Já existe uma conta cadastrada com este e-mail." });
       return;
     }
+
+    await addConsentRecord(id, {
+      accountId: id,
+      version: acceptedPrivacyPolicyVersion,
+      acceptedAt: createdAt,
+      source: "register",
+    });
 
     res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
   } catch (error) {

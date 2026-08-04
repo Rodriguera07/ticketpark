@@ -54,24 +54,41 @@ const SECTIONS: Section[] = [
   {
     title: "6. Seus direitos (LGPD)",
     paragraphs: [
-      "Nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode solicitar a qualquer momento: confirmação de tratamento, acesso, correção, anonimização, portabilidade ou exclusão dos seus dados pessoais.",
-      "Para exercer esses direitos, entre em contato pelo WhatsApp de suporte informado abaixo.",
+      "Nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018, art. 18), você pode solicitar a qualquer momento:",
+      "• Confirmação da existência de tratamento e acesso aos seus dados.",
+      "• Correção de dados incompletos, inexatos ou desatualizados.",
+      "• Anonimização, bloqueio ou eliminação de dados desnecessários ou tratados em desacordo com a lei.",
+      "• Portabilidade dos seus dados a outro fornecedor de serviço.",
+      "• Exclusão completa da sua conta e dos dados pessoais tratados com base no seu consentimento.",
+      "• Revogação do consentimento e informação sobre com quem compartilhamos seus dados.",
+      "• Apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD).",
+      "Para exercer esses direitos, use a exclusão de conta descrita na seção 8 ou entre em contato pelo suporte informado abaixo.",
     ],
   },
   {
-    title: "7. Retenção de dados",
+    title: "7. Retenção de dados — por quanto tempo guardamos cada informação",
     paragraphs: [
-      "Mantemos seus dados enquanto sua conta estiver ativa ou pelo tempo necessário para cumprir obrigações legais, fiscais ou contratuais. Você pode solicitar a exclusão da sua conta e dos dados associados a qualquer momento.",
+      "Dados de cadastro (e-mail, senha) e dados operacionais (tickets, reservas, notificações): mantidos enquanto sua conta estiver ativa. Apagados imediatamente quando você exclui a conta.",
+      "Dados de cobrança/assinatura: nosso registro de status da assinatura é apagado junto com a conta; dados de pagamento em si (cartão, PIX) ficam sob a política de retenção do Mercado Pago, nosso processador de pagamentos, e não sob controle deste app.",
+      "Logs de consentimento: guardamos quando e qual versão desta política você aceitou, como prova do consentimento (LGPD art. 8º, §2º). Esse registro também é apagado quando você exclui sua conta.",
+      "Não mantemos nenhum dado pessoal seu além do prazo necessário para o funcionamento do app ou para cumprir obrigação legal específica.",
     ],
   },
   {
-    title: "8. Alterações nesta política",
+    title: "8. Como excluir sua conta e seus dados",
     paragraphs: [
-      "Podemos atualizar esta política periodicamente para refletir melhorias no aplicativo ou mudanças legais. A versão mais recente estará sempre disponível dentro do aplicativo.",
+      "Pelo aplicativo: abra Ajustes → Conta → \"Excluir minha conta e meus dados\", confirme digitando seu e-mail. A exclusão é imediata e apaga conta, tickets, reservas, assinatura e logs de consentimento.",
+      "Pela web, sem precisar instalar o aplicativo: acesse a página de exclusão de conta (rota /request-deletion do site do app) e confirme com seu e-mail e senha. Se sua conta usa login com Google, a mesma página explica como excluir pelo app ou fala com o suporte por você.",
     ],
   },
   {
-    title: "9. Fale conosco",
+    title: "9. Alterações nesta política",
+    paragraphs: [
+      "Podemos atualizar esta política periodicamente para refletir melhorias no aplicativo ou mudanças legais. Quando a mudança for relevante, pedimos um novo aceite explícito antes de você continuar usando o app. A versão mais recente estará sempre disponível dentro do aplicativo.",
+    ],
+  },
+  {
+    title: "10. Fale conosco",
     paragraphs: [
       `Dúvidas sobre privacidade ou sobre o uso dos seus dados? Fale com o nosso suporte pelo WhatsApp ${SUPPORT_WHATSAPP_DISPLAY} ou pelo e-mail ${SUPPORT_EMAIL}.`,
     ],

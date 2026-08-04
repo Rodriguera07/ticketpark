@@ -7,6 +7,9 @@ import { LoginWithGoogleUseCase } from "@/domain/usecases/LoginWithGoogleUseCase
 import { LogoutUserUseCase } from "@/domain/usecases/LogoutUserUseCase";
 import { GetCurrentUserUseCase } from "@/domain/usecases/GetCurrentUserUseCase";
 import { ResetPasswordUseCase } from "@/domain/usecases/ResetPasswordUseCase";
+import { CheckConsentUseCase } from "@/domain/usecases/CheckConsentUseCase";
+import { AcceptPrivacyPolicyUseCase } from "@/domain/usecases/AcceptPrivacyPolicyUseCase";
+import { DeleteAccountUseCase } from "@/domain/usecases/DeleteAccountUseCase";
 import { AuthApiDataSource } from "@/data/datasources/AuthApiDataSource";
 import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
 import { PasswordResetApiClient } from "@/data/services/PasswordResetApiClient";
@@ -19,6 +22,9 @@ const loginWithGoogleUseCase = new LoginWithGoogleUseCase(authRepository);
 const logoutUserUseCase = new LogoutUserUseCase(authRepository);
 const getCurrentUserUseCase = new GetCurrentUserUseCase(authRepository);
 const resetPasswordUseCase = new ResetPasswordUseCase(authRepository);
+const checkConsentUseCase = new CheckConsentUseCase(authRepository);
+const acceptPrivacyPolicyUseCase = new AcceptPrivacyPolicyUseCase(authRepository);
+const deleteAccountUseCase = new DeleteAccountUseCase(authRepository);
 const passwordResetApiClient = new PasswordResetApiClient();
 
 interface AuthContextValue {
@@ -35,6 +41,12 @@ interface AuthContextValue {
   // AuthApiDataSource.resetPassword).
   requestPasswordResetCode: (email: string) => Promise<void>;
   confirmPasswordReset: (email: string, code: string, newPassword: string) => Promise<void>;
+  // true quando a conta logada ainda não aceitou a versão atual da política
+  // de privacidade (contas antigas, ou contas Google criadas sem passar pelo
+  // checkbox de cadastro) — o _layout.tsx usa isso para forçar /accept-policy.
+  needsConsent: boolean;
+  acceptPrivacyPolicy: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -42,15 +54,38 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const [needsConsent, setNeedsConsent] = useState(false);
   const appState = useRef(AppState.currentState);
+  // Evita rechecar o consentimento a cada volta de segundo plano para a
+  // mesma conta já logada — só reavalia quando o usuário muda (novo login)
+  // ou quando a checagem anterior falhou por erro de rede.
+  const consentCheckedForUserId = useRef<string | null>(null);
+
+  const ensureConsentChecked = useCallback(async (currentUser: User | null) => {
+    if (!currentUser) {
+      consentCheckedForUserId.current = null;
+      setNeedsConsent(false);
+      return;
+    }
+    if (consentCheckedForUserId.current === currentUser.id) return;
+    consentCheckedForUserId.current = currentUser.id;
+    try {
+      const accepted = await checkConsentUseCase.execute();
+      setNeedsConsent(!accepted);
+    } catch {
+      consentCheckedForUserId.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     (async () => {
       setLoading(true);
-      setUser(await getCurrentUserUseCase.execute());
+      const currentUser = await getCurrentUserUseCase.execute();
+      setUser(currentUser);
       setLoading(false);
+      await ensureConsentChecked(currentUser);
     })();
-  }, []);
+  }, [ensureConsentChecked]);
 
   // Reavalia a sessão quando o app volta do segundo plano, para que o limite
   // de inatividade também derrube o login sem precisar fechar o app de vez.
@@ -59,27 +94,59 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
       appState.current = nextState;
       if (cameToForeground) {
-        getCurrentUserUseCase.execute().then(setUser);
+        getCurrentUserUseCase.execute().then((nextUser) => {
+          setUser(nextUser);
+          ensureConsentChecked(nextUser);
+        });
       }
     });
     return () => subscription.remove();
-  }, []);
+  }, [ensureConsentChecked]);
 
-  const register = useCallback(async (email: string, password: string) => {
-    setUser(await registerUserUseCase.execute(email, password));
-  }, []);
+  const register = useCallback(
+    async (email: string, password: string) => {
+      const registered = await registerUserUseCase.execute(email, password);
+      setUser(registered);
+      await ensureConsentChecked(registered);
+    },
+    [ensureConsentChecked]
+  );
 
-  const login = useCallback(async (email: string, password: string) => {
-    setUser(await loginUserUseCase.execute(email, password));
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const loggedIn = await loginUserUseCase.execute(email, password);
+      setUser(loggedIn);
+      await ensureConsentChecked(loggedIn);
+    },
+    [ensureConsentChecked]
+  );
 
-  const loginWithGoogle = useCallback(async (email: string) => {
-    setUser(await loginWithGoogleUseCase.execute(email));
-  }, []);
+  const loginWithGoogle = useCallback(
+    async (email: string) => {
+      const loggedIn = await loginWithGoogleUseCase.execute(email);
+      setUser(loggedIn);
+      await ensureConsentChecked(loggedIn);
+    },
+    [ensureConsentChecked]
+  );
 
   const logout = useCallback(async () => {
     await logoutUserUseCase.execute();
     setUser(null);
+    setNeedsConsent(false);
+    consentCheckedForUserId.current = null;
+  }, []);
+
+  const acceptPrivacyPolicy = useCallback(async () => {
+    await acceptPrivacyPolicyUseCase.execute();
+    setNeedsConsent(false);
+  }, []);
+
+  const deleteAccount = useCallback(async () => {
+    await deleteAccountUseCase.execute();
+    setUser(null);
+    setNeedsConsent(false);
+    consentCheckedForUserId.current = null;
   }, []);
 
   const requestPasswordResetCode = useCallback(async (email: string) => {
@@ -111,8 +178,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
       logout,
       requestPasswordResetCode,
       confirmPasswordReset,
+      needsConsent,
+      acceptPrivacyPolicy,
+      deleteAccount,
     }),
-    [loading, user, register, login, loginWithGoogle, logout, requestPasswordResetCode, confirmPasswordReset]
+    [
+      loading,
+      user,
+      register,
+      login,
+      loginWithGoogle,
+      logout,
+      requestPasswordResetCode,
+      confirmPasswordReset,
+      needsConsent,
+      acceptPrivacyPolicy,
+      deleteAccount,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

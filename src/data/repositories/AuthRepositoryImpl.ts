@@ -32,4 +32,16 @@ export class AuthRepositoryImpl implements IAuthRepository {
   resetPassword(email: string, newPassword: string): Promise<void> {
     return this.dataSource.resetPassword(email, newPassword);
   }
+
+  checkConsent(): Promise<boolean> {
+    return this.dataSource.checkConsent();
+  }
+
+  acceptPrivacyPolicy(): Promise<void> {
+    return this.dataSource.acceptPrivacyPolicy();
+  }
+
+  deleteAccount(): Promise<void> {
+    return this.dataSource.deleteAccount();
+  }
 }

@@ -135,6 +135,7 @@ export function AuthScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [focusedField, setFocusedField] = useState<"email" | "password" | "confirm" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
@@ -201,6 +202,7 @@ export function AuthScreen() {
     setMode(next);
     setError(null);
     setConfirmPassword("");
+    setAcceptedPolicy(false);
   }
 
   async function handleSubmit() {
@@ -212,6 +214,10 @@ export function AuthScreen() {
     }
     if (mode === "register" && password !== confirmPassword) {
       setError("As senhas não coincidem.");
+      return;
+    }
+    if (mode === "register" && !acceptedPolicy) {
+      setError("Você precisa aceitar a Política de Privacidade para criar uma conta.");
       return;
     }
 
@@ -376,6 +382,20 @@ export function AuthScreen() {
                   <Text style={styles.forgotText}>Esqueceu a senha?</Text>
                 </Pressable>
               </View>
+            )}
+
+            {mode === "register" && (
+              <Pressable style={styles.policyRow} onPress={() => setAcceptedPolicy((value) => !value)} hitSlop={6}>
+                <View style={[styles.checkbox, acceptedPolicy && styles.checkboxChecked]}>
+                  {acceptedPolicy && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
+                </View>
+                <Text style={styles.policyText}>
+                  Li e aceito a{" "}
+                  <Text style={styles.policyLink} onPress={() => router.push("/privacy-policy")}>
+                    Política de Privacidade
+                  </Text>
+                </Text>
+              </Pressable>
             )}
 
             {error && <Text style={styles.errorText}>{error}</Text>}
@@ -951,6 +971,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     color: ticketColors.textMuted,
+  },
+  policyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  policyText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
+  },
+  policyLink: {
+    color: ticketColors.link,
+    textDecorationLine: "underline",
   },
   forgotText: {
     fontSize: 13,

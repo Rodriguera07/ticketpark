@@ -39,7 +39,7 @@ export default function RootLayout() {
 }
 
 function RootNavigation() {
-  const { loading: authLoading, isAuthenticated } = useAuth();
+  const { loading: authLoading, isAuthenticated, needsConsent } = useAuth();
   const { loading: trialLoading, isBlocked } = useTrial();
   const segments = useSegments();
   const router = useRouter();
@@ -63,20 +63,37 @@ function RootNavigation() {
 
     const segment = segments[0];
 
-    // Política de privacidade e recuperação de senha precisam ficar
-    // acessíveis antes do login (a última também é chamada a partir do
-    // próprio AuthScreen), sem entrar no fluxo normal de redirecionamento.
+    // Política de privacidade, exclusão de dados e recuperação de senha
+    // precisam ficar acessíveis antes do login (a última também é chamada a
+    // partir do próprio AuthScreen), sem entrar no fluxo normal de
+    // redirecionamento.
     const inPrivacyPolicy = segment === "privacy-policy";
     const inForgotPassword = segment === "forgot-password";
+    const inRequestDeletion = segment === "request-deletion";
 
     if (!isAuthenticated) {
-      if (segment !== "auth" && !inPrivacyPolicy && !inForgotPassword) {
+      if (segment !== "auth" && !inPrivacyPolicy && !inForgotPassword && !inRequestDeletion) {
         router.replace("/auth");
       }
       return;
     }
 
     if (segment === "auth") {
+      router.replace("/(tabs)");
+      return;
+    }
+
+    const inAcceptPolicy = segment === "accept-policy";
+
+    // Sem consentimento registrado (contas antigas, ou contas Google criadas
+    // sem passar pelo checkbox de cadastro), o app fica preso na tela de
+    // aceite — checado antes até do bloqueio de trial, pois sem aceite o
+    // usuário não deve ver mais nada do app.
+    if (needsConsent && !inAcceptPolicy && !inPrivacyPolicy) {
+      router.replace("/accept-policy");
+      return;
+    }
+    if (!needsConsent && inAcceptPolicy) {
       router.replace("/(tabs)");
       return;
     }
@@ -91,7 +108,7 @@ function RootNavigation() {
     } else if (!isBlocked && inBlockedScreen) {
       router.replace("/(tabs)");
     }
-  }, [authLoading, trialLoading, isAuthenticated, isBlocked, segments, router]);
+  }, [authLoading, trialLoading, isAuthenticated, needsConsent, isBlocked, segments, router]);
 
   if (authLoading || trialLoading) {
     return (
@@ -112,6 +129,8 @@ function RootNavigation() {
           <Stack.Screen name="checkout" />
           <Stack.Screen name="privacy-policy" />
           <Stack.Screen name="forgot-password" />
+          <Stack.Screen name="accept-policy" />
+          <Stack.Screen name="request-deletion" />
         </Stack>
       </View>
     </View>

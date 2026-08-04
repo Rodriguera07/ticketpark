@@ -16,3 +16,9 @@ export const CURRENCY_FORMATTER = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
 });
+
+// Precisa bater exatamente com PRIVACY_POLICY_VERSION em
+// server/lib/consentStore.ts — bump os dois juntos sempre que o texto da
+// política mudar de forma relevante (isso reabre o gate de aceite pra quem
+// já aceitou uma versão anterior).
+export const PRIVACY_POLICY_VERSION = "2026-08-04";

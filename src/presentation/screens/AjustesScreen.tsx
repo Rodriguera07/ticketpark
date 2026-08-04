@@ -13,6 +13,7 @@ import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketS
 import { TicketSwitchRow } from "@/presentation/components/ticket/TicketSwitchRow";
 import { ReceiptSimulator } from "@/presentation/components/ajustes/ReceiptSimulator";
 import { UnsavedChangesBar } from "@/presentation/components/ajustes/UnsavedChangesBar";
+import { DeleteAccountDialog } from "@/presentation/components/ajustes/DeleteAccountDialog";
 import { Toast } from "@/presentation/components/Toast";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useTrial } from "@/presentation/contexts/TrialContext";
@@ -68,12 +69,13 @@ function initialFromEmail(email?: string | null): string {
 export function AjustesScreen() {
   const { trialStatus, daysRemaining } = useTrial();
   const { config, saving, updateConfig } = useParkingConfig();
-  const { user, logout } = useAuth();
+  const { user, logout, deleteAccount } = useAuth();
   const { isWideWeb } = useResponsiveLayout();
 
   const [activeTab, setActiveTab] = useState<AjustesTab>("tarifa");
   const [toastVisible, setToastVisible] = useState(false);
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
 
   const [name, setName] = useState(config.name);
   const [cnpj, setCnpj] = useState(config.cnpj);
@@ -498,6 +500,13 @@ export function AjustesScreen() {
           <Text style={styles.accountEmail}>{user?.email}</Text>
         </View>
         <TicketButton label="Sair da conta" icon="log-out-outline" variant="danger" onPress={handleLogout} />
+        <TicketButton
+          label="Excluir minha conta e meus dados"
+          icon="trash-outline"
+          variant="secondary"
+          tintColor={ticketColors.danger}
+          onPress={() => setDeleteAccountVisible(true)}
+        />
       </TicketFormCard>
 
       {!isActive && (
@@ -635,6 +644,16 @@ export function AjustesScreen() {
           logout();
         }}
         onCancel={() => setLogoutConfirmVisible(false)}
+      />
+
+      <DeleteAccountDialog
+        visible={deleteAccountVisible}
+        accountEmail={user?.email}
+        onConfirm={async () => {
+          await deleteAccount();
+          setDeleteAccountVisible(false);
+        }}
+        onCancel={() => setDeleteAccountVisible(false)}
       />
     </SafeAreaView>
   );

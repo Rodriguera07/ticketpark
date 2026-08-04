@@ -8,4 +8,7 @@ export interface IAuthRepository {
   getCurrentUser(): Promise<User | null>;
   canResetPassword(email: string): Promise<boolean>;
   resetPassword(email: string, newPassword: string): Promise<void>;
+  checkConsent(): Promise<boolean>;
+  acceptPrivacyPolicy(): Promise<void>;
+  deleteAccount(): Promise<void>;
 }

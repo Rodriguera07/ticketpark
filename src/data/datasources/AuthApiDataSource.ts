@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { User } from "@/domain/entities/User";
 import { SESSION_INACTIVITY_TIMEOUT_MS } from "@/shared/constants/auth";
+import { PRIVACY_POLICY_VERSION } from "@/shared/constants/app";
+import { authHeaders } from "@/data/services/authToken";
 
 const KEYS = {
   session: "@ticketpark:auth_session",
@@ -35,12 +37,12 @@ export class AuthApiDataSource {
     return this.apiBaseUrl;
   }
 
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  private async post<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
     let response: Response;
     try {
       response = await fetch(`${this.requireBaseUrl()}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...extraHeaders },
         body: JSON.stringify(body),
       });
     } catch {
@@ -54,8 +56,16 @@ export class AuthApiDataSource {
     return data as T;
   }
 
+  private async postAuthed<T>(path: string, body: unknown): Promise<T> {
+    return this.post<T>(path, body, await authHeaders());
+  }
+
   async register(email: string, password: string): Promise<User> {
-    const account = await this.post<User & { token: string }>("/api/register", { email, password });
+    const account = await this.post<User & { token: string }>("/api/register", {
+      email,
+      password,
+      acceptedPrivacyPolicyVersion: PRIVACY_POLICY_VERSION,
+    });
     await this.saveSession(account.id, account.email, account.createdAt, account.token);
     return account;
   }
@@ -114,5 +124,30 @@ export class AuthApiDataSource {
   private async saveSession(userId: string, email: string, createdAt: string | null, token: string | null): Promise<void> {
     const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString(), token };
     await AsyncStorage.setItem(KEYS.session, JSON.stringify(session));
+  }
+
+  // consent-status, consent e delete-account foram consolidados no endpoint
+  // /api/account-provider (roteado por `action` no body) para caber no limite
+  // de 12 Serverless Functions do plano Hobby da Vercel.
+  async checkConsent(): Promise<boolean> {
+    const result = await this.postAuthed<{ accepted: boolean }>("/api/account-provider", { action: "check-consent" });
+    return result.accepted;
+  }
+
+  async acceptPrivacyPolicy(): Promise<void> {
+    await this.postAuthed<{ success: boolean }>("/api/account-provider", {
+      action: "accept-consent",
+      version: PRIVACY_POLICY_VERSION,
+    });
+  }
+
+  /**
+   * Exclusão irreversível: apaga a conta e todos os dados no servidor, então
+   * limpa TUDO que o dispositivo guarda (sessão, config do estacionamento,
+   * caches) — não só a sessão, como faz logout().
+   */
+  async deleteAccount(): Promise<void> {
+    await this.postAuthed<{ success: boolean }>("/api/account-provider", { action: "delete" });
+    await AsyncStorage.clear();
   }
 }

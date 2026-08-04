@@ -18,14 +18,16 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.ticketpark.app"
+      "bundleIdentifier": "com.ticketpark.app",
+      "buildNumber": "1.0.0"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F4F5FA"
       },
-      "package": "com.ticketpark.app"
+      "package": "com.ticketpark.app",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
