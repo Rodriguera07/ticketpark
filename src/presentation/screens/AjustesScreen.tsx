@@ -11,7 +11,7 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketSegmentedControl";
 import { TicketSwitchRow } from "@/presentation/components/ticket/TicketSwitchRow";
-import { ReceiptSimulator } from "@/presentation/components/ajustes/ReceiptSimulator";
+import { PermanenceSimulatorCard } from "@/presentation/components/dashboard/PermanenceSimulatorCard";
 import { UnsavedChangesBar } from "@/presentation/components/ajustes/UnsavedChangesBar";
 import { DeleteAccountDialog } from "@/presentation/components/ajustes/DeleteAccountDialog";
 import { Toast } from "@/presentation/components/Toast";
@@ -604,7 +604,11 @@ export function AjustesScreen() {
                 {contaCards}
               </View>
               <View style={styles.widePreviewCol}>
-                <ReceiptSimulator parking={draftConfig} pricing={draftConfig} />
+                <PermanenceSimulatorCard
+                  carRate={draftConfig.carRate}
+                  motorcycleRate={draftConfig.motorcycleRate}
+                  periodDurationMinutes={draftConfig.periodDurationMinutes}
+                />
               </View>
             </View>
           ) : (
@@ -613,9 +617,11 @@ export function AjustesScreen() {
               {showTarifaSection && tarifaCards}
               {showComprovanteSection && comprovanteCards}
               {showComprovanteSection && (
-                <TicketFormCard>
-                  <ReceiptSimulator parking={draftConfig} pricing={draftConfig} />
-                </TicketFormCard>
+                <PermanenceSimulatorCard
+                  carRate={draftConfig.carRate}
+                  motorcycleRate={draftConfig.motorcycleRate}
+                  periodDurationMinutes={draftConfig.periodDurationMinutes}
+                />
               )}
               {showContaSection && contaCards}
             </>
@@ -996,6 +1002,7 @@ const styles = StyleSheet.create({
   },
   widePreviewCol: {
     width: 340,
+    gap: 22,
     ...(Platform.OS === "web" ? ({ position: "sticky", top: 24 } as object) : null),
   },
   accountRow: {

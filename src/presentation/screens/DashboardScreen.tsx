@@ -9,7 +9,7 @@ import { DashboardStatCard } from "@/presentation/components/dashboard/Dashboard
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
 import { VehicleTable } from "@/presentation/components/dashboard/VehicleTable";
 import { OccupancyRing } from "@/presentation/components/dashboard/OccupancyRing";
-import { MonthlyGoalCard } from "@/presentation/components/dashboard/MonthlyGoalCard";
+import { PermanenceSimulatorCard } from "@/presentation/components/dashboard/PermanenceSimulatorCard";
 import { RevenueChart } from "@/presentation/components/dashboard/RevenueChart";
 import { TodaySummaryCard } from "@/presentation/components/dashboard/TodaySummaryCard";
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
@@ -28,7 +28,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed, startOfMonth } from "@/shared/utils/formatters";
+import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 import { showAlert } from "@/shared/utils/alert";
 
@@ -61,7 +61,6 @@ export function DashboardScreen() {
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [bulkFinalizing, setBulkFinalizing] = useState(false);
   const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
-  const [monthToDateRevenue, setMonthToDateRevenue] = useState(0);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
 
@@ -96,21 +95,17 @@ export function DashboardScreen() {
   const freeSpots = Math.max(0, config.totalSpots - tickets.length);
   const averageTicketToday = todayExitsCount > 0 ? todayRevenue / todayExitsCount : null;
 
-  // Faturamento do mês corrente (pra Meta do mês) e a série dos últimos 6
-  // meses (pro gráfico) só existem na web larga — reconsulta quando uma
-  // saída é registrada hoje, pra manter os dois em sincronia com o pátio.
+  // Série dos últimos 6 meses (pro gráfico) só existe na web larga —
+  // reconsulta quando uma saída é registrada hoje, pra manter em sincronia
+  // com o pátio.
   useEffect(() => {
     if (!isWideWeb) return;
     let cancelled = false;
 
     (async () => {
       try {
-        const [monthReport, series] = await Promise.all([
-          getPeriodReport(startOfMonth(new Date()), new Date()),
-          getMonthlyRevenueSeries(getPeriodReport),
-        ]);
+        const series = await getMonthlyRevenueSeries(getPeriodReport);
         if (cancelled) return;
-        setMonthToDateRevenue(monthReport.totalRevenue);
         setMonthlySeries(series);
       } catch {
         // Pode disparar no instante entre montar (tabs) e o redirecionamento
@@ -269,7 +264,11 @@ export function DashboardScreen() {
 
             <View style={styles.splitRail}>
               <OccupancyRing occupied={tickets.length} totalSpots={config.totalSpots} />
-              <MonthlyGoalCard achieved={monthToDateRevenue} goal={config.monthlyRevenueGoal} />
+              <PermanenceSimulatorCard
+                carRate={config.carRate}
+                motorcycleRate={config.motorcycleRate}
+                periodDurationMinutes={config.periodDurationMinutes}
+              />
             </View>
           </View>
 
