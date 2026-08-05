@@ -3,17 +3,21 @@ import { User } from "@/domain/entities/User";
 import { SESSION_INACTIVITY_TIMEOUT_MS } from "@/shared/constants/auth";
 import { PRIVACY_POLICY_VERSION } from "@/shared/constants/app";
 import { authHeaders } from "@/data/services/authToken";
+import { clearSecureToken, getSecureToken, setSecureToken } from "@/data/services/secureToken";
 
 const KEYS = {
   session: "@ticketpark:auth_session",
 } as const;
 
+// O token em si NÃO mora aqui — vai pro SecureStore (ver secureToken.ts),
+// que criptografa no Keychain/Keystore. Esta struct guarda só metadados não
+// sensíveis (pra decidir timeout de inatividade e exibir a conta logada)
+// sem duplicar o token em texto puro no AsyncStorage.
 interface StoredSession {
   userId: string;
   email: string;
   createdAt: string | null;
   lastActiveAt: string;
-  token: string | null;
 }
 
 interface ApiErrorBody {
@@ -76,8 +80,8 @@ export class AuthApiDataSource {
     return account;
   }
 
-  async loginWithGoogle(email: string): Promise<User> {
-    const account = await this.post<User & { token: string }>("/api/google-login", { email });
+  async loginWithGoogle(idToken: string): Promise<User> {
+    const account = await this.post<User & { token: string }>("/api/google-login", { idToken });
     await this.saveSession(account.id, account.email, account.createdAt, account.token);
     return account;
   }
@@ -87,12 +91,13 @@ export class AuthApiDataSource {
     return result.canReset;
   }
 
-  async resetPassword(email: string, newPassword: string): Promise<void> {
-    await this.post<{ success: boolean }>("/api/password-reset", { action: "reset", email, newPassword });
+  async resetPassword(email: string, newPassword: string, resetTicket: string): Promise<void> {
+    await this.post<{ success: boolean }>("/api/password-reset", { action: "reset", email, newPassword, resetTicket });
   }
 
   async logout(): Promise<void> {
     await AsyncStorage.removeItem(KEYS.session);
+    await clearSecureToken();
   }
 
   async getCurrentUser(): Promise<User | null> {
@@ -104,7 +109,7 @@ export class AuthApiDataSource {
     const session = JSON.parse(stored) as StoredSession;
     const elapsedMs = Date.now() - new Date(session.lastActiveAt).getTime();
     if (elapsedMs > SESSION_INACTIVITY_TIMEOUT_MS) {
-      await AsyncStorage.removeItem(KEYS.session);
+      await this.logout();
       return null;
     }
 
@@ -112,18 +117,22 @@ export class AuthApiDataSource {
     // server/lib/sessionToken) — sem token, toda chamada autenticada vai
     // falhar com 401 mesmo assim, então já desloga aqui de forma limpa em
     // vez de deixar o usuário ver um erro de API confuso mais tarde.
-    if (!session.token) {
-      await AsyncStorage.removeItem(KEYS.session);
+    const token = await getSecureToken();
+    if (!token) {
+      await this.logout();
       return null;
     }
 
-    await this.saveSession(session.userId, session.email, session.createdAt ?? null, session.token);
+    await this.saveSession(session.userId, session.email, session.createdAt ?? null, token);
     return { id: session.userId, email: session.email, createdAt: session.createdAt ?? null };
   }
 
   private async saveSession(userId: string, email: string, createdAt: string | null, token: string | null): Promise<void> {
-    const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString(), token };
+    const session: StoredSession = { userId, email, createdAt, lastActiveAt: new Date().toISOString() };
     await AsyncStorage.setItem(KEYS.session, JSON.stringify(session));
+    if (token) {
+      await setSecureToken(token);
+    }
   }
 
   // consent-status, consent e delete-account foram consolidados no endpoint
@@ -149,5 +158,6 @@ export class AuthApiDataSource {
   async deleteAccount(): Promise<void> {
     await this.postAuthed<{ success: boolean }>("/api/account-provider", { action: "delete" });
     await AsyncStorage.clear();
+    await clearSecureToken();
   }
 }

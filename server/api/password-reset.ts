@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { randomInt, randomBytes, timingSafeEqual } from "crypto";
 import { getRedis } from "../lib/redis";
 import { applyCors } from "../lib/cors";
 import { sendEmail } from "../lib/email";
@@ -6,15 +7,38 @@ import { getAccount, saveAccount } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
 
 const CODE_TTL_SECONDS = 15 * 60;
+const RESET_TICKET_TTL_SECONDS = 10 * 60;
+const REQUEST_COOLDOWN_SECONDS = 60;
+const MAX_VERIFY_ATTEMPTS = 5;
 const SUPPORT_EMAIL = "suporteticketpark@outlook.com";
 const PASSWORD_MIN_LENGTH = 8;
 
 function generateCode(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
+}
+
+function normalize(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 function codeKeyFor(email: string): string {
-  return `pwreset:${email.trim().toLowerCase()}`;
+  return `pwreset:${normalize(email)}`;
+}
+
+function attemptsKeyFor(email: string): string {
+  return `pwreset-attempts:${normalize(email)}`;
+}
+
+function cooldownKeyFor(email: string): string {
+  return `pwreset-cooldown:${normalize(email)}`;
+}
+
+// Ticket de uso único emitido só depois que "verify" confirma o código —
+// "reset" exige esse ticket em vez de aceitar o e-mail sozinho, senão
+// qualquer um que soubesse o e-mail da vítima trocava a senha sem nunca ter
+// visto o código (falha de segurança real corrigida aqui).
+function resetTicketKeyFor(email: string): string {
+  return `pwreset-ticket:${normalize(email)}`;
 }
 
 /**
@@ -66,10 +90,25 @@ async function handleRequest(req: VercelRequest, res: VercelResponse) {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  const redis = getRedis();
+
+  // "nx" faz o set falhar (retorna null) se a chave já existir — evita que
+  // alguém spamme a caixa de entrada da vítima pedindo código repetidas
+  // vezes em segundos (sem custar uma leitura + escrita separadas, sujeitas
+  // a corrida entre elas).
+  const cooldownSet = await redis.set(cooldownKeyFor(normalizedEmail), "1", {
+    ex: REQUEST_COOLDOWN_SECONDS,
+    nx: true,
+  });
+  if (!cooldownSet) {
+    res.status(429).json({ error: "Aguarde um minuto antes de pedir um novo código." });
+    return;
+  }
+
   const code = generateCode();
 
   try {
-    await getRedis().set(codeKeyFor(normalizedEmail), code, { ex: CODE_TTL_SECONDS });
+    await redis.set(codeKeyFor(normalizedEmail), code, { ex: CODE_TTL_SECONDS });
     await sendEmail({
       to: normalizedEmail,
       subject: "Código de recuperação de senha — TicketPark",
@@ -87,7 +126,8 @@ async function handleRequest(req: VercelRequest, res: VercelResponse) {
 }
 
 // Confere o código de uso único gerado por handleRequest. Só confirma posse
-// do e-mail — a troca de senha em si acontece na action "reset".
+// do e-mail — a troca de senha em si acontece na action "reset", que agora
+// exige o resetTicket emitido aqui (não confia mais só no e-mail).
 async function handleVerify(req: VercelRequest, res: VercelResponse) {
   const { email, code } = (req.body ?? {}) as { email?: string; code?: string };
   if (typeof email !== "string" || typeof code !== "string" || code.trim().length === 0) {
@@ -95,28 +135,51 @@ async function handleVerify(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const key = codeKeyFor(email);
+  const redis = getRedis();
+  const attemptsKey = attemptsKeyFor(email);
 
   try {
+    const attempts = (await redis.incr(attemptsKey)) ?? 1;
+    if (attempts === 1) {
+      await redis.expire(attemptsKey, CODE_TTL_SECONDS);
+    }
+    if (attempts > MAX_VERIFY_ATTEMPTS) {
+      res.status(429).json({ error: "Muitas tentativas. Peça um novo código." });
+      return;
+    }
+
+    const key = codeKeyFor(email);
     // O cliente REST da Upstash desserializa valores que "parecem número" de
     // volta para number (não string) — por isso o String(stored) aqui, senão
     // um código como "482913" nunca bateria com a string recebida.
-    const stored = await getRedis().get<string | number>(key);
+    const stored = await redis.get<string | number>(key);
     const verified = stored != null && String(stored) === code.trim();
-    if (verified) {
-      await getRedis().del(key);
+    if (!verified) {
+      res.status(200).json({ verified: false });
+      return;
     }
-    res.status(200).json({ verified });
+
+    await redis.del(key);
+    await redis.del(attemptsKey);
+
+    const resetTicket = randomBytes(32).toString("hex");
+    await redis.set(resetTicketKeyFor(email), resetTicket, { ex: RESET_TICKET_TTL_SECONDS });
+
+    res.status(200).json({ verified: true, resetTicket });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Erro ao verificar o código." });
   }
 }
 
 // Só é chamado pelo app depois que a action "verify" já confirmou a posse do
-// e-mail (código de uso único, apagado na verificação) — não recebe/checa o
-// código de novo.
+// e-mail — exige o resetTicket de uso único emitido naquele momento, senão
+// qualquer requisição com só o e-mail trocaria a senha de qualquer conta.
 async function handleReset(req: VercelRequest, res: VercelResponse) {
-  const { email, newPassword } = (req.body ?? {}) as { email?: string; newPassword?: string };
+  const { email, newPassword, resetTicket } = (req.body ?? {}) as {
+    email?: string;
+    newPassword?: string;
+    resetTicket?: string;
+  };
   if (typeof email !== "string" || !email.includes("@")) {
     res.status(400).json({ error: "Informe um e-mail válido." });
     return;
@@ -125,8 +188,27 @@ async function handleReset(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` });
     return;
   }
+  if (typeof resetTicket !== "string" || resetTicket.length === 0) {
+    res.status(403).json({ error: "Verificação expirada. Peça um novo código." });
+    return;
+  }
 
   try {
+    const redis = getRedis();
+    const ticketKey = resetTicketKeyFor(email);
+    const storedTicket = await redis.get<string>(ticketKey);
+
+    const provided = Buffer.from(resetTicket);
+    const expected = Buffer.from(storedTicket ?? "");
+    const ticketValid =
+      storedTicket != null && provided.length === expected.length && timingSafeEqual(new Uint8Array(provided), new Uint8Array(expected));
+
+    if (!ticketValid) {
+      res.status(403).json({ error: "Verificação expirada. Peça um novo código." });
+      return;
+    }
+    await redis.del(ticketKey);
+
     const account = await getAccount(email);
     if (!account || account.provider !== "password") {
       res.status(404).json({ error: "Conta não encontrada." });

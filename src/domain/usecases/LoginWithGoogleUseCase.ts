@@ -4,7 +4,7 @@ import { IAuthRepository } from "@/domain/repositories/IAuthRepository";
 export class LoginWithGoogleUseCase {
   constructor(private readonly authRepository: IAuthRepository) {}
 
-  execute(email: string): Promise<User> {
-    return this.authRepository.loginWithGoogle(email);
+  execute(idToken: string): Promise<User> {
+    return this.authRepository.loginWithGoogle(idToken);
   }
 }

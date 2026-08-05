@@ -33,7 +33,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   register: (email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: (email: string) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   // Fluxo "Esqueci minha senha": 1) requestPasswordResetCode manda um código
   // de 6 dígitos por e-mail (via backend); 2) confirmPasswordReset confere o
@@ -122,8 +122,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const loginWithGoogle = useCallback(
-    async (email: string) => {
-      const loggedIn = await loginWithGoogleUseCase.execute(email);
+    async (idToken: string) => {
+      const loggedIn = await loginWithGoogleUseCase.execute(idToken);
       setUser(loggedIn);
       await ensureConsentChecked(loggedIn);
     },
@@ -160,11 +160,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const confirmPasswordReset = useCallback(async (email: string, code: string, newPassword: string) => {
-    const verified = await passwordResetApiClient.verifyCode(email, code);
-    if (!verified) {
+    const { verified, resetTicket } = await passwordResetApiClient.verifyCode(email, code);
+    if (!verified || !resetTicket) {
       throw new Error("Código inválido ou expirado.");
     }
-    await resetPasswordUseCase.execute(email, newPassword);
+    await resetPasswordUseCase.execute(email, newPassword, resetTicket);
   }, []);
 
   const value = useMemo<AuthContextValue>(

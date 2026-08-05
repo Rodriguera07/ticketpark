@@ -3,14 +3,15 @@ import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
 import { getAccount, createAccountIfAbsent } from "../lib/accountStore";
 import { createSessionToken } from "../lib/sessionToken";
+import { verifyGoogleIdToken } from "../lib/googleAuth";
 
 const CONFLICT_MESSAGE = "Já existe uma conta com este e-mail cadastrada por senha. Entre com e-mail e senha.";
 
 /**
- * Sem verificação de assinatura do id_token aqui (o app já decodifica o
- * token do Google no cliente e manda só o e-mail) — mesmo nível de
- * confiança que o restante do fluxo local, só que agora com a conta
- * centralizada para valer a unicidade de e-mail entre dispositivos.
+ * Recebe o id_token bruto do Google (não o e-mail decodificado no cliente,
+ * que não prova nada sozinho) e confere assinatura/emissor/audiência via
+ * verifyGoogleIdToken antes de confiar no e-mail — sem isso, qualquer POST
+ * com um e-mail arbitrário logava ou criava a conta daquele e-mail.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -20,13 +21,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { email } = (req.body ?? {}) as { email?: string };
-  if (typeof email !== "string" || !email.includes("@")) {
-    res.status(400).json({ error: "Informe um e-mail válido." });
+  const { idToken } = (req.body ?? {}) as { idToken?: string };
+  if (typeof idToken !== "string" || idToken.length === 0) {
+    res.status(400).json({ error: "Token do Google ausente." });
     return;
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  const verified = await verifyGoogleIdToken(idToken);
+  if (!verified) {
+    res.status(401).json({ error: "Não foi possível confirmar sua conta Google. Tente novamente." });
+    return;
+  }
+
+  const normalizedEmail = verified.email;
 
   try {
     const existing = await getAccount(normalizedEmail);

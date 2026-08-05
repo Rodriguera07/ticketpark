@@ -6,32 +6,12 @@ import * as Google from "expo-auth-session/providers/google";
 // que o Google redireciona de volta.
 WebBrowser.maybeCompleteAuthSession();
 
-// Sem verificação de assinatura do id_token aqui, tratamos o e-mail que o
-// próprio Google já verificou como suficiente para autenticar -- mesmo
-// nível de confiança aplicado no backend (ver server/api/google-login.ts).
-function decodeGoogleIdToken(idToken: string): { email: string } | null {
-  try {
-    const payload = idToken.split(".")[1];
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-    const json =
-      typeof atob === "function"
-        ? decodeURIComponent(
-            atob(padded)
-              .split("")
-              .map((char) => "%" + char.charCodeAt(0).toString(16).padStart(2, "0"))
-              .join("")
-          )
-        : Buffer.from(padded, "base64").toString("utf8");
-    const claims = JSON.parse(json) as { email?: unknown };
-    return typeof claims.email === "string" ? { email: claims.email } : null;
-  } catch {
-    return null;
-  }
-}
-
 interface UseGoogleSignInParams {
-  onSuccess: (email: string) => void;
+  // Manda o id_token bruto pro backend verificar a assinatura/emissor/
+  // audiência (ver server/lib/googleAuth.ts) — decodificar o e-mail aqui no
+  // cliente e confiar nele sem checar a assinatura permitiria forjar
+  // qualquer e-mail.
+  onSuccess: (idToken: string) => void;
   onError: (message: string) => void;
 }
 
@@ -64,9 +44,8 @@ export function useGoogleSignIn({ onSuccess, onError }: UseGoogleSignInParams) {
 
     if (response.type === "success") {
       const idToken = response.params?.id_token ?? response.authentication?.idToken;
-      const profile = idToken ? decodeGoogleIdToken(idToken) : null;
-      if (profile) {
-        onSuccess(profile.email);
+      if (idToken) {
+        onSuccess(idToken);
       } else {
         onError("Não foi possível ler os dados da conta Google.");
       }

@@ -7,7 +7,7 @@ export class ResetPasswordUseCase {
     return this.authRepository.canResetPassword(email);
   }
 
-  execute(email: string, newPassword: string): Promise<void> {
-    return this.authRepository.resetPassword(email, newPassword);
+  execute(email: string, newPassword: string, resetTicket: string): Promise<void> {
+    return this.authRepository.resetPassword(email, newPassword, resetTicket);
   }
 }

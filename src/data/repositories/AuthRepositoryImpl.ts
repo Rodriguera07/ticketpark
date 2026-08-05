@@ -13,8 +13,8 @@ export class AuthRepositoryImpl implements IAuthRepository {
     return this.dataSource.login(email, password);
   }
 
-  loginWithGoogle(email: string): Promise<User> {
-    return this.dataSource.loginWithGoogle(email);
+  loginWithGoogle(idToken: string): Promise<User> {
+    return this.dataSource.loginWithGoogle(idToken);
   }
 
   logout(): Promise<void> {
@@ -29,8 +29,8 @@ export class AuthRepositoryImpl implements IAuthRepository {
     return this.dataSource.canResetPassword(email);
   }
 
-  resetPassword(email: string, newPassword: string): Promise<void> {
-    return this.dataSource.resetPassword(email, newPassword);
+  resetPassword(email: string, newPassword: string, resetTicket: string): Promise<void> {
+    return this.dataSource.resetPassword(email, newPassword, resetTicket);
   }
 
   checkConsent(): Promise<boolean> {

@@ -161,11 +161,11 @@ export function AuthScreen() {
   }, [showDecorCollage, floatAnims]);
 
   const handleGoogleSuccess = useCallback(
-    async (googleEmail: string) => {
+    async (googleIdToken: string) => {
       setError(null);
       setGoogleSubmitting(true);
       try {
-        await loginWithGoogle(googleEmail);
+        await loginWithGoogle(googleIdToken);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Não foi possível continuar com o Google.");
       } finally {
