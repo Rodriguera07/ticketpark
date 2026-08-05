@@ -4,12 +4,12 @@
 // quando o significado visual muda, pra não obrigar reescrever todos os
 // imports em cascata pelo app inteiro.
 export const ticketColors = {
-  pageBackground: "#F4F5FA",
+  pageBackground: "#E7E9F4",
   card: "#FFFFFF",
   cardAlt: "#F7F8FC",
   // Cor por trás do "recorte" de bilhete em cards decorativos — precisa
   // bater com o fundo da página pra o entalhe parecer transparente.
-  notch: "#F4F5FA",
+  notch: "#E7E9F4",
 
   accent: "#3B4FF5",
   accentAlt: "#6366F1",
