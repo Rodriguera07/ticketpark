@@ -41,6 +41,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "b46a6989-aee9-4365-b5a1-f38f42f21569"
+      }
+    },
+    "owner": "rodrigodevs"
   }
 }

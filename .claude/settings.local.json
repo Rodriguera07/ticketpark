@@ -38,7 +38,9 @@
       "Bash(SCRATCH_DIR=\"C:\\\\Users\\\\Pichau\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-Pichau-Desktop-ticketpark\\\\b6e505d2-ecde-46f6-9b17-194900cc7342\\\\scratchpad\" node screenshot-historico.js)",
       "Bash(xargs -I{} sh -c 'echo \"== {} ==\"; head -n 5 \"{}\"')",
       "Bash(NODE_PATH=\"C:/Users/Pichau/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules\" node *)",
-      "Bash(npx --yes playwright --version)"
+      "Bash(npx --yes playwright --version)",
+      "Bash(taskkill *)",
+      "Bash(npx eas-cli *)"
     ]
   }
 }
