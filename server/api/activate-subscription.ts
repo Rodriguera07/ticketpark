@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
-import { activateMonthlySubscription } from "../lib/subscriptionStore";
+import { activateMonthlySubscription, claimPayment, getSubscriptionRecord } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
@@ -41,6 +41,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (payment.value < MONTHLY_PLAN_VALUE) {
       res.status(402).json({ error: "Valor pago não corresponde ao plano." });
+      return;
+    }
+
+    // Se o webhook do Mercado Pago já processou esta mesma cobrança
+    // (corrida entre o push deles e este polling), claimPayment perde a
+    // corrida e retorna false — não é erro, a assinatura já está ativa,
+    // então só devolve o estado atual em vez de reativar (o que estenderia
+    // o vencimento de novo indevidamente).
+    if (!(await claimPayment(chargeId))) {
+      const subscription = await getSubscriptionRecord(accountId);
+      res.status(200).json({ subscription });
       return;
     }
 

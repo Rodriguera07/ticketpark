@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
+import { AppState, AppStateStatus } from "react-native";
 import { TrialStatus } from "@/domain/entities/Subscription";
 import { CheckTrialStatusUseCase } from "@/domain/usecases/CheckTrialStatusUseCase";
 import { ActivateSubscriptionUseCase } from "@/domain/usecases/ActivateSubscriptionUseCase";
@@ -41,6 +42,23 @@ export function TrialProvider({ children }: PropsWithChildren) {
       await refresh();
       setLoading(false);
     })();
+  }, [refresh]);
+
+  // Sem isso, um trial que vence ou uma assinatura que expira com o app
+  // aberto/em segundo plano só era detectado num próximo cold start — o
+  // usuário continuava vendo a tela normal enquanto leituras/gravações de
+  // ingresso já estavam sendo bloqueadas (402) no servidor. Reavalia ao
+  // voltar do background, igual ao AuthContext faz para a sessão.
+  const appState = useRef(AppState.currentState);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
+      appState.current = nextState;
+      if (cameToForeground) {
+        refresh();
+      }
+    });
+    return () => subscription.remove();
   }, [refresh]);
 
   const activateSubscription = useCallback(

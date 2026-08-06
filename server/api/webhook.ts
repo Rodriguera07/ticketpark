@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
-import { activateMonthlySubscription } from "../lib/subscriptionStore";
+import { activateMonthlySubscription, claimPayment } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 
 /**
@@ -14,6 +14,11 @@ import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
  * segurança real é a mesma regra de activate-subscription: nunca confia no
  * ID recebido, sempre rebusca a cobrança fresca no Mercado Pago por ID e só
  * ativa se ela realmente pertencer à conta e o valor bater com o plano.
+ *
+ * Isso não impede alguém sem autenticação de chamar esta rota reenviando um
+ * ID de pagamento aprovado antigo — mas claimPayment garante que cada
+ * paymentId só ativa a assinatura uma única vez, então o reenvio vira um
+ * no-op em vez de esticar a assinatura da vítima para sempre.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST" && req.method !== "GET") {
@@ -40,7 +45,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       typeof accountId === "string" &&
       accountId.length > 0 &&
       derivePaymentStatus(freshPayment) === "approved" &&
-      freshPayment.value >= MONTHLY_PLAN_VALUE
+      freshPayment.value >= MONTHLY_PLAN_VALUE &&
+      (await claimPayment(paymentId))
     ) {
       const subscription = await activateMonthlySubscription(accountId);
       await notifyPaymentConfirmed(accountId, subscription);
