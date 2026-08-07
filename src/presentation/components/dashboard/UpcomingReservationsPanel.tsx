@@ -14,6 +14,72 @@ interface UpcomingReservationsPanelProps {
 
 const VISIBLE_LIMIT = 4;
 
+// Urgência visual por rótulo de data: "HOJE" ganha destaque cheio (chegada
+// iminente), "AMANHÃ" um tom mais suave, datas futuras ficam neutras — assim
+// dá pra escanear o que precisa de atenção sem ler cada linha.
+function dateBadgeTone(label: string): "today" | "soon" | "later" {
+  if (label === "HOJE") return "today";
+  if (label === "AMANHÃ") return "soon";
+  return "later";
+}
+
+function ReservationRow({
+  reservation,
+  onPress,
+  onPrint,
+}: {
+  reservation: Reservation;
+  onPress: () => void;
+  onPrint: () => void;
+}) {
+  const dateLabel = formatReservationDateLabel(reservation.scheduledDate);
+  const tone = dateBadgeTone(dateLabel);
+  const isMoto = reservation.vehicleType !== "car";
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed, hovered }: any) => [styles.row, (hovered || pressed) && styles.rowActive, pressed && styles.rowPressed]}
+    >
+      <View style={styles.rowHeader}>
+        <View style={[styles.dateBadge, tone === "today" && styles.dateBadgeToday, tone === "soon" && styles.dateBadgeSoon]}>
+          {tone === "today" && <View style={styles.dateBadgeDot} />}
+          <Text
+            style={[
+              styles.dateBadgeText,
+              tone === "today" && styles.dateBadgeTextToday,
+              tone === "soon" && styles.dateBadgeTextSoon,
+            ]}
+          >
+            {dateLabel}
+          </Text>
+        </View>
+
+        <Pressable onPress={onPrint} hitSlop={8} style={styles.printButton}>
+          <Ionicons name="print-outline" size={15} color={ticketColors.textMuted} />
+        </Pressable>
+      </View>
+
+      <View style={styles.rowBody}>
+        <View style={[styles.vehicleIcon, isMoto && styles.vehicleIconMoto]}>
+          <MaterialCommunityIcons
+            name={isMoto ? "motorbike" : "car"}
+            size={16}
+            color={isMoto ? ticketColors.violet : ticketColors.accent}
+          />
+        </View>
+        <View style={styles.rowInfo}>
+          <Text style={styles.plate}>{formatPlate(reservation.plate)}</Text>
+          <Text style={styles.model} numberOfLines={1}>
+            {reservation.vehicleModel ? `${reservation.vehicleModel} · ` : ""}
+            {vehicleTypeLabel(reservation.vehicleType)}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 // Lembrete de reservas agendadas no Painel — mesmo visual do
 // RecentExitsPanel (card branco, link pra tela completa), só que olhando
 // pra frente (próximas chegadas) em vez de olhando pra trás (saídas de hoje).
@@ -23,49 +89,48 @@ const VISIBLE_LIMIT = 4;
 export function UpcomingReservationsPanel({ reservations, onPrint, style }: UpcomingReservationsPanelProps) {
   const visible = reservations.slice(0, VISIBLE_LIMIT);
   const remaining = reservations.length - visible.length;
+  const hasToday = reservations.some((reservation) => formatReservationDateLabel(reservation.scheduledDate) === "HOJE");
+  const goToReservas = () => router.push("/(tabs)/reservas");
 
   return (
     <View style={[styles.panel, style]}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>Reservas agendadas</Text>
-        <View style={styles.countBadge}>
-          <Text style={styles.countBadgeText}>{reservations.length}</Text>
+        <View style={styles.headerTitleGroup}>
+          <View style={styles.headerIcon}>
+            <Ionicons name="calendar-outline" size={14} color={ticketColors.accent} />
+          </View>
+          <Text style={styles.title}>Reservas agendadas</Text>
+        </View>
+        <View style={[styles.countBadge, hasToday && styles.countBadgeToday]}>
+          <Text style={[styles.countBadgeText, hasToday && styles.countBadgeTextToday]}>{reservations.length}</Text>
         </View>
       </View>
 
-      <View style={styles.list}>
-        {visible.map((reservation) => (
-          <View key={reservation.id} style={styles.row}>
-            <View style={styles.dateBadge}>
-              <Text style={styles.dateBadgeText}>{formatReservationDateLabel(reservation.scheduledDate)}</Text>
-            </View>
+      {visible.length === 0 ? (
+        <Pressable onPress={goToReservas} style={({ pressed }) => [styles.emptyState, pressed && styles.rowPressed]}>
+          <Ionicons name="calendar-clear-outline" size={22} color={ticketColors.textFaint} />
+          <Text style={styles.emptyText}>Nenhuma reserva agendada</Text>
+          <Text style={styles.emptyHint}>Toque para agendar a chegada de um veículo</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.list}>
+          {visible.map((reservation) => (
+            <ReservationRow
+              key={reservation.id}
+              reservation={reservation}
+              onPress={goToReservas}
+              onPrint={() => onPrint(reservation)}
+            />
+          ))}
+        </View>
+      )}
 
-            <View style={styles.rowTop}>
-              <MaterialCommunityIcons
-                name={reservation.vehicleType === "car" ? "car" : "motorbike"}
-                size={16}
-                color={ticketColors.textMuted}
-              />
-              <Text style={styles.plate}>{formatPlate(reservation.plate)}</Text>
-            </View>
-
-            <View style={styles.rowBottom}>
-              <Text style={styles.model} numberOfLines={1}>
-                {reservation.vehicleModel ? `${reservation.vehicleModel} · ` : ""}
-                {vehicleTypeLabel(reservation.vehicleType)}
-              </Text>
-              <Pressable onPress={() => onPrint(reservation)} hitSlop={8}>
-                <Ionicons name="print-outline" size={16} color={ticketColors.textMuted} />
-              </Pressable>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <Pressable style={styles.link} onPress={() => router.push("/(tabs)/reservas")}>
-        <Text style={styles.linkText}>{remaining > 0 ? `Ver todas (+${remaining})` : "Ver todas as reservas"}</Text>
-        <Ionicons name="arrow-forward" size={14} color={ticketColors.textMuted} />
-      </Pressable>
+      {visible.length > 0 && (
+        <Pressable style={({ pressed }) => [styles.link, pressed && styles.rowPressed]} onPress={goToReservas}>
+          <Text style={styles.linkText}>{remaining > 0 ? `Ver todas (+${remaining})` : "Ver todas as reservas"}</Text>
+          <Ionicons name="arrow-forward" size={14} color={ticketColors.textMuted} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -84,6 +149,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  headerTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  headerIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.accentMuted,
+  },
   title: {
     fontSize: 15,
     fontFamily: fontFamily("bold"),
@@ -95,10 +173,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
+  countBadgeToday: {
+    backgroundColor: ticketColors.accent,
+  },
   countBadgeText: {
     fontSize: 11,
     fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
+  },
+  countBadgeTextToday: {
+    color: ticketColors.accentText,
   },
   list: {
     gap: 10,
@@ -107,9 +191,25 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.cardAlt,
     borderRadius: radius.md,
     padding: 12,
-    gap: 6,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  rowActive: {
+    borderColor: ticketColors.inputBorder,
+  },
+  rowPressed: {
+    opacity: 0.85,
+  },
+  rowHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   dateBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     alignSelf: "flex-start",
     borderRadius: 6,
     borderWidth: 1,
@@ -117,16 +217,58 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
+  dateBadgeToday: {
+    backgroundColor: ticketColors.accent,
+    borderColor: ticketColors.accent,
+  },
+  dateBadgeSoon: {
+    backgroundColor: ticketColors.amberBg,
+    borderColor: ticketColors.amberBg,
+  },
+  dateBadgeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: radius.full,
+    backgroundColor: ticketColors.accentText,
+  },
   dateBadgeText: {
     fontSize: 9.5,
     fontFamily: fontFamily("extrabold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
-  rowTop: {
+  dateBadgeTextToday: {
+    color: ticketColors.accentText,
+  },
+  dateBadgeTextSoon: {
+    color: ticketColors.amber,
+  },
+  printButton: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+  },
+  vehicleIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.accentMuted,
+  },
+  vehicleIconMoto: {
+    backgroundColor: ticketColors.violetBg,
+  },
+  rowInfo: {
+    flex: 1,
+    gap: 1,
   },
   plate: {
     fontSize: 15,
@@ -134,17 +276,32 @@ const styles = StyleSheet.create({
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
-  rowBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
   model: {
-    flex: 1,
     fontSize: 12,
     fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingVertical: 24,
+    borderRadius: radius.md,
+    backgroundColor: ticketColors.cardAlt,
+    borderWidth: 1,
+    borderColor: ticketColors.inputBorder,
+    borderStyle: "dashed",
+  },
+  emptyText: {
+    fontSize: 13,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textMuted,
+    marginTop: 4,
+  },
+  emptyHint: {
+    fontSize: 11.5,
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textFaint,
   },
   link: {
     flexDirection: "row",
