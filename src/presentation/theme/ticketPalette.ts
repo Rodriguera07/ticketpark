@@ -4,17 +4,17 @@
 // quando o significado visual muda, pra não obrigar reescrever todos os
 // imports em cascata pelo app inteiro.
 export const ticketColors = {
-  pageBackground: "#3A3F4A",
+  pageBackground: "#E7E9F4",
   card: "#FFFFFF",
   cardAlt: "#F7F8FC",
   // Cor por trás do "recorte" de bilhete em cards decorativos — precisa
   // bater com o fundo da página pra o entalhe parecer transparente.
-  notch: "#3A3F4A",
+  notch: "#E7E9F4",
 
   // Texto que fica direto sobre o pageBackground (fora dos cards brancos),
-  // como títulos de tela — precisa ser claro pra ler sobre o grafite.
-  pageTitle: "#FFFFFF",
-  pageTitleMuted: "#C7CBD6",
+  // como títulos de tela.
+  pageTitle: "#0F172A",
+  pageTitleMuted: "#475569",
 
   accent: "#3B4FF5",
   accentAlt: "#6366F1",
