@@ -99,11 +99,10 @@ const FLOAT_CONFIG = [
   { duration: 3250, delay: 600 },
 ];
 
-// Aproxima o "radial-gradient(1200px 700px at 78% 12%, #eef0ff 0%, #eef0f7 42%,
-// #e7e9f4 100%)" do mockup — RN não tem gradiente radial nativo, então usamos
-// um linear na mesma direção (do canto superior-direito, onde o radial é mais
-// claro, até o canto inferior-esquerdo).
-const AUTH_GRADIENT_COLORS = ["#EEF0FF", "#EEF0F7", "#E7E9F4"] as const;
+// Gradiente grafite (mesma direção do mockup original: canto superior-direito
+// mais claro até o canto inferior-esquerdo) — acompanha o pageBackground
+// grafite do resto do app em vez do lilás claro original.
+const AUTH_GRADIENT_COLORS = ["#454B58", "#3F4450", "#3A3F4A"] as const;
 const AUTH_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
 const AUTH_GRADIENT_START = { x: 1, y: 0 };
 const AUTH_GRADIENT_END = { x: 0.15, y: 1 };
@@ -606,7 +605,7 @@ const styles = StyleSheet.create({
     fontSize: 44,
     lineHeight: 50,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
     maxWidth: 480,
   },
   headlineAccent: {
@@ -616,7 +615,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     maxWidth: 440,
   },
   featureList: {
@@ -643,12 +642,12 @@ const styles = StyleSheet.create({
   featureTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   featureDescription: {
     fontSize: 13,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
   },
   decorativeCard: {
     position: "absolute",
@@ -746,7 +745,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1.5,
-    color: ticketColors.footerText,
+    color: ticketColors.pageTitleMuted,
   },
   wideRightScroll: {
     flexGrow: 1,
@@ -769,7 +768,7 @@ const styles = StyleSheet.create({
     color: ticketColors.accent,
   },
   wordmarkTicket: {
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   heroContent: {
     alignItems: "center",
@@ -788,7 +787,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
     textAlign: "center",
     maxWidth: 320,
   },
@@ -796,7 +795,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textAlign: "center",
     maxWidth: 360,
   },
@@ -1063,7 +1062,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1.5,
-    color: ticketColors.footerText,
+    color: ticketColors.pageTitleMuted,
   },
   privacyLink: {
     fontSize: 12,
