@@ -78,12 +78,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   description: {
     fontSize: 15,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textAlign: "center",
     marginBottom: 8,
   },
@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
   logoutLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
   },
 });

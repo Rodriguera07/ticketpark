@@ -694,11 +694,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
   secondaryHeaderButton: {
@@ -1036,11 +1036,11 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 12,
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textDecorationLine: "underline",
   },
   footerVersion: {
     fontSize: 12,
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
   },
 });

@@ -367,12 +367,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
   sectionLabel: {
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: "700",
     letterSpacing: 1,
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
   },
   livePill: {
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   previewLoading: {
     fontSize: 13,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textAlign: "center",
     paddingVertical: 40,
   },

@@ -459,7 +459,7 @@ export function HistoricoScreen() {
 
         {!loading && groups.length === 0 && (
           <View style={styles.emptyState}>
-            <Ionicons name="time-outline" size={32} color={ticketColors.textFaint} />
+            <Ionicons name="time-outline" size={32} color={ticketColors.pageTitleMuted} />
             <Text style={styles.emptyText}>
               {history.length === 0 ? "Nenhum veículo saiu do pátio ainda" : "Nenhum veículo encontrado"}
             </Text>
@@ -517,12 +517,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
   exportButton: {
@@ -599,12 +599,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
   },
   groupHeaderTotal: {
     fontSize: 13,
     fontWeight: "700",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   wideGroupCard: {
     borderRadius: 16,
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1,
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
   },
   tableHeaderSortable: {
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
   tableHeaderLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
   },
   tableHeaderLabelActive: {
     color: ticketColors.accent,
@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 15,
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
   },
 });
 
@@ -737,7 +737,7 @@ const chipStyles = StyleSheet.create({
   chipLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
   },
   chipLabelActive: {
     color: ticketColors.accentText,

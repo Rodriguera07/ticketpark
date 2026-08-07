@@ -226,7 +226,7 @@ export function ReservasScreen() {
 
         {!loading && reservations.length === 0 && !formVisible && (
           <View style={styles.emptyState}>
-            <Ionicons name="calendar-outline" size={32} color={ticketColors.textFaint} />
+            <Ionicons name="calendar-outline" size={32} color={ticketColors.pageTitleMuted} />
             <Text style={styles.emptyText}>Nenhuma reserva agendada</Text>
           </View>
         )}
@@ -292,12 +292,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
   newButton: {
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 15,
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
   },
 });
 

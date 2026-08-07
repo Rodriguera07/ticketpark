@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     marginTop: -6,
     marginBottom: 4,
   },
@@ -186,6 +186,6 @@ const styles = StyleSheet.create({
   supportLinkText: {
     fontSize: 14,
     fontWeight: "700",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
 });

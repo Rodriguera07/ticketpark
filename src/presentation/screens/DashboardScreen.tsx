@@ -355,11 +355,11 @@ export function DashboardScreen() {
 
               <View style={styles.mobileActionsRow}>
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/reservas")}>
-                  <Ionicons name="calendar-outline" size={22} color={ticketColors.textMuted} />
+                  <Ionicons name="calendar-outline" size={22} color={ticketColors.pageTitleMuted} />
                 </Pressable>
                 <NotificationBell size={22} unreadCount={unreadCount} onPress={() => setNotificationsVisible(true)} />
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
-                  <Ionicons name="person-circle-outline" size={24} color={ticketColors.textMuted} />
+                  <Ionicons name="person-circle-outline" size={24} color={ticketColors.pageTitleMuted} />
                 </Pressable>
               </View>
             </View>
@@ -431,8 +431,8 @@ export function DashboardScreen() {
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyState}>
-              <Ionicons name="search-outline" size={32} color={ticketColors.textFaint} />
-              <Text style={styles.emptyText}>
+              <Ionicons name="search-outline" size={32} color={ticketColors.pageTitleMuted} />
+              <Text style={[styles.emptyText, { color: ticketColors.pageTitleMuted }]}>
                 {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
               </Text>
             </View>
@@ -477,13 +477,13 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 23,
     fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
     letterSpacing: -0.5,
   },
   pageSubtitle: {
     fontSize: 14,
     fontFamily: fontFamily("medium"),
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
   },
   kpisRow: {
     flexDirection: "row",
@@ -515,12 +515,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   sectionSubtitle: {
     fontSize: 12.5,
     fontFamily: fontFamily("semibold"),
-    color: ticketColors.textFaint,
+    color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
   emptyCard: {
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
     marginTop: 2,
   },
   mobileActionsRow: {

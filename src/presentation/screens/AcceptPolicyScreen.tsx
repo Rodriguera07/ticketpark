@@ -93,12 +93,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
     fontWeight: "500",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     lineHeight: 20,
   },
   paragraph: {
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13.5,
     fontWeight: "600",
-    color: ticketColors.textPrimary,
+    color: ticketColors.pageTitle,
   },
   errorText: {
     fontSize: 13,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 13,
     fontWeight: "600",
-    color: ticketColors.textMuted,
+    color: ticketColors.pageTitleMuted,
     textDecorationLine: "underline",
   },
 });
