@@ -7,6 +7,7 @@ import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPal
 import { fontFamily } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
+import { Checkbox } from "@/presentation/components/dashboard/Checkbox";
 
 interface VehicleTableProps {
   tickets: Ticket[];
@@ -32,34 +33,6 @@ function estimateCurrentAmount(config: ParkingConfig, ticket: Ticket): number {
 }
 
 const MIN_TABLE_WIDTH = 730;
-
-function Checkbox({
-  checked,
-  onPress,
-  disabled,
-  accessibilityLabel,
-}: {
-  checked: boolean;
-  onPress: () => void;
-  disabled?: boolean;
-  accessibilityLabel: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={8}
-      style={styles.checkboxHit}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
-      accessibilityLabel={accessibilityLabel}
-    >
-      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-        {checked && <Ionicons name="checkmark" size={12} color={ticketColors.accentText} />}
-      </View>
-    </Pressable>
-  );
-}
 
 export function VehicleTable({
   tickets,
@@ -299,22 +272,6 @@ const styles = StyleSheet.create({
   colValue: { width: 76 },
   colActions: { width: 190 },
   right: { textAlign: "right" },
-  checkboxHit: {
-    alignSelf: "flex-start",
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: ticketColors.inputBorder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkboxChecked: {
-    backgroundColor: ticketColors.accent,
-    borderColor: ticketColors.accent,
-  },
   plate: {
     alignSelf: "flex-start",
     minWidth: 78,

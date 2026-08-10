@@ -40,7 +40,8 @@
       "Bash(NODE_PATH=\"C:/Users/Pichau/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules\" node *)",
       "Bash(npx --yes playwright --version)",
       "Bash(taskkill *)",
-      "Bash(npx eas-cli *)"
+      "Bash(npx eas-cli *)",
+      "Bash(npx *)"
     ]
   }
 }

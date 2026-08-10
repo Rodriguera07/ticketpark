@@ -14,11 +14,21 @@ export class GetDashboardOverviewUseCase {
     const now = new Date();
     const dayStart = startOfDay(now);
     const dayEnd = endOfDay(now);
-    const [tickets, accumulatedRevenue, closedToday] = await Promise.all([
-      this.ticketRepository.getActiveTickets(),
-      this.ticketRepository.getAccumulatedRevenue(),
-      this.ticketRepository.getTicketsClosedBetween(dayStart, dayEnd),
-    ]);
+
+    // Uma única busca no lugar de 3 chamadas independentes (ativos, receita
+    // acumulada, fechados hoje) que cada uma reconsultava o histórico
+    // inteiro por conta própria — aqui os três subconjuntos são derivados em
+    // memória do mesmo fetch, com a mesma lógica que cada método fazia.
+    const allTickets = await this.ticketRepository.getAllTickets();
+    const tickets = allTickets.filter((ticket) => ticket.status === "active");
+    const accumulatedRevenue = allTickets.reduce((sum, ticket) => sum + (ticket.amount ?? 0), 0);
+    const dayStartMs = dayStart.getTime();
+    const dayEndMs = dayEnd.getTime();
+    const closedToday = allTickets.filter((ticket) => {
+      if (ticket.status !== "closed" || !ticket.exitTime) return false;
+      const exitTime = new Date(ticket.exitTime).getTime();
+      return exitTime >= dayStartMs && exitTime <= dayEndMs;
+    });
 
     // Entradas de hoje = veículos (ainda no pátio ou já finalizados) cujo
     // check-in caiu hoje — combina os dois conjuntos já buscados acima, sem

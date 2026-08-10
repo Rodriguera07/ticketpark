@@ -63,6 +63,10 @@ export class TicketApiDataSource {
     }
   }
 
+  async getAllTickets(): Promise<Ticket[]> {
+    return this.getAll();
+  }
+
   async getActiveTickets(): Promise<Ticket[]> {
     const tickets = await this.getAll();
     return tickets.filter((ticket) => ticket.status === "active");

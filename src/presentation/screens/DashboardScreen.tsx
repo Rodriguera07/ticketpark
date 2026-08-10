@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -59,6 +59,7 @@ export function DashboardScreen() {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [bulkFinalizing, setBulkFinalizing] = useState(false);
   const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
@@ -139,7 +140,18 @@ export function DashboardScreen() {
     );
   };
 
-  const handleClearSelection = () => setSelectedTicketIds([]);
+  const handleClearSelection = () => {
+    setSelectedTicketIds([]);
+    setSelectionMode(false);
+  };
+
+  const handleToggleSelectionMode = () => {
+    setSelectionMode((current) => {
+      const next = !current;
+      if (!next) setSelectedTicketIds([]);
+      return next;
+    });
+  };
 
   const handleBulkFinalizeRequest = () => setBulkConfirmVisible(true);
 
@@ -150,6 +162,7 @@ export function DashboardScreen() {
     try {
       await finalizeTickets(ids);
       setSelectedTicketIds([]);
+      setSelectionMode(false);
     } finally {
       setBulkFinalizing(false);
     }
@@ -330,7 +343,7 @@ export function DashboardScreen() {
       <FlatList
         data={filteredTickets}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, selectionMode && styles.listContentWithBar]}
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
         renderItem={({ item }) => (
           <DashboardVehicleCard
@@ -340,6 +353,9 @@ export function DashboardScreen() {
             onFinalize={() => handleFinalize(item)}
             onReprint={() => handleReprint(item)}
             onCancelEntry={() => handleCancelEntry(item)}
+            selectable={selectionMode}
+            selected={selectedTicketIds.includes(item.id)}
+            onToggleSelect={() => handleToggleSelect(item.id)}
           />
         )}
         ListHeaderComponent={
@@ -354,6 +370,13 @@ export function DashboardScreen() {
               </View>
 
               <View style={styles.mobileActionsRow}>
+                <Pressable hitSlop={8} onPress={handleToggleSelectionMode}>
+                  <Ionicons
+                    name={selectionMode ? "close-circle-outline" : "checkbox-outline"}
+                    size={22}
+                    color={selectionMode ? ticketColors.accent : ticketColors.pageTitleMuted}
+                  />
+                </Pressable>
                 <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/reservas")}>
                   <Ionicons name="calendar-outline" size={22} color={ticketColors.pageTitleMuted} />
                 </Pressable>
@@ -457,6 +480,51 @@ export function DashboardScreen() {
         onConfirm={handleConfirmCancelEntry}
         onCancel={() => setCancelingTicket(null)}
       />
+
+      <ConfirmDialog
+        visible={bulkConfirmVisible}
+        title="Check-out em lote"
+        message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}?`}
+        confirmLabel="Check-out"
+        cancelLabel="Voltar"
+        destructive={false}
+        onConfirm={handleConfirmBulkFinalize}
+        onCancel={() => setBulkConfirmVisible(false)}
+      />
+
+      {selectionMode && (
+        <SafeAreaView edges={["bottom"]} style={styles.selectionBarWrapper}>
+          <View style={styles.selectionBar}>
+            <View style={styles.selectionBarTextGroup}>
+              <Text style={styles.selectionBarCount}>
+                {selectedTicketIds.length} selecionado{selectedTicketIds.length === 1 ? "" : "s"}
+              </Text>
+              <Pressable onPress={handleToggleSelectAll} hitSlop={6}>
+                <Text style={styles.selectionBarLink}>
+                  {selectedTicketIds.length === filteredTickets.length ? "Limpar seleção" : "Selecionar todos"}
+                </Text>
+              </Pressable>
+            </View>
+            <Pressable
+              onPress={handleBulkFinalizeRequest}
+              disabled={bulkFinalizing || selectedTicketIds.length === 0}
+              style={({ pressed }) => [
+                styles.selectionBarButton,
+                (pressed || selectedTicketIds.length === 0) && styles.buttonPressed,
+              ]}
+            >
+              {bulkFinalizing ? (
+                <ActivityIndicator color={ticketColors.accentText} />
+              ) : (
+                <>
+                  <Ionicons name="exit-outline" size={16} color={ticketColors.accentText} />
+                  <Text style={styles.selectionBarButtonLabel}>Check-out em lote</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      )}
     </SafeAreaView>
   );
 }
@@ -535,6 +603,12 @@ const styles = StyleSheet.create({
   listContent: {
     padding: 16,
     flexGrow: 1,
+  },
+  listContentWithBar: {
+    paddingBottom: 96,
+  },
+  buttonPressed: {
+    opacity: 0.85,
   },
   headerArea: {
     gap: 16,
@@ -649,5 +723,50 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: fontFamily("medium"),
     color: ticketColors.textFaint,
+  },
+  selectionBarWrapper: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: ticketColors.card,
+    borderTopWidth: 1,
+    borderTopColor: ticketColors.line,
+  },
+  selectionBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  selectionBarTextGroup: {
+    gap: 2,
+  },
+  selectionBarCount: {
+    fontSize: 14,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
+  },
+  selectionBarLink: {
+    fontSize: 12.5,
+    fontFamily: fontFamily("semibold"),
+    color: ticketColors.accent,
+  },
+  selectionBarButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: ticketColors.accent,
+    borderRadius: radius.sm,
+    paddingHorizontal: 16,
+    height: 44,
+  },
+  selectionBarButtonLabel: {
+    fontSize: 14,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.accentText,
   },
 });

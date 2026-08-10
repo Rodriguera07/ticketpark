@@ -5,6 +5,10 @@ import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
 export class TicketRepositoryImpl implements ITicketRepository {
   constructor(private readonly dataSource: ITicketRepository) {}
 
+  getAllTickets(): Promise<Ticket[]> {
+    return this.dataSource.getAllTickets();
+  }
+
   getActiveTickets(): Promise<Ticket[]> {
     return this.dataSource.getActiveTickets();
   }

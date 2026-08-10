@@ -4,6 +4,7 @@ import { Ticket } from "@/domain/entities/Ticket";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
 import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
+import { Checkbox } from "@/presentation/components/dashboard/Checkbox";
 
 interface DashboardVehicleCardProps {
   ticket: Ticket;
@@ -12,6 +13,10 @@ interface DashboardVehicleCardProps {
   onCancelEntry: () => void;
   finalizing?: boolean;
   canceling?: boolean;
+  /** Modo de seleção em lote — quando ativo, mostra checkbox e esconde as ações individuais. */
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 export function DashboardVehicleCard({
@@ -21,13 +26,23 @@ export function DashboardVehicleCard({
   onCancelEntry,
   finalizing = false,
   canceling = false,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: DashboardVehicleCardProps) {
   const isCar = ticket.vehicleType === "car";
 
-  return (
-    <View style={styles.card}>
+  const cardContent = (
+    <>
       <View style={styles.topRow}>
         <View style={styles.spotGroup}>
+          {selectable && (
+            <Checkbox
+              checked={selected}
+              onPress={() => onToggleSelect?.()}
+              accessibilityLabel={`Selecionar ${formatPlate(ticket.plate)}`}
+            />
+          )}
           <Text style={styles.eyebrow}>VAGA</Text>
           <View style={styles.spotBadge}>
             <Text style={styles.spotText}>{ticket.spot ?? "—"}</Text>
@@ -55,42 +70,59 @@ export function DashboardVehicleCard({
         </Text>
       </View>
 
-      <View style={styles.actionsRow}>
-        <Pressable
-          onPress={onFinalize}
-          disabled={finalizing || canceling}
-          style={({ pressed }) => [styles.primaryButton, (pressed || finalizing) && styles.buttonPressed]}
-        >
-          {finalizing ? (
-            <ActivityIndicator color={ticketColors.accentText} />
-          ) : (
-            <>
-              <Ionicons name="exit-outline" size={16} color={ticketColors.accentText} />
-              <Text style={styles.primaryButtonLabel}>Dar saída</Text>
-            </>
-          )}
-        </Pressable>
-        <Pressable
-          onPress={onReprint}
-          disabled={finalizing || canceling}
-          style={({ pressed }) => [styles.secondaryButtonCompact, pressed && styles.buttonPressed]}
-        >
-          <Ionicons name="print-outline" size={16} color={ticketColors.accent} />
-        </Pressable>
-        <Pressable
-          onPress={onCancelEntry}
-          disabled={finalizing || canceling}
-          style={({ pressed }) => [styles.cancelButtonCompact, pressed && styles.buttonPressed]}
-        >
-          {canceling ? (
-            <ActivityIndicator color={ticketColors.danger} />
-          ) : (
-            <Ionicons name="close-outline" size={18} color={ticketColors.danger} />
-          )}
-        </Pressable>
-      </View>
-    </View>
+      {!selectable && (
+        <View style={styles.actionsRow}>
+          <Pressable
+            onPress={onFinalize}
+            disabled={finalizing || canceling}
+            style={({ pressed }) => [styles.primaryButton, (pressed || finalizing) && styles.buttonPressed]}
+          >
+            {finalizing ? (
+              <ActivityIndicator color={ticketColors.accentText} />
+            ) : (
+              <>
+                <Ionicons name="exit-outline" size={16} color={ticketColors.accentText} />
+                <Text style={styles.primaryButtonLabel}>Dar saída</Text>
+              </>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={onReprint}
+            disabled={finalizing || canceling}
+            style={({ pressed }) => [styles.secondaryButtonCompact, pressed && styles.buttonPressed]}
+          >
+            <Ionicons name="print-outline" size={16} color={ticketColors.accent} />
+          </Pressable>
+          <Pressable
+            onPress={onCancelEntry}
+            disabled={finalizing || canceling}
+            style={({ pressed }) => [styles.cancelButtonCompact, pressed && styles.buttonPressed]}
+          >
+            {canceling ? (
+              <ActivityIndicator color={ticketColors.danger} />
+            ) : (
+              <Ionicons name="close-outline" size={18} color={ticketColors.danger} />
+            )}
+          </Pressable>
+        </View>
+      )}
+    </>
   );
+
+  if (selectable) {
+    return (
+      <Pressable
+        onPress={() => onToggleSelect?.()}
+        style={[styles.card, selected && styles.cardSelected]}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: selected }}
+      >
+        {cardContent}
+      </Pressable>
+    );
+  }
+
+  return <View style={styles.card}>{cardContent}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -101,6 +133,11 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 14,
     ...cardShadow,
+  },
+  cardSelected: {
+    borderWidth: 1.5,
+    borderColor: ticketColors.accent,
+    backgroundColor: ticketColors.accentMuted,
   },
   topRow: {
     flexDirection: "row",

@@ -2,6 +2,7 @@ import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket"
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 
 export interface ITicketRepository {
+  getAllTickets(): Promise<Ticket[]>;
   getActiveTickets(): Promise<Ticket[]>;
   getAccumulatedRevenue(): Promise<number>;
   getTicketById(id: string): Promise<Ticket | null>;

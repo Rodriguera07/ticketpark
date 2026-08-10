@@ -170,7 +170,11 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // Sem seleção de forma de pagamento no app — essa opção só faz
         // sentido com uma máquina de cartão integrada, que ainda não existe.
         const finalized = await useCases.finalizeTicketUseCase.execute(id, config, null);
-        await refresh();
+        // Remove o ticket da lista local na hora, sem esperar o refresh —
+        // as estatísticas agregadas (faturamento, saídas recentes etc.)
+        // sincronizam em segundo plano logo abaixo.
+        setTickets((current) => current.filter((ticket) => ticket.id !== id));
+        refresh().catch(() => {});
         return finalized;
       } finally {
         setFinalizingIds([]);
@@ -187,7 +191,9 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       setFinalizingIds(ids);
       try {
         const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, null);
-        await refresh();
+        const finalizedIds = new Set(finalized.map((ticket) => ticket.id));
+        setTickets((current) => current.filter((ticket) => !finalizedIds.has(ticket.id)));
+        refresh().catch(() => {});
         return finalized;
       } finally {
         setFinalizingIds([]);
