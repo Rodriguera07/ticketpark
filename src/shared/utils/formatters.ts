@@ -41,6 +41,15 @@ export function formatPlate(plate: string): string {
   return `${normalized.slice(0, 3)}-${normalized.slice(3)}`;
 }
 
+/**
+ * Código curto derivado do id do ticket (UUID do backend) para exibição no
+ * card do painel — o id inteiro é longo demais para caber ali. Só uso
+ * visual, não serve como identificador de busca.
+ */
+export function formatTicketNumber(id: string): string {
+  return id.replace(/-/g, "").slice(-6).toUpperCase();
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }

@@ -3,7 +3,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Ticket } from "@/domain/entities/Ticket";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
-import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
+import { formatElapsed, formatPlate, formatTicketNumber, formatTime } from "@/shared/utils/formatters";
 import { Checkbox } from "@/presentation/components/dashboard/Checkbox";
 
 interface DashboardVehicleCardProps {
@@ -48,7 +48,7 @@ export function DashboardVehicleCard({
             <Text style={styles.spotText}>{ticket.spot ?? "—"}</Text>
           </View>
         </View>
-        <Text style={styles.ticketNumber}>Nº {ticket.id.padStart(4, "0")}</Text>
+        <Text style={styles.ticketNumber}>Nº {formatTicketNumber(ticket.id)}</Text>
       </View>
 
       <View style={styles.vehicleRow}>
