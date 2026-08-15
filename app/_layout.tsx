@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack, useRouter, useSegments } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
@@ -23,18 +24,26 @@ export default function RootLayout() {
     );
   }
 
+  // react-native-screens (usado pelo Stack do expo-router) depende do
+  // react-native-gesture-handler para as transições/gestos de navegação.
+  // Sem esse root view envolvendo o app inteiro, o touch handling do Android
+  // fica instável em builds de produção/standalone (funciona no Expo Go, mas
+  // trava a tela — como se vários toques competissem ao mesmo tempo — em APK
+  // assinado/Play Console).
   return (
-    <AuthProvider>
-      <TrialProvider>
-        <NotificationsProvider>
-          <Head>
-            <title>{APP_NAME}</title>
-          </Head>
-          <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
-          <RootNavigation />
-        </NotificationsProvider>
-      </TrialProvider>
-    </AuthProvider>
+    <GestureHandlerRootView style={styles.gestureRoot}>
+      <AuthProvider>
+        <TrialProvider>
+          <NotificationsProvider>
+            <Head>
+              <title>{APP_NAME}</title>
+            </Head>
+            <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
+            <RootNavigation />
+          </NotificationsProvider>
+        </TrialProvider>
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -138,6 +147,9 @@ function RootNavigation() {
 }
 
 const styles = StyleSheet.create({
+  gestureRoot: {
+    flex: 1,
+  },
   loadingContainer: {
     flex: 1,
     alignItems: "center",
