@@ -11,8 +11,6 @@ module.exports = function (api) {
           extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
         },
       ],
-      // react-native-reanimated/plugin deve ser sempre o último plugin da lista
-      "react-native-reanimated/plugin",
     ],
   };
 };
