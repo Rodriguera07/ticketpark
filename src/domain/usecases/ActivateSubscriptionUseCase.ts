@@ -5,6 +5,6 @@ export class ActivateSubscriptionUseCase {
   constructor(private readonly subscriptionRepository: ISubscriptionRepository) {}
 
   execute(accountId: string, chargeId: string): Promise<Subscription> {
-    return this.subscriptionRepository.activateMonthlySubscription(accountId, chargeId);
+    return this.subscriptionRepository.activateSubscription(accountId, chargeId);
   }
 }

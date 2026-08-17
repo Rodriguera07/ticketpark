@@ -34,7 +34,7 @@ export class SubscriptionRepositoryImpl implements ISubscriptionRepository {
     }
   }
 
-  async activateMonthlySubscription(accountId: string, chargeId: string): Promise<Subscription> {
+  async activateSubscription(accountId: string, chargeId: string): Promise<Subscription> {
     // O servidor reverifica a cobrança direto no Mercado Pago antes de
     // ativar — o app não decide isso sozinho, só repassa o que o servidor
     // confirmou.

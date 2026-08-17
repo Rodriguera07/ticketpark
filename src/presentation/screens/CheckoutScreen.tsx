@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
+import { PLAN_TABLE, PlanId } from "@/domain/entities/Subscription";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -21,12 +21,16 @@ const BENEFITS = [
   "Comprovantes impressos automaticamente",
 ];
 
+const PLAN_OPTIONS: PlanId[] = ["monthly", "quarterly", "annual"];
+
 export function CheckoutScreen() {
   const { user } = useAuth();
   const { activateSubscription } = useTrial();
   const [payerName, setPayerName] = useState("");
   const [payerCpfCnpj, setPayerCpfCnpj] = useState("");
+  const [planId, setPlanId] = useState<PlanId>("monthly");
   const [method, setMethod] = useState<CheckoutMethod | null>(null);
+  const plan = PLAN_TABLE[planId];
 
   const payerDataValid = payerName.trim().length >= 3 && isValidCpfCnpj(payerCpfCnpj);
 
@@ -51,12 +55,40 @@ export function CheckoutScreen() {
         <Text style={styles.title}>Ativar Plano</Text>
         <Text style={styles.subtitle}>Continue usando o {APP_NAME} sem interrupções</Text>
 
+        <Text style={styles.sectionLabelOnDark}>Escolha o Plano</Text>
+        <View style={styles.planOptionsRow}>
+          {PLAN_OPTIONS.map((optionId) => {
+            const option = PLAN_TABLE[optionId];
+            const active = planId === optionId;
+            return (
+              <Pressable
+                key={optionId}
+                style={[styles.planOption, active && styles.planOptionActive]}
+                onPress={() => setPlanId(optionId)}
+              >
+                {option.savingsLabel && (
+                  <View style={styles.savingsBadge}>
+                    <Text style={styles.savingsBadgeText}>{option.savingsLabel}</Text>
+                  </View>
+                )}
+                <Text style={[styles.planOptionLabel, active && styles.planOptionLabelActive]}>{option.label}</Text>
+                <Text style={[styles.planOptionPrice, active && styles.planOptionLabelActive]}>
+                  {CURRENCY_FORMATTER.format(option.price)}
+                </Text>
+                <Text style={[styles.planOptionSuffix, active && styles.planOptionSuffixActive]}>
+                  {option.billingSuffix}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <TicketFormCard style={styles.planCard}>
           <View style={styles.planHeader}>
-            <Text style={styles.sectionLabel}>Plano Mensal</Text>
+            <Text style={styles.sectionLabel}>Plano {plan.label}</Text>
             <Text style={styles.planPrice}>
-              {CURRENCY_FORMATTER.format(MONTHLY_PLAN_PRICE)}
-              <Text style={styles.planPriceSuffix}>/mês</Text>
+              {CURRENCY_FORMATTER.format(plan.price)}
+              <Text style={styles.planPriceSuffix}>{plan.billingSuffix}</Text>
             </Text>
           </View>
 
@@ -122,8 +154,9 @@ export function CheckoutScreen() {
         {method && payerDataValid && user && (
           <TicketFormCard>
             <ChargePanel
-              key={method}
+              key={`${planId}-${method}`}
               accountId={user.id}
+              planId={planId}
               method={method}
               methodLabel={method === "pix" ? "PIX" : "Cartão"}
               payerName={payerName}
@@ -181,6 +214,57 @@ const styles = StyleSheet.create({
   },
   planCard: {
     gap: 10,
+  },
+  planOptionsRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  planOption: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    borderRadius: 16,
+    backgroundColor: ticketColors.card,
+  },
+  planOptionActive: {
+    backgroundColor: ticketColors.accent,
+  },
+  planOptionLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: ticketColors.textMuted,
+  },
+  planOptionLabelActive: {
+    color: ticketColors.accentText,
+  },
+  planOptionPrice: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: ticketColors.textPrimary,
+  },
+  planOptionSuffix: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
+  },
+  planOptionSuffixActive: {
+    color: ticketColors.accentText,
+    opacity: 0.85,
+  },
+  savingsBadge: {
+    position: "absolute",
+    top: -10,
+    backgroundColor: ticketColors.green,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  savingsBadgeText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: ticketColors.accentText,
   },
   planHeader: {
     flexDirection: "row",

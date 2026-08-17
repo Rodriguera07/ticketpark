@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
-import { activateMonthlySubscription, claimPayment } from "../lib/subscriptionStore";
+import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
+import { activateSubscription, claimPayment } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
+import { PLAN_TABLE } from "../lib/plans";
 
 /**
  * Mercado Pago manda o ID da cobrança de duas formas: no corpo
@@ -40,15 +41,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const freshPayment = await getPaymentById(paymentId);
     const accountId = freshPayment.externalReference;
+    // Cobranças criadas antes do campo de metadata existir não trazem
+    // plano — trata como mensal (era o único plano que existia até então)
+    // em vez de ignorar um pagamento já aprovado do usuário.
+    const planId = freshPayment.planId ?? "monthly";
 
     if (
       typeof accountId === "string" &&
       accountId.length > 0 &&
       derivePaymentStatus(freshPayment) === "approved" &&
-      freshPayment.value >= MONTHLY_PLAN_VALUE &&
+      freshPayment.value >= PLAN_TABLE[planId].price &&
       (await claimPayment(paymentId))
     ) {
-      const subscription = await activateMonthlySubscription(accountId);
+      const subscription = await activateSubscription(accountId, planId);
       await notifyPaymentConfirmed(accountId, subscription);
     }
 

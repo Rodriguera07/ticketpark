@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCardCharge, createPixCharge } from "../lib/mercadopago";
 import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
+import { isPlanId } from "../lib/plans";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -11,8 +12,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { accountId: claimed, method, payerName, payerCpfCnpj, payerEmail, card } = (req.body ?? {}) as {
+  const { accountId: claimed, planId, method, payerName, payerCpfCnpj, payerEmail, card } = (req.body ?? {}) as {
     accountId?: string;
+    planId?: string;
     method?: string;
     payerName?: string;
     payerCpfCnpj?: string;
@@ -22,6 +24,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const accountId = requireAuth(req, res, claimed ?? null);
   if (!accountId) return;
+
+  if (!isPlanId(planId)) {
+    res.status(400).json({ error: "Parâmetro 'planId' inválido." });
+    return;
+  }
 
   if (method !== "card" && method !== "pix") {
     res.status(400).json({ error: "Parâmetro 'method' deve ser 'card' ou 'pix'" });
@@ -61,12 +68,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       method === "pix"
         ? await createPixCharge({
             accountId,
+            planId,
             payerName: payerName.trim(),
             payerCpfCnpj: cpfCnpjDigits,
             payerEmail,
           })
         : await createCardCharge({
             accountId,
+            planId,
             payerName: payerName.trim(),
             payerCpfCnpj: cpfCnpjDigits,
             payerEmail,

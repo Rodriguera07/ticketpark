@@ -1,10 +1,9 @@
 import { getRedis } from "./redis";
-
-export type PlanId = "monthly" | null;
+import { PLAN_TABLE, PlanId } from "./plans";
 
 export interface SubscriptionRecord {
   isActive: boolean;
-  planId: PlanId;
+  planId: PlanId | null;
   activatedAt: string | null;
   expiresAt: string | null;
 }
@@ -27,7 +26,7 @@ function paymentAppliedKeyFor(paymentId: string): string {
 // Tanto o webhook do Mercado Pago (que retry automaticamente em caso de
 // timeout) quanto o polling do cliente podem confirmar o mesmo pagamento
 // mais de uma vez — e sem essa trava, cada confirmação reaplicava
-// activateMonthlySubscription e estendia a assinatura por mais 30 dias a
+// activateSubscription e estendia a assinatura pelos dias do plano de novo a
 // partir de "agora", permitindo esticar uma assinatura para sempre reenviando
 // o mesmo ID de pagamento já aprovado. SET com NX é atômico no Redis: só a
 // primeira chamada para um dado paymentId "ganha" a ativação.
@@ -51,7 +50,7 @@ export async function getSubscriptionRecord(accountId: string): Promise<Subscrip
   return { ...stored, isActive: stored.isActive && stillValid };
 }
 
-export async function activateMonthlySubscription(accountId: string): Promise<SubscriptionRecord> {
+export async function activateSubscription(accountId: string, planId: PlanId): Promise<SubscriptionRecord> {
   const now = new Date();
 
   // Renovar antes do vencimento estende a partir do vencimento atual (não de
@@ -62,11 +61,11 @@ export async function activateMonthlySubscription(accountId: string): Promise<Su
   const base = currentlyValid && current.expiresAt ? new Date(current.expiresAt) : now;
 
   const expiresAt = new Date(base);
-  expiresAt.setDate(expiresAt.getDate() + 30);
+  expiresAt.setDate(expiresAt.getDate() + PLAN_TABLE[planId].days);
 
   const record: SubscriptionRecord = {
     isActive: true,
-    planId: "monthly",
+    planId,
     activatedAt: now.toISOString(),
     expiresAt: expiresAt.toISOString(),
   };

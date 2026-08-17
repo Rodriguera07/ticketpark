@@ -1,9 +1,10 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { MONTHLY_PLAN_VALUE, derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
-import { activateMonthlySubscription, claimPayment, getSubscriptionRecord } from "../lib/subscriptionStore";
+import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
+import { activateSubscription, claimPayment, getSubscriptionRecord } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
+import { PLAN_TABLE } from "../lib/plans";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (applyCors(req, res)) return;
@@ -39,7 +40,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
-    if (payment.value < MONTHLY_PLAN_VALUE) {
+    // Cobranças criadas antes do campo de metadata existir não trazem
+    // plano — trata como mensal (era o único plano que existia até então)
+    // em vez de rejeitar um pagamento já aprovado do usuário.
+    const planId = payment.planId ?? "monthly";
+
+    if (payment.value < PLAN_TABLE[planId].price) {
       res.status(402).json({ error: "Valor pago não corresponde ao plano." });
       return;
     }
@@ -55,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
-    const subscription = await activateMonthlySubscription(accountId);
+    const subscription = await activateSubscription(accountId, planId);
     await notifyPaymentConfirmed(accountId, subscription);
     res.status(200).json({ subscription });
   } catch (error) {

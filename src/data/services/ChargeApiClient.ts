@@ -1,4 +1,5 @@
 import { CheckoutMethod } from "@/shared/constants/payments";
+import { PlanId } from "@/domain/entities/Subscription";
 import { authHeaders } from "@/data/services/authToken";
 
 export type ChargeStatus = "pending" | "approved" | "failed";
@@ -34,6 +35,7 @@ export class ChargeApiClient {
 
   async createCharge(params: {
     accountId: string;
+    planId: PlanId;
     method: CheckoutMethod;
     payerName: string;
     payerCpfCnpj: string;

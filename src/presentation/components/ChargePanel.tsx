@@ -10,6 +10,7 @@ import { CardTokenClient } from "@/data/services/CardTokenClient";
 import { CardType, cardBrandLabel, cardPaymentMethodId, detectCardBrand, supportsDebit } from "@/shared/utils/cardBrand";
 import { maskCardExpiry, maskCardNumber } from "@/shared/utils/formatters";
 import { CheckoutMethod } from "@/shared/constants/payments";
+import { PlanId } from "@/domain/entities/Subscription";
 
 const POLL_INTERVAL_MS = 3000;
 const chargeApiClient = new ChargeApiClient();
@@ -23,6 +24,7 @@ function formatCountdown(totalSeconds: number): string {
 
 interface ChargePanelProps {
   accountId: string;
+  planId: PlanId;
   method: CheckoutMethod;
   methodLabel: string;
   payerName: string;
@@ -33,6 +35,7 @@ interface ChargePanelProps {
 
 export function ChargePanel({
   accountId,
+  planId,
   method,
   methodLabel,
   payerName,
@@ -78,6 +81,7 @@ export function ChargePanel({
     try {
       const created = await chargeApiClient.createCharge({
         accountId,
+        planId,
         method: "pix",
         payerName,
         payerCpfCnpj,
@@ -89,7 +93,7 @@ export function ChargePanel({
     } finally {
       setCreating(false);
     }
-  }, [accountId, payerName, payerCpfCnpj, payerEmail]);
+  }, [accountId, planId, payerName, payerCpfCnpj, payerEmail]);
 
   useEffect(() => {
     if (method === "pix") startPixCharge();
@@ -109,6 +113,7 @@ export function ChargePanel({
       });
       const created = await chargeApiClient.createCharge({
         accountId,
+        planId,
         method: "card",
         payerName,
         payerCpfCnpj,

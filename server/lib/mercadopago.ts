@@ -1,7 +1,7 @@
+import { PLAN_TABLE, PlanId, isPlanId } from "./plans";
+
 export type CheckoutMethod = "card" | "pix";
 export type PaymentStatus = "pending" | "approved" | "failed";
-
-export const MONTHLY_PLAN_VALUE = 29.9;
 
 const MERCADOPAGO_BASE_URL = "https://api.mercadopago.com";
 
@@ -59,6 +59,7 @@ interface MercadoPagoPaymentResponse {
   transaction_amount: number;
   external_reference: string | null;
   date_of_expiration?: string | null;
+  metadata?: { plan_id?: string } | null;
   point_of_interaction?: {
     transaction_data?: {
       qr_code?: string;
@@ -73,6 +74,10 @@ export interface GatewayPayment {
   status: string;
   value: number;
   externalReference: string | null;
+  // Plano gravado como metadata na criação da cobrança e ecoado de volta
+  // pelo Mercado Pago — null se a cobrança foi criada antes desse campo
+  // existir, ou se vier adulterado/desconhecido.
+  planId: PlanId | null;
 }
 
 export interface PixQrCode {
@@ -88,32 +93,37 @@ export interface ChargeResult {
 }
 
 function toGatewayPayment(payment: MercadoPagoPaymentResponse): GatewayPayment {
+  const rawPlanId = payment.metadata?.plan_id;
   return {
     id: String(payment.id),
     status: payment.status,
     value: payment.transaction_amount,
     externalReference: payment.external_reference,
+    planId: isPlanId(rawPlanId) ? rawPlanId : null,
   };
 }
 
 /** Cobrança PIX dedicada por checkout — mesmo modelo de antes (nunca um link reutilizável), agora via Mercado Pago. */
 export async function createPixCharge(params: {
   accountId: string;
+  planId: PlanId;
   payerName: string;
   payerCpfCnpj: string;
   payerEmail: string;
 }): Promise<ChargeResult> {
   const { firstName, lastName } = splitName(params.payerName);
+  const plan = PLAN_TABLE[params.planId];
 
   const payment = await mpFetch<MercadoPagoPaymentResponse>("/v1/payments", {
     method: "POST",
     headers: { "X-Idempotency-Key": `${params.accountId}-${Date.now()}` },
     body: JSON.stringify({
-      transaction_amount: MONTHLY_PLAN_VALUE,
-      description: "Assinatura mensal TicketPark",
+      transaction_amount: plan.price,
+      description: `Assinatura ${plan.label} Go Ticket Park`,
       payment_method_id: "pix",
       external_reference: params.accountId,
       notification_url: getNotificationUrl(),
+      metadata: { plan_id: params.planId },
       payer: {
         email: params.payerEmail,
         first_name: firstName,
@@ -142,6 +152,7 @@ export async function createPixCharge(params: {
 /** Cobrança no cartão a partir de um token gerado no cliente (ver CardTokenClient) — o número do cartão nunca passa pelo nosso servidor. */
 export async function createCardCharge(params: {
   accountId: string;
+  planId: PlanId;
   payerName: string;
   payerCpfCnpj: string;
   payerEmail: string;
@@ -149,17 +160,20 @@ export async function createCardCharge(params: {
   paymentMethodId: string;
   installments: number;
 }): Promise<ChargeResult> {
+  const plan = PLAN_TABLE[params.planId];
+
   const payment = await mpFetch<MercadoPagoPaymentResponse>("/v1/payments", {
     method: "POST",
     headers: { "X-Idempotency-Key": `${params.accountId}-${Date.now()}` },
     body: JSON.stringify({
-      transaction_amount: MONTHLY_PLAN_VALUE,
+      transaction_amount: plan.price,
       token: params.cardToken,
-      description: "Assinatura mensal TicketPark",
+      description: `Assinatura ${plan.label} Go Ticket Park`,
       installments: params.installments,
       payment_method_id: params.paymentMethodId,
       external_reference: params.accountId,
       notification_url: getNotificationUrl(),
+      metadata: { plan_id: params.planId },
       payer: {
         email: params.payerEmail,
         identification: identificationFor(params.payerCpfCnpj),
