@@ -42,7 +42,8 @@
       "Bash(taskkill *)",
       "Bash(npx eas-cli *)",
       "Bash(npx *)",
-      "PowerShell(Get-Command *)"
+      "PowerShell(Get-Command *)",
+      "mcp__ide__getDiagnostics"
     ]
   }
 }
