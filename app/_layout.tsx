@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Stack, useRouter, useSegments } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
@@ -32,17 +33,19 @@ export default function RootLayout() {
   // assinado/Play Console).
   return (
     <GestureHandlerRootView style={styles.gestureRoot}>
-      <AuthProvider>
-        <TrialProvider>
-          <NotificationsProvider>
-            <Head>
-              <title>{APP_NAME}</title>
-            </Head>
-            <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
-            <RootNavigation />
-          </NotificationsProvider>
-        </TrialProvider>
-      </AuthProvider>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <TrialProvider>
+            <NotificationsProvider>
+              <Head>
+                <title>{APP_NAME}</title>
+              </Head>
+              <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
+              <RootNavigation />
+            </NotificationsProvider>
+          </TrialProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

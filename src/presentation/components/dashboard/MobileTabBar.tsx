@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, useSegments } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
 
@@ -26,8 +27,15 @@ interface TabBarViewProps {
 // expo-router) — garante que o app no navegador do celular fique idêntico
 // ao app nativo, em vez de reaproveitar o sidebar/hamburguer da web larga.
 function TabBarView({ activeName, onPress }: TabBarViewProps) {
+  // Em Android com a barra de navegação clássica de 3 botões, esses insets
+  // reservam o espaço que o sistema ocupa por baixo — sem isso a barra do
+  // sistema fica sobreposta aos itens da direita (Histórico/Ajustes),
+  // impedindo o toque. Mantém o padding visual de 10 como mínimo (gesture
+  // nav/iOS já devolvem inset 0 ou já contam a home indicator).
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingBottom: Math.max(10, insets.bottom) }]}>
       {TAB_ORDER.map((name) => {
         const meta = TAB_META[name];
         const isFocused = name === activeName;
@@ -102,7 +110,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: ticketColors.line,
     paddingTop: 8,
-    paddingBottom: 10,
     paddingHorizontal: 4,
   },
   item: {
