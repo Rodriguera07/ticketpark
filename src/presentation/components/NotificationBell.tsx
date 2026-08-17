@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
 
 interface NotificationBellProps {
   size: number;
@@ -11,8 +12,16 @@ interface NotificationBellProps {
 }
 
 export function NotificationBell({ size, unreadCount, onPress, style, color = ticketColors.textMuted }: NotificationBellProps) {
+  const [hovered, setHovered] = useState(false);
+
   return (
-    <Pressable style={[styles.wrapper, style]} hitSlop={8} onPress={onPress}>
+    <Pressable
+      style={[styles.wrapper, style, hovered && styles.wrapperHovered]}
+      hitSlop={8}
+      onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+    >
       <Ionicons name="notifications-outline" size={size} color={color} />
       {unreadCount > 0 && <View style={styles.badge} />}
     </Pressable>
@@ -22,6 +31,10 @@ export function NotificationBell({ size, unreadCount, onPress, style, color = ti
 const styles = StyleSheet.create({
   wrapper: {
     position: "relative",
+    borderRadius: radius.sm,
+  },
+  wrapperHovered: {
+    opacity: 0.7,
   },
   badge: {
     position: "absolute",

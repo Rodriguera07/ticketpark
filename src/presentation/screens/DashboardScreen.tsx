@@ -5,9 +5,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
-import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
+import { DashboardStatCard, StatCardTrend } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
 import { VehicleTable } from "@/presentation/components/dashboard/VehicleTable";
+import { VehiclesEmptyState } from "@/presentation/components/dashboard/VehiclesEmptyState";
 import { OccupancyRing } from "@/presentation/components/dashboard/OccupancyRing";
 import { PermanenceSimulatorCard } from "@/presentation/components/dashboard/PermanenceSimulatorCard";
 import { RevenueChart } from "@/presentation/components/dashboard/RevenueChart";
@@ -38,6 +39,7 @@ export function DashboardScreen() {
     tickets,
     loading,
     todayRevenue,
+    yesterdayRevenue,
     todayEntriesCount,
     todayExitsCount,
     averageStayMinutes,
@@ -95,6 +97,19 @@ export function DashboardScreen() {
 
   const freeSpots = Math.max(0, config.totalSpots - tickets.length);
   const averageTicketToday = todayExitsCount > 0 ? todayRevenue / todayExitsCount : null;
+
+  // Tendência real (não mockada) do faturamento de hoje vs. ontem — omitida
+  // quando não há faturamento ontem pra comparar (a variação percentual não
+  // faria sentido) ou quando a mudança arredonda pra 0%.
+  const revenueTrend = useMemo<StatCardTrend | undefined>(() => {
+    if (yesterdayRevenue <= 0) return undefined;
+    const changePercent = Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
+    if (changePercent === 0) return undefined;
+    return {
+      direction: changePercent > 0 ? "up" : "down",
+      label: `${changePercent > 0 ? "+" : ""}${changePercent}%`,
+    };
+  }, [todayRevenue, yesterdayRevenue]);
 
   // Série dos últimos 6 meses (pro gráfico) só existe na web larga —
   // reconsulta quando uma saída é registrada hoje, pra manter em sincronia
@@ -228,6 +243,8 @@ export function DashboardScreen() {
               value={CURRENCY_FORMATTER.format(todayRevenue)}
               caption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} registrada${todayExitsCount === 1 ? "" : "s"}`}
               tone="violet"
+              trend={revenueTrend}
+              sparkline={monthlySeries.length > 1 ? monthlySeries.map((point) => point.revenue) : undefined}
             />
             <DashboardStatCard
               icon="pricetag-outline"
@@ -250,12 +267,7 @@ export function DashboardScreen() {
               </View>
 
               {filteredTickets.length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <Ionicons name="search-outline" size={28} color={ticketColors.textFaint} />
-                  <Text style={styles.emptyText}>
-                    {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
-                  </Text>
-                </View>
+                <VehiclesEmptyState variant={tickets.length === 0 ? "no-vehicles" : "no-results"} />
               ) : (
                 <VehicleTable
                   tickets={filteredTickets}
@@ -422,6 +434,7 @@ export function DashboardScreen() {
                 caption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} hoje`}
                 tone="violet"
                 style={styles.statCardHalf}
+                trend={revenueTrend}
               />
             </View>
 
@@ -453,12 +466,10 @@ export function DashboardScreen() {
         }
         ListEmptyComponent={
           !loading ? (
-            <View style={styles.emptyState}>
-              <Ionicons name="search-outline" size={32} color={ticketColors.pageTitleMuted} />
-              <Text style={[styles.emptyText, { color: ticketColors.pageTitleMuted }]}>
-                {tickets.length === 0 ? "Nenhum veículo no pátio" : "Nenhum veículo encontrado"}
-              </Text>
-            </View>
+            <VehiclesEmptyState
+              variant={tickets.length === 0 ? "no-vehicles" : "no-results"}
+              style={styles.emptyStateWrap}
+            />
           ) : null
         }
       />
@@ -591,14 +602,6 @@ const styles = StyleSheet.create({
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
-  emptyCard: {
-    backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
-    padding: 48,
-    alignItems: "center",
-    gap: 8,
-    ...cardShadow,
-  },
   // --- mobile ---
   listContent: {
     padding: 16,
@@ -712,17 +715,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
-  emptyState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingTop: 48,
-  },
-  emptyText: {
-    fontSize: 15,
-    fontFamily: fontFamily("medium"),
-    color: ticketColors.textFaint,
+  emptyStateWrap: {
+    marginTop: 24,
   },
   selectionBarWrapper: {
     position: "absolute",

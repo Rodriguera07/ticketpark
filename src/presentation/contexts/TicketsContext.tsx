@@ -51,6 +51,7 @@ interface TicketsContextValue {
   loading: boolean;
   accumulatedRevenue: number;
   todayRevenue: number;
+  yesterdayRevenue: number;
   todayEntriesCount: number;
   todayExitsCount: number;
   averageStayMinutes: number | null;
@@ -94,6 +95,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [accumulatedRevenue, setAccumulatedRevenue] = useState(0);
   const [todayRevenue, setTodayRevenue] = useState(0);
+  const [yesterdayRevenue, setYesterdayRevenue] = useState(0);
   const [todayEntriesCount, setTodayEntriesCount] = useState(0);
   const [todayExitsCount, setTodayExitsCount] = useState(0);
   const [averageStayMinutes, setAverageStayMinutes] = useState<number | null>(null);
@@ -114,6 +116,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     setTickets(overview.tickets);
     setAccumulatedRevenue(overview.accumulatedRevenue);
     setTodayRevenue(overview.todayRevenue);
+    setYesterdayRevenue(overview.yesterdayRevenue);
     setTodayEntriesCount(overview.todayEntriesCount);
     setTodayExitsCount(overview.todayExitsCount);
     setAverageStayMinutes(overview.averageStayMinutes);
@@ -273,6 +276,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       loading,
       accumulatedRevenue,
       todayRevenue,
+      yesterdayRevenue,
       todayEntriesCount,
       todayExitsCount,
       averageStayMinutes,
@@ -299,6 +303,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       loading,
       accumulatedRevenue,
       todayRevenue,
+      yesterdayRevenue,
       todayEntriesCount,
       todayExitsCount,
       averageStayMinutes,

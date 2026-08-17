@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
@@ -40,6 +40,8 @@ export function Topbar({
   extra,
 }: TopbarProps) {
   const showSearch = onSearchChange != null;
+  const [bellHovered, setBellHovered] = useState(false);
+  const [primaryHovered, setPrimaryHovered] = useState(false);
 
   return (
     <View style={styles.bar}>
@@ -68,12 +70,21 @@ export function Topbar({
 
         {extra}
 
-        <View style={styles.iconButton}>
+        <Pressable
+          style={[styles.iconButton, bellHovered && styles.iconButtonHovered]}
+          onHoverIn={() => setBellHovered(true)}
+          onHoverOut={() => setBellHovered(false)}
+        >
           <NotificationBell size={19} unreadCount={unreadCount} onPress={onPressNotifications} color={ticketColors.textMuted} />
-        </View>
+        </Pressable>
 
         {primaryAction && (
-          <Pressable style={styles.primaryButton} onPress={primaryAction.onPress}>
+          <Pressable
+            style={[styles.primaryButton, primaryHovered && styles.primaryButtonHovered]}
+            onPress={primaryAction.onPress}
+            onHoverIn={() => setPrimaryHovered(true)}
+            onHoverOut={() => setPrimaryHovered(false)}
+          >
             <Ionicons name={primaryAction.icon} size={17} color="#FFFFFF" />
             <Text style={styles.primaryButtonLabel}>{primaryAction.label}</Text>
           </Pressable>
@@ -142,6 +153,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  iconButtonHovered: {
+    backgroundColor: ticketColors.line,
+  },
   primaryButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -150,6 +164,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: radius.sm,
     backgroundColor: ticketColors.navy,
+  },
+  primaryButtonHovered: {
+    opacity: 0.88,
   },
   primaryButtonLabel: {
     fontSize: 14,

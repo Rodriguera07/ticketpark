@@ -35,6 +35,10 @@ export function Sidebar() {
   const { user, logout } = useAuth();
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  // Um único estado guarda qual item está sob o mouse, em vez de um hook por
+  // item — os itens nascem de um .map(), e chamar hooks dentro dele violaria
+  // as regras dos hooks quando a lista mudar de tamanho.
+  const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
 
   const groups: NavGroup[] = [
     {
@@ -78,11 +82,14 @@ export function Sidebar() {
           <View style={styles.navList}>
             {group.items.map((item) => {
               const isActive = item.segment === activeSegment || (item.segment === "index" && activeSegment === "(tabs)");
+              const isHovered = !isActive && hoveredSegment === item.segment;
               return (
                 <Pressable
                   key={item.href}
                   onPress={() => router.push(item.href)}
-                  style={[styles.navItem, isActive && styles.navItemActive]}
+                  onHoverIn={() => setHoveredSegment(item.segment)}
+                  onHoverOut={() => setHoveredSegment(null)}
+                  style={[styles.navItem, isActive && styles.navItemActive, isHovered && styles.navItemHovered]}
                 >
                   <Ionicons name={item.icon} size={19} color={isActive ? "#FFFFFF" : ticketColors.textMuted} />
                   <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{item.label}</Text>
@@ -223,6 +230,9 @@ const styles = StyleSheet.create({
   },
   navItemActive: {
     backgroundColor: ticketColors.navy,
+  },
+  navItemHovered: {
+    backgroundColor: ticketColors.grayBg,
   },
   navLabel: {
     flex: 1,

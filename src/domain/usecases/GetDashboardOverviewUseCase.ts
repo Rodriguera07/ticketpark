@@ -30,6 +30,20 @@ export class GetDashboardOverviewUseCase {
       return exitTime >= dayStartMs && exitTime <= dayEndMs;
     });
 
+    // Mesmo cálculo de closedToday, um dia antes — reaproveita o allTickets já
+    // buscado (sem consulta extra ao repositório) só para dar contexto de
+    // tendência ao faturamento de hoje no painel.
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStartMs = startOfDay(yesterday).getTime();
+    const yesterdayEndMs = endOfDay(yesterday).getTime();
+    const yesterdayRevenue = allTickets.reduce((sum, ticket) => {
+      if (ticket.status !== "closed" || !ticket.exitTime) return sum;
+      const exitTime = new Date(ticket.exitTime).getTime();
+      if (exitTime < yesterdayStartMs || exitTime > yesterdayEndMs) return sum;
+      return sum + (ticket.amount ?? 0);
+    }, 0);
+
     // Entradas de hoje = veículos (ainda no pátio ou já finalizados) cujo
     // check-in caiu hoje — combina os dois conjuntos já buscados acima, sem
     // precisar de uma nova consulta ao repositório.
@@ -60,6 +74,7 @@ export class GetDashboardOverviewUseCase {
       vehiclesCount: tickets.length,
       accumulatedRevenue,
       todayRevenue,
+      yesterdayRevenue,
       todayEntriesCount,
       todayExitsCount: closedToday.length,
       averageStayMinutes,

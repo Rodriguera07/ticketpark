@@ -30,6 +30,9 @@ export interface DashboardOverview {
   vehiclesCount: number;
   accumulatedRevenue: number;
   todayRevenue: number;
+  // Faturamento fechado ontem (mesmo cálculo de todayRevenue, um dia antes) —
+  // alimenta o indicador de tendência do card "Faturamento hoje" no painel.
+  yesterdayRevenue: number;
   todayEntriesCount: number;
   todayExitsCount: number;
   averageStayMinutes: number | null;

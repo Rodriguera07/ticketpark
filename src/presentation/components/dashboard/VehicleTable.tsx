@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Ticket } from "@/domain/entities/Ticket";
@@ -50,6 +51,10 @@ export function VehicleTable({
   onCancelEntry,
 }: VehicleTableProps) {
   const allSelected = tickets.length > 0 && selectedIds.length === tickets.length;
+  // Chave única do elemento (linha/botão) sob o mouse — um único estado em
+  // vez de um hook de hover por linha/botão, já que essas células nascem de
+  // um .map() e não podem chamar hooks individualmente.
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   return (
     <View style={styles.wrapper}>
@@ -59,13 +64,23 @@ export function VehicleTable({
             {selectedIds.length} veículo{selectedIds.length === 1 ? "" : "s"} selecionado{selectedIds.length === 1 ? "" : "s"}
           </Text>
           <View style={styles.selectionActions}>
-            <Pressable onPress={onClearSelection} disabled={bulkFinalizing} hitSlop={6}>
-              <Text style={styles.selectionClearText}>Cancelar seleção</Text>
+            <Pressable
+              onPress={onClearSelection}
+              disabled={bulkFinalizing}
+              hitSlop={6}
+              onHoverIn={() => setHoveredKey("clear")}
+              onHoverOut={() => setHoveredKey((current) => (current === "clear" ? null : current))}
+            >
+              <Text style={[styles.selectionClearText, hoveredKey === "clear" && styles.selectionClearTextHovered]}>
+                Cancelar seleção
+              </Text>
             </Pressable>
             <Pressable
               onPress={onBulkFinalizeRequest}
               disabled={bulkFinalizing}
-              style={({ pressed }) => [styles.bulkButton, pressed && styles.checkoutButtonPressed]}
+              onHoverIn={() => setHoveredKey("bulk")}
+              onHoverOut={() => setHoveredKey((current) => (current === "bulk" ? null : current))}
+              style={({ pressed }) => [styles.bulkButton, (pressed || hoveredKey === "bulk") && styles.checkoutButtonPressed]}
             >
               {bulkFinalizing ? (
                 <ActivityIndicator size="small" color={ticketColors.accentText} />
@@ -99,11 +114,20 @@ export function VehicleTable({
             const isCar = ticket.vehicleType === "car";
             const isBusy = finalizingIds.includes(ticket.id) || cancelingEntryId === ticket.id;
             const isSelected = selectedIds.includes(ticket.id);
+            const rowKey = `row:${ticket.id}`;
+            const isRowHovered = !isSelected && hoveredKey === rowKey;
 
             return (
-              <View
+              <Pressable
                 key={ticket.id}
-                style={[styles.row, index === tickets.length - 1 && styles.rowLast, isSelected && styles.rowSelected]}
+                onHoverIn={() => setHoveredKey(rowKey)}
+                onHoverOut={() => setHoveredKey((current) => (current === rowKey ? null : current))}
+                style={[
+                  styles.row,
+                  index === tickets.length - 1 && styles.rowLast,
+                  isSelected && styles.rowSelected,
+                  isRowHovered && styles.rowHovered,
+                ]}
               >
                 <View style={styles.colCheckbox}>
                   <Checkbox
@@ -147,7 +171,12 @@ export function VehicleTable({
                   <Pressable
                     onPress={() => onFinalize(ticket)}
                     disabled={isBusy}
-                    style={({ pressed }) => [styles.checkoutButton, pressed && styles.checkoutButtonPressed]}
+                    onHoverIn={() => setHoveredKey(`checkout:${ticket.id}`)}
+                    onHoverOut={() => setHoveredKey((current) => (current === `checkout:${ticket.id}` ? null : current))}
+                    style={({ pressed }) => [
+                      styles.checkoutButton,
+                      (pressed || hoveredKey === `checkout:${ticket.id}`) && styles.checkoutButtonPressed,
+                    ]}
                   >
                     {finalizingIds.includes(ticket.id) ? (
                       <ActivityIndicator size="small" color={ticketColors.accentText} />
@@ -162,28 +191,46 @@ export function VehicleTable({
                     onPress={() => onReprint(ticket)}
                     disabled={isBusy}
                     hitSlop={6}
-                    style={({ pressed }) => [styles.reprintButton, pressed && styles.reprintButtonPressed]}
+                    onHoverIn={() => setHoveredKey(`reprint:${ticket.id}`)}
+                    onHoverOut={() => setHoveredKey((current) => (current === `reprint:${ticket.id}` ? null : current))}
+                    style={({ pressed }) => [
+                      styles.reprintButton,
+                      (pressed || hoveredKey === `reprint:${ticket.id}`) && styles.reprintButtonPressed,
+                    ]}
                   >
                     {({ pressed }) => (
-                      <Ionicons name="print-outline" size={15} color={pressed ? ticketColors.accentText : ticketColors.accent} />
+                      <Ionicons
+                        name="print-outline"
+                        size={15}
+                        color={pressed || hoveredKey === `reprint:${ticket.id}` ? ticketColors.accentText : ticketColors.accent}
+                      />
                     )}
                   </Pressable>
                   <Pressable
                     onPress={() => onCancelEntry(ticket)}
                     disabled={isBusy}
                     hitSlop={6}
-                    style={({ pressed }) => [styles.cancelButton, pressed && styles.cancelButtonPressed]}
+                    onHoverIn={() => setHoveredKey(`cancel:${ticket.id}`)}
+                    onHoverOut={() => setHoveredKey((current) => (current === `cancel:${ticket.id}` ? null : current))}
+                    style={({ pressed }) => [
+                      styles.cancelButton,
+                      (pressed || hoveredKey === `cancel:${ticket.id}`) && styles.cancelButtonPressed,
+                    ]}
                   >
                     {({ pressed }) =>
                       cancelingEntryId === ticket.id ? (
                         <ActivityIndicator size="small" color={ticketColors.danger} />
                       ) : (
-                        <Ionicons name="close-outline" size={16} color={pressed ? "#FFFFFF" : ticketColors.danger} />
+                        <Ionicons
+                          name="close-outline"
+                          size={16}
+                          color={pressed || hoveredKey === `cancel:${ticket.id}` ? "#FFFFFF" : ticketColors.danger}
+                        />
                       )
                     }
                   </Pressable>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -225,6 +272,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
+  selectionClearTextHovered: {
+    color: ticketColors.textPrimary,
+  },
   bulkButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -263,6 +313,9 @@ const styles = StyleSheet.create({
   },
   rowSelected: {
     backgroundColor: ticketColors.cardAlt,
+  },
+  rowHovered: {
+    backgroundColor: ticketColors.grayBg,
   },
   colCheckbox: { width: 34 },
   colPlate: { width: 90 },
