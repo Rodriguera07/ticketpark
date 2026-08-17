@@ -27,7 +27,14 @@
         "backgroundColor": "#E7E9F4"
       },
       "package": "com.ticketpark.app",
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT"],
+          "data": [{ "scheme": "order", "host": "response" }]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -37,7 +44,8 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withCieloSmart.js"
     ],
     "experiments": {
       "typedRoutes": true

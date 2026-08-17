@@ -41,7 +41,8 @@
       "Bash(npx --yes playwright --version)",
       "Bash(taskkill *)",
       "Bash(npx eas-cli *)",
-      "Bash(npx *)"
+      "Bash(npx *)",
+      "PowerShell(Get-Command *)"
     ]
   }
 }
