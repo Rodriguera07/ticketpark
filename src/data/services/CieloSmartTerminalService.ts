@@ -4,9 +4,12 @@ import { Linking } from "react-native";
  * Deep-link contract for Cielo Smart terminals (L300, N950, DX8000, L400).
  * https://developercielo.github.io/manual/lio-local
  *
- * Not wired into the checkout flow yet — building the `lio://payment`
- * request requires an `accessToken`/`clientID` from a Cielo developer
- * account, which the app doesn't have configured.
+ * Payment (`lio://payment`) is not wired into the checkout flow yet —
+ * building that request requires an `accessToken`/`clientID` from a Cielo
+ * developer account, which the app doesn't have configured. Printing
+ * (`lio://print`), used by CieloSmartPrintAdapter in PrintService.ts, needs
+ * no credentials and talks directly to the terminal's built-in thermal
+ * printer.
  */
 
 export type CieloSmartPaymentCode =
@@ -83,6 +86,44 @@ export function buildCieloSmartPaymentUrl(request: CieloSmartPaymentRequest): st
 
 export async function openCieloSmartPayment(request: CieloSmartPaymentRequest): Promise<void> {
   await Linking.openURL(buildCieloSmartPaymentUrl(request));
+}
+
+type CieloSmartPrintAlign = 0 | 1 | 2; // 0 direita, 1 esquerda, 2 centro
+
+export interface CieloSmartPrintStyle {
+  key_attributes_align?: CieloSmartPrintAlign;
+  key_attributes_textsize?: number;
+  key_attributes_typeface?: string;
+}
+
+export interface CieloSmartPrintRequest {
+  operation: "PRINT_TEXT";
+  styles: CieloSmartPrintStyle[];
+  value: string[];
+}
+
+export function buildCieloSmartPrintUrl(text: string): string {
+  const request: CieloSmartPrintRequest = { operation: "PRINT_TEXT", styles: [{}], value: [text] };
+  const payload = utf8ToBase64(JSON.stringify(request));
+  return `lio://print?request=${encodeURIComponent(payload)}&urlCallback=${encodeURIComponent(RESPONSE_CALLBACK_URL)}`;
+}
+
+/**
+ * `Linking.canOpenURL` só enxerga o app da maquininha (pacote separado, fora
+ * do nosso) se o scheme "lio" estiver declarado em `<queries>` no
+ * AndroidManifest — ver plugins/withCieloSmart.js. Sem isso, a checagem
+ * sempre volta `false` no Android 11+ mesmo com o LIO instalado.
+ */
+export async function isCieloSmartTerminalAvailable(): Promise<boolean> {
+  try {
+    return await Linking.canOpenURL("lio://print");
+  } catch {
+    return false;
+  }
+}
+
+export async function printCieloSmartReceipt(text: string): Promise<void> {
+  await Linking.openURL(buildCieloSmartPrintUrl(text));
 }
 
 /**

@@ -1,5 +1,10 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
+import {
+  isCieloSmartTerminalAvailable,
+  printCieloSmartReceipt,
+} from "@/data/services/CieloSmartTerminalService";
 import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { Reservation } from "@/domain/entities/Reservation";
@@ -57,6 +62,15 @@ export interface IPrinterAdapter {
   printRaw(payload: string): Promise<PrintResult>;
   /** Comprovante já renderizado como HTML estilizado (ticket com borda, negrito, centralizado). */
   printHtml(html: string): Promise<PrintResult>;
+  /**
+   * Texto puro do comprovante (mesmo body de buildEntryReceiptText/
+   * buildExitReceiptText/etc.), antes de qualquer formatação — ponto de
+   * entrada usado por PrintService.print*Receipt. Adaptadores que só sabem
+   * imprimir HTML (Web/Native) o envolvem com renderReceiptHtml() aqui
+   * dentro; adaptadores que falam a API nativa da maquininha (ex:
+   * CieloSmartPrintAdapter) mandam o texto direto, sem HTML.
+   */
+  printReceipt(text: string): Promise<PrintResult>;
   /**
    * Gera um PDF de verdade a partir do HTML do comprovante. No nativo isso é
    * um arquivo real (expo-print + expo-sharing); no web o Expo Print não
@@ -127,6 +141,10 @@ export class WebPrintAdapter implements IPrinterAdapter {
 
   async printRaw(payload: string): Promise<PrintResult> {
     const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
+    return this.printReceipt(text);
+  }
+
+  async printReceipt(text: string): Promise<PrintResult> {
     return this.printHtml(renderReceiptHtml(text));
   }
 
@@ -194,6 +212,10 @@ export class NativePrintAdapter implements IPrinterAdapter {
 
   async printRaw(payload: string): Promise<PrintResult> {
     const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
+    return this.printReceipt(text);
+  }
+
+  async printReceipt(text: string): Promise<PrintResult> {
     return this.printHtml(renderReceiptHtml(text));
   }
 
@@ -225,6 +247,64 @@ export class NativePrintAdapter implements IPrinterAdapter {
       };
     }
   }
+}
+
+/**
+ * Adaptador para maquininhas Cielo Smart (L300, N950, DX8000, L400): manda
+ * o comprovante direto pra impressora térmica embutida via `lio://print`
+ * (CieloSmartTerminalService.ts) — não abre nenhum diálogo, imprime na
+ * hora. Delega pro `fallback` (Web/NativePrintAdapter) sempre que o app não
+ * está rodando numa maquininha Cielo (celular/tablet comum) ou se o deep
+ * link falhar por qualquer motivo, pra não deixar o operador sem
+ * comprovante nenhum.
+ */
+export class CieloSmartPrintAdapter implements IPrinterAdapter {
+  constructor(private readonly fallback: IPrinterAdapter) {}
+
+  isConnected(): Promise<boolean> {
+    return this.fallback.isConnected();
+  }
+
+  printRaw(payload: string): Promise<PrintResult> {
+    return this.fallback.printRaw(payload);
+  }
+
+  printHtml(html: string): Promise<PrintResult> {
+    return this.fallback.printHtml(html);
+  }
+
+  async printReceipt(text: string): Promise<PrintResult> {
+    if (await isCieloSmartTerminalAvailable()) {
+      try {
+        await printCieloSmartReceipt(text);
+        return { success: true, message: "Comprovante enviado para a impressora da maquininha." };
+      } catch {
+        // Segue pro fallback abaixo em vez de reportar falha — a maquininha
+        // recusou/travou o deep link, mas o comprovante ainda pode sair via
+        // impressão padrão do sistema.
+      }
+    }
+    return this.fallback.printReceipt(text);
+  }
+
+  exportPdf(html: string): Promise<PrintResult> {
+    return this.fallback.exportPdf(html);
+  }
+}
+
+/**
+ * Monta o PrintService padrão do app: Web usa o diálogo de impressão do
+ * navegador, Android tenta a impressora térmica da maquininha Cielo Smart
+ * primeiro (com fallback silencioso pro diálogo do sistema em aparelhos
+ * comuns), iOS vai direto pro diálogo do sistema (AirPrint) — não existe
+ * integração Cielo Smart em iOS.
+ */
+export function createPrintService(): PrintService {
+  if (Platform.OS === "web") return new PrintService(new WebPrintAdapter());
+
+  const nativeAdapter = new NativePrintAdapter();
+  const adapter = Platform.OS === "android" ? new CieloSmartPrintAdapter(nativeAdapter) : nativeAdapter;
+  return new PrintService(adapter);
 }
 
 export interface EntryReceiptData {
@@ -561,8 +641,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const html = renderReceiptHtml(buildEntryReceiptText(data, width));
-    return this.adapter.printHtml(html);
+    return this.adapter.printReceipt(buildEntryReceiptText(data, width));
   }
 
   async printReservationReceipt(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -571,8 +650,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const html = renderReceiptHtml(buildReservationReceiptText(data, width));
-    return this.adapter.printHtml(html);
+    return this.adapter.printReceipt(buildReservationReceiptText(data, width));
   }
 
   async printExitReceipt(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -581,8 +659,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const html = renderReceiptHtml(buildExitReceiptText(data, width));
-    return this.adapter.printHtml(html);
+    return this.adapter.printReceipt(buildExitReceiptText(data, width));
   }
 
   async printPeriodReport(
@@ -595,8 +672,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    const html = renderReceiptHtml(buildPeriodReportText(data, width, options));
-    return this.adapter.printHtml(html);
+    return this.adapter.printReceipt(buildPeriodReportText(data, width, options));
   }
 
   async exportPeriodReportPdf(

@@ -8,6 +8,7 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { showAlert } from "@/shared/utils/alert";
 import { isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
 
 export function EntradaScreen() {
@@ -27,7 +28,10 @@ export function EntradaScreen() {
       spot: spot.trim() || undefined,
     });
 
-    await printEntryReceipt(ticket);
+    const printResult = await printEntryReceipt(ticket);
+    if (!printResult.success) {
+      showAlert("Comprovante", printResult.message);
+    }
 
     setVehicleType("car");
     setPlate("");

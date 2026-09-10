@@ -1,17 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
-import { Platform } from "react-native";
 import { NewReservationInput, Reservation } from "@/domain/entities/Reservation";
 import { ListReservationsUseCase } from "@/domain/usecases/ListReservationsUseCase";
 import { CreateReservationUseCase } from "@/domain/usecases/CreateReservationUseCase";
 import { CancelReservationUseCase } from "@/domain/usecases/CancelReservationUseCase";
 import { ReservationApiDataSource } from "@/data/datasources/ReservationApiDataSource";
 import { ReservationRepositoryImpl } from "@/data/repositories/ReservationRepositoryImpl";
-import { NativePrintAdapter, PrintResult, PrintService, WebPrintAdapter } from "@/data/services/PrintService";
+import { createPrintService, PrintResult } from "@/data/services/PrintService";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 
-const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : new NativePrintAdapter());
+const printService = createPrintService();
 
 function buildUseCases(accountId: string) {
   const reservationRepository = new ReservationRepositoryImpl(new ReservationApiDataSource(accountId));

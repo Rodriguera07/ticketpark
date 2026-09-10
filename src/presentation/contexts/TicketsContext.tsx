@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
-import { AppState, AppStateStatus, Platform } from "react-native";
+import { AppState, AppStateStatus } from "react-native";
 import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
 import { PeriodReport } from "@/domain/entities/Report";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
@@ -13,21 +13,16 @@ import { GetTicketHistoryUseCase } from "@/domain/usecases/GetTicketHistoryUseCa
 import { TicketApiDataSource } from "@/data/datasources/TicketApiDataSource";
 import { TicketRepositoryImpl } from "@/data/repositories/TicketRepositoryImpl";
 import {
+  createPrintService,
   ExitReceiptData,
-  NativePrintAdapter,
   PeriodReportPrintOptions,
   PrintResult,
-  PrintService,
   PrinterPaperWidth,
-  WebPrintAdapter,
 } from "@/data/services/PrintService";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 
-// Na web, abre o diálogo de impressão do navegador; no app nativo (iOS/
-// Android), usa o diálogo de impressão/compartilhamento do próprio sistema
-// via expo-print — ambos renderizam o mesmo comprovante estilizado.
-const printService = new PrintService(Platform.OS === "web" ? new WebPrintAdapter() : new NativePrintAdapter());
+const printService = createPrintService();
 
 // Os tickets são guardados no backend por conta (TicketApiDataSource), não
 // mais isolados por AsyncStorage/aparelho — por isso os casos de uso só
