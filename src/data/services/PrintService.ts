@@ -320,10 +320,34 @@ function baseRateForVehicle(parking: Pick<ParkingConfig, "carRate" | "motorcycle
   return vehicleType === "car" ? parking.carRate : parking.motorcycleRate;
 }
 
+/**
+ * Centraliza uma linha na largura da bobina. Texto mais longo que `columns`
+ * (nome do estabelecimento, endereço, mensagem de rodapé — todos campos
+ * livres configurados em Ajustes) quebra em várias linhas por palavra em vez
+ * de ser cortado no meio: antes um rodapé longo saía truncado, faltando o
+ * fim da frase.
+ */
 function centerLine(text: string, columns: number): string {
-  if (text.length >= columns) return text.slice(0, columns);
-  const padding = Math.floor((columns - text.length) / 2);
-  return " ".repeat(padding) + text;
+  if (text.length <= columns) {
+    const padding = Math.floor((columns - text.length) / 2);
+    return " ".repeat(padding) + text;
+  }
+
+  const words = text.split(/\s+/).filter(Boolean);
+  const wrapped: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length > columns) {
+      if (current) wrapped.push(current);
+      current = word.length > columns ? word.slice(0, columns) : word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) wrapped.push(current);
+
+  return wrapped.map((line) => centerLine(line, columns)).join("\n");
 }
 
 function row(label: string, value: string, columns: number): string {

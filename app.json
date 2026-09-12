@@ -3,7 +3,7 @@
     "name": "Go Ticket Park",
     "slug": "ticketpark",
     "scheme": "ticketpark",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
@@ -20,7 +20,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ticketpark.app",
-      "buildNumber": "2.1.0"
+      "buildNumber": "2.1.1"
     },
     "android": {
       "adaptiveIcon": {

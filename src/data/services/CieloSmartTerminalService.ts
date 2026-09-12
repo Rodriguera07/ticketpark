@@ -102,8 +102,37 @@ export interface CieloSmartPrintRequest {
   value: string[];
 }
 
+/**
+ * O exemplo oficial do PRINT_TEXT na doc da Cielo termina o `value` com
+ * "\n\n" — a guilhotina da maquininha corta logo depois do texto, sem
+ * nenhuma margem própria. Sem essas linhas em branco no fim, o corte cai em
+ * cima da última linha impressa (era o caso aqui: buildEntryReceiptText/
+ * buildExitReceiptText/etc. terminam direto no rodapé, sem folga).
+ */
+const PRINT_FEED_LINES = "\n\n\n";
+
+/**
+ * A doc da Cielo declara os campos `key_attributes_textsize`/`typeface` mas
+ * não documenta a escala numérica nem os nomes de fonte aceitos — o exemplo
+ * oficial usa `styles: [{}]` (sem nenhum estilo), e é esse padrão da própria
+ * maquininha que está saindo pequeno demais. "monospace" é família de fonte
+ * padrão do Android (garante que os espaços usados para alinhar rótulo/valor
+ * e as divisórias de "-" fiquem retos). 28 é um chute conservador pra maior
+ * que o padrão sem estourar as 32 colunas da bobina de 58mm — ajustar aqui
+ * depois de ver o comprovante real impresso.
+ */
+const RECEIPT_STYLE: CieloSmartPrintStyle = {
+  key_attributes_align: 1,
+  key_attributes_textsize: 28,
+  key_attributes_typeface: "monospace",
+};
+
 export function buildCieloSmartPrintUrl(text: string): string {
-  const request: CieloSmartPrintRequest = { operation: "PRINT_TEXT", styles: [{}], value: [text] };
+  const request: CieloSmartPrintRequest = {
+    operation: "PRINT_TEXT",
+    styles: [RECEIPT_STYLE],
+    value: [`${text}${PRINT_FEED_LINES}`],
+  };
   const payload = utf8ToBase64(JSON.stringify(request));
   return `lio://print?request=${encodeURIComponent(payload)}&urlCallback=${encodeURIComponent(RESPONSE_CALLBACK_URL)}`;
 }

@@ -143,6 +143,7 @@ function RootNavigation() {
           <Stack.Screen name="forgot-password" />
           <Stack.Screen name="accept-policy" />
           <Stack.Screen name="request-deletion" />
+          <Stack.Screen name="response" />
         </Stack>
       </View>
     </View>
