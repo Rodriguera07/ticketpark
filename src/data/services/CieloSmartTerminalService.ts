@@ -1,4 +1,5 @@
 import { Linking } from "react-native";
+import CieloSmartPrinterNativeModule from "cielo-smart-printer";
 
 /**
  * Deep-link contract for Cielo Smart terminals (L300, N950, DX8000, L400).
@@ -6,10 +7,18 @@ import { Linking } from "react-native";
  *
  * Payment (`lio://payment`) is not wired into the checkout flow yet —
  * building that request requires an `accessToken`/`clientID` from a Cielo
- * developer account, which the app doesn't have configured. Printing
- * (`lio://print`), used by CieloSmartPrintAdapter in PrintService.ts, needs
- * no credentials and talks directly to the terminal's built-in thermal
- * printer.
+ * developer account, which the app doesn't have configured.
+ *
+ * Printing usava esse mesmo esquema (`lio://print`) até a Cielo reprovar a
+ * certificação: o deep-link é "atira e reza" (Linking.openURL resolve antes
+ * da maquininha sequer tentar imprimir) e o app nunca lia a resposta real
+ * que a maquininha manda de volta. Foi substituído por
+ * printCieloSmartReceiptNative, que usa o SDK oficial nativo
+ * (com.cielo.lio:order-manager, ver modules/cielo-smart-printer) e só
+ * resolve quando a maquininha confirma sucesso/erro/sem-papel de verdade.
+ * As funções de deep-link de impressão abaixo (buildCieloSmartPrintUrl/
+ * printCieloSmartReceipt/isCieloSmartTerminalAvailable) ficam só como
+ * referência do formato antigo; nada mais as chama.
  */
 
 export type CieloSmartPaymentCode =
@@ -169,4 +178,61 @@ export function parseCieloSmartResponseUrl(
   if (!encoded) return null;
 
   return JSON.parse(base64ToUtf8(decodeURIComponent(encoded)));
+}
+
+/**
+ * O changelog do SDK só confirma compatibilidade testada com LIO ON/V3 e
+ * DX8000 — L300/N950/L400 (citados na doc antiga do deep-link) podem não ter
+ * o serviço OrderManager/PrinterManager da LIO pra vincular. Nesse caso o
+ * `printText` nativo pode nunca chamar nenhum callback (nem sucesso, nem
+ * erro) em vez de falhar rápido — sem esse limite a promise abaixo ficaria
+ * pendurada pra sempre e o app pareceria travado no meio da impressão, que é
+ * exatamente o sintoma que essa migração inteira existe pra eliminar.
+ */
+const NATIVE_PRINT_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+/**
+ * Imprime via o SDK nativo oficial da Cielo (cielo.sdk.printer.PrinterManager,
+ * ver modules/cielo-smart-printer) em vez do deep-link `lio://print`. Diferença
+ * que importa: essa promise só resolve quando a maquininha confirma
+ * sucesso/erro/sem-papel de verdade — não existe mais o "sucesso" otimista de
+ * antes, que era reportado assim que `Linking.openURL` retornava.
+ *
+ * `CieloSmartPrinterNativeModule` é `null` em qualquer plataforma/dispositivo
+ * sem esse serviço nativo (iOS, web, Android comum sem o app da LIO) — nesses
+ * casos volta falha imediatamente pro CieloSmartPrintAdapter cair no fallback
+ * (PrintService.ts), do mesmo jeito que o deep-link antigo fazia.
+ */
+export async function printCieloSmartReceiptNative(text: string): Promise<{ success: boolean; message: string }> {
+  if (!CieloSmartPrinterNativeModule) {
+    return { success: false, message: "Integração nativa da maquininha Cielo Smart não disponível." };
+  }
+
+  try {
+    await withTimeout(
+      CieloSmartPrinterNativeModule.printReceipt(text),
+      NATIVE_PRINT_TIMEOUT_MS,
+      "A maquininha não respondeu a tempo."
+    );
+    return { success: true, message: "Comprovante enviado para a impressora da maquininha." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não foi possível imprimir o comprovante na maquininha.";
+    return { success: false, message };
+  }
 }

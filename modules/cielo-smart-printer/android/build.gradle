@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.ticketpark.cielosmartprinter'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.cielosmartprinter"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+// Repositório Maven local com o SDK oficial da Cielo (vendor/cielo-sdk-maven na raiz do
+// projeto) é registrado no allprojects do build.gradle raiz por plugins/withCieloSmart.js —
+// não precisa duplicar aqui.
+dependencies {
+  implementation "com.cielo.lio:order-manager:2.5.5"
+}

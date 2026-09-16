@@ -1,0 +1,9 @@
+{
+  "name": "cielo-smart-printer",
+  "version": "1.0.0",
+  "description": "Bridge nativo (Android) pra impressora térmica embutida das maquininhas Cielo Smart via SDK oficial cielo.lio:order-manager, substituindo o deep-link lio://print.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "license": "UNLICENSED",
+  "private": true
+}

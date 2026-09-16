@@ -1,10 +1,7 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
-import {
-  isCieloSmartTerminalAvailable,
-  printCieloSmartReceipt,
-} from "@/data/services/CieloSmartTerminalService";
+import { printCieloSmartReceiptNative } from "@/data/services/CieloSmartTerminalService";
 import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { Reservation } from "@/domain/entities/Reservation";
@@ -251,12 +248,16 @@ export class NativePrintAdapter implements IPrinterAdapter {
 
 /**
  * Adaptador para maquininhas Cielo Smart (L300, N950, DX8000, L400): manda
- * o comprovante direto pra impressora térmica embutida via `lio://print`
- * (CieloSmartTerminalService.ts) — não abre nenhum diálogo, imprime na
- * hora. Delega pro `fallback` (Web/NativePrintAdapter) sempre que o app não
- * está rodando numa maquininha Cielo (celular/tablet comum) ou se o deep
- * link falhar por qualquer motivo, pra não deixar o operador sem
- * comprovante nenhum.
+ * o comprovante direto pra impressora térmica embutida via o SDK nativo
+ * oficial da Cielo (printCieloSmartReceiptNative, CieloSmartTerminalService.ts
+ * — cielo.sdk.printer.PrinterManager, não mais o deep-link `lio://print`) —
+ * não abre nenhum diálogo, imprime na hora, e só reporta sucesso quando a
+ * maquininha confirma de verdade. Delega pro `fallback` (Web/NativePrintAdapter)
+ * sempre que o app não está rodando numa maquininha Cielo (celular/tablet
+ * comum) ou se a impressão nativa falhar por qualquer motivo (sem papel,
+ * serviço indisponível), pra não deixar o operador sem comprovante nenhum —
+ * mas repassa a mensagem real de erro quando ela existe (ex: "sem papel"),
+ * em vez de mascarar tudo como sucesso do fallback silenciosamente.
  */
 export class CieloSmartPrintAdapter implements IPrinterAdapter {
   constructor(private readonly fallback: IPrinterAdapter) {}
@@ -274,16 +275,9 @@ export class CieloSmartPrintAdapter implements IPrinterAdapter {
   }
 
   async printReceipt(text: string): Promise<PrintResult> {
-    if (await isCieloSmartTerminalAvailable()) {
-      try {
-        await printCieloSmartReceipt(text);
-        return { success: true, message: "Comprovante enviado para a impressora da maquininha." };
-      } catch {
-        // Segue pro fallback abaixo em vez de reportar falha — a maquininha
-        // recusou/travou o deep link, mas o comprovante ainda pode sair via
-        // impressão padrão do sistema.
-      }
-    }
+    const result = await printCieloSmartReceiptNative(text);
+    if (result.success) return result;
+
     return this.fallback.printReceipt(text);
   }
 
