@@ -32,8 +32,15 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "category": ["DEFAULT"],
-          "data": [{ "scheme": "order", "host": "response" }]
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "order",
+              "host": "response"
+            }
+          ]
         }
       ]
     },
@@ -46,7 +53,15 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      "./plugins/withCieloSmart.js"
+      "./plugins/withCieloSmart.js",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 25
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
