@@ -40,8 +40,8 @@ class CieloSmartPrinterModule : Module() {
             promise.resolve(true)
           }
 
-          override fun onError(throwable: Throwable) {
-            promise.reject(PrintFailedException(throwable.message ?: "Falha ao imprimir na maquininha.", throwable))
+          override fun onError(e: Throwable?) {
+            promise.reject(PrintFailedException(e?.message ?: "Falha ao imprimir na maquininha.", e))
           }
 
           override fun onWithoutPaper() {
