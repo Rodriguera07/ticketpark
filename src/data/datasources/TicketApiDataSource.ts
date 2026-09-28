@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { CieloPaymentProof, NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { authHeaders } from "@/data/services/authToken";
 
@@ -117,20 +117,34 @@ export class TicketApiDataSource {
       baseAmount: null,
       additionalAmount: null,
       paymentMethod: null,
+      cieloAuthCode: null,
+      cieloTransactionCode: null,
     };
 
     await this.saveAll([...tickets, ticket]);
     return ticket;
   }
 
-  async finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket> {
+  async finalizeTicket(
+    id: string,
+    pricingConfig: PricingConfigInput,
+    paymentMethod: PaymentMethod | null,
+    exitTime: string = new Date().toISOString(),
+    cieloProof?: CieloPaymentProof
+  ): Promise<Ticket> {
     const tickets = await this.getAll();
     const ticket = tickets.find((item) => item.id === id);
     if (!ticket) {
       throw new Error("Ticket não encontrado");
     }
+    // Mesma checagem que finalizeTickets (lote) já fazia — sem ela, finalizar duas vezes
+    // o mesmo id (dois dispositivos, ou um retry depois de uma resposta perdida de rede)
+    // recalcularia o valor por cima de um ticket que já tinha saído, mascarando o que
+    // realmente foi cobrado.
+    if (ticket.status !== "active") {
+      throw new Error("Este veículo já teve a saída registrada.");
+    }
 
-    const exitTime = new Date().toISOString();
     const breakdown = calculateTicketAmount(pricingConfig, ticket.vehicleType, ticket.entryTime, exitTime);
 
     ticket.status = "closed";
@@ -140,6 +154,8 @@ export class TicketApiDataSource {
     ticket.baseAmount = breakdown.baseAmount;
     ticket.additionalAmount = breakdown.additionalAmount;
     ticket.paymentMethod = paymentMethod;
+    ticket.cieloAuthCode = cieloProof?.authCode ?? null;
+    ticket.cieloTransactionCode = cieloProof?.transactionCode ?? null;
 
     await this.saveAll(tickets);
     return ticket;
@@ -176,6 +192,8 @@ export class TicketApiDataSource {
       ticket.baseAmount = breakdown.baseAmount;
       ticket.additionalAmount = breakdown.additionalAmount;
       ticket.paymentMethod = paymentMethod;
+      ticket.cieloAuthCode = null;
+      ticket.cieloTransactionCode = null;
       finalized.push(ticket);
     }
 

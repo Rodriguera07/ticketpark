@@ -1,6 +1,9 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.cielosmartprinter.CieloSmartPrinterModule"]
+    "modules": [
+      "expo.modules.cielosmartprinter.CieloSmartPrinterModule",
+      "expo.modules.cielosmartprinter.CieloSmartPaymentModule"
+    ]
   }
 }

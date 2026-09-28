@@ -12,3 +12,28 @@ export interface CieloSmartPrinterNativeModule {
  * "usar o fallback de impressão padrão do sistema".
  */
 export default requireOptionalNativeModule<CieloSmartPrinterNativeModule>("CieloSmartPrinter");
+
+export interface CieloSmartCheckoutResult {
+  orderId: string;
+  authCode: string | null;
+  cieloCode: string | null;
+  brand: string | null;
+  paidAmountCents: number;
+}
+
+export interface CieloSmartPaymentNativeModule {
+  /** Cobra via cielo.sdk.order.OrderManager (SDK nativo, sem deep-link). Só resolve quando a
+   * maquininha confirma o pagamento; rejeita em caso de recusa, cancelamento ou erro — nunca
+   * "sucesso otimista". `paymentCode` é o nome de uma constante de cielo.sdk.order.payment.PaymentCode
+   * (ex: "CREDITO_AVISTA", "DEBITO_AVISTA", "PIX"). */
+  checkoutOrder(
+    orderId: string,
+    amountCents: number,
+    paymentCode: string,
+    clientId: string,
+    accessToken: string
+  ): Promise<CieloSmartCheckoutResult>;
+}
+
+export const CieloSmartPaymentNativeModule =
+  requireOptionalNativeModule<CieloSmartPaymentNativeModule>("CieloSmartPayment");

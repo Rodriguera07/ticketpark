@@ -32,9 +32,9 @@ function withCieloSmartMavenRepo(config) {
  * check marca os terminais como incompatíveis mesmo assim.
  * https://developercielo.github.io/manual/lio-local
  *
- * Mantém o "lio" scheme em <queries> — usado hoje só pelo pagamento
- * (lio://payment, CieloSmartTerminalService.ts), que ainda não tem
- * credenciais configuradas e continua fora do fluxo de checkout.
+ * Mantém o "lio" scheme em <queries> só por segurança/compatibilidade — nem
+ * impressão nem pagamento usam mais o deep-link lio:// em produção (ambos
+ * migraram pro SDK nativo, ver CieloSmartTerminalService.ts).
  */
 function withCieloSmart(config) {
   config = withCieloSmartMavenRepo(config);

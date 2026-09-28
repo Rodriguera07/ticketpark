@@ -1,4 +1,4 @@
-import { NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { CieloPaymentProof, NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
 
@@ -33,8 +33,14 @@ export class TicketRepositoryImpl implements ITicketRepository {
     return this.dataSource.registerEntry(input);
   }
 
-  finalizeTicket(id: string, pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket> {
-    return this.dataSource.finalizeTicket(id, pricingConfig, paymentMethod);
+  finalizeTicket(
+    id: string,
+    pricingConfig: PricingConfigInput,
+    paymentMethod: PaymentMethod | null,
+    exitTime?: string,
+    cieloProof?: CieloPaymentProof
+  ): Promise<Ticket> {
+    return this.dataSource.finalizeTicket(id, pricingConfig, paymentMethod, exitTime, cieloProof);
   }
 
   finalizeTickets(ids: string[], pricingConfig: PricingConfigInput, paymentMethod: PaymentMethod | null): Promise<Ticket[]> {

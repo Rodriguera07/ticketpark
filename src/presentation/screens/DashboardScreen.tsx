@@ -17,7 +17,7 @@ import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExit
 import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
 import { Topbar } from "@/presentation/components/dashboard/Topbar";
 import { useTrial } from "@/presentation/contexts/TrialContext";
-import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { TicketFinalizePersistError, useTickets } from "@/presentation/contexts/TicketsContext";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useNotifications } from "@/presentation/contexts/NotificationsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
@@ -25,8 +25,9 @@ import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutCon
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
+import { PaymentMethodSheet } from "@/presentation/components/PaymentMethodSheet";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { Ticket } from "@/domain/entities/Ticket";
+import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
@@ -60,6 +61,7 @@ export function DashboardScreen() {
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
+  const [paymentSheetTicket, setPaymentSheetTicket] = useState<Ticket | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkFinalizing, setBulkFinalizing] = useState(false);
@@ -142,7 +144,22 @@ export function DashboardScreen() {
   }, [tickets]);
 
   const handleFinalize = (ticket: Ticket) => {
-    finalizeTicket(ticket.id);
+    setPaymentSheetTicket(ticket);
+  };
+
+  const handleSelectPaymentMethod = async (method: PaymentMethod) => {
+    const ticket = paymentSheetTicket;
+    setPaymentSheetTicket(null);
+    if (!ticket) return;
+
+    try {
+      await finalizeTicket(ticket.id, method);
+    } catch (error) {
+      showAlert(
+        error instanceof TicketFinalizePersistError ? "Atenção: pagamento já cobrado" : "Pagamento não concluído",
+        error instanceof Error ? error.message : "Não foi possível confirmar o pagamento na maquininha."
+      );
+    }
   };
 
   const handleToggleSelect = (id: string) => {
@@ -178,6 +195,11 @@ export function DashboardScreen() {
       await finalizeTickets(ids);
       setSelectedTicketIds([]);
       setSelectionMode(false);
+    } catch (error) {
+      showAlert(
+        "Check-out em lote não concluído",
+        error instanceof Error ? error.message : "Não foi possível dar saída nos veículos selecionados."
+      );
     } finally {
       setBulkFinalizing(false);
     }
@@ -187,17 +209,25 @@ export function DashboardScreen() {
     setCancelingTicket(ticket);
   };
 
-  const handleConfirmCancelEntry = () => {
+  const handleConfirmCancelEntry = async () => {
     if (!cancelingTicket) return;
     const ticketId = cancelingTicket.id;
     setCancelingTicket(null);
-    cancelEntry(ticketId);
+    try {
+      await cancelEntry(ticketId);
+    } catch (error) {
+      showAlert("Não foi possível cancelar", error instanceof Error ? error.message : "Tente novamente.");
+    }
   };
 
   const handleReprint = async (ticket: Ticket) => {
-    const current = await reprintReceipt(ticket.id);
-    const result = await printEntryReceipt(current);
-    showAlert("Comprovante", result.message);
+    try {
+      const current = await reprintReceipt(ticket.id);
+      const result = await printEntryReceipt(current);
+      showAlert("Comprovante", result.message);
+    } catch (error) {
+      showAlert("Não foi possível reimprimir", error instanceof Error ? error.message : "Tente novamente.");
+    }
   };
 
   const handlePrintReservation = async (reservation: Reservation) => {
@@ -338,13 +368,20 @@ export function DashboardScreen() {
 
         <ConfirmDialog
           visible={bulkConfirmVisible}
-          title="Check-out em lote"
-          message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}?`}
+          title="Check-out em lote (dinheiro)"
+          message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}, considerando pagamento em dinheiro? Saídas pagas em Pix/cartão devem ser finalizadas individualmente na maquininha.`}
           confirmLabel="Check-out"
           cancelLabel="Voltar"
           destructive={false}
           onConfirm={handleConfirmBulkFinalize}
           onCancel={() => setBulkConfirmVisible(false)}
+        />
+
+        <PaymentMethodSheet
+          visible={paymentSheetTicket != null}
+          plate={paymentSheetTicket?.plate ?? null}
+          onSelect={handleSelectPaymentMethod}
+          onClose={() => setPaymentSheetTicket(null)}
         />
       </SafeAreaView>
     );
@@ -494,13 +531,20 @@ export function DashboardScreen() {
 
       <ConfirmDialog
         visible={bulkConfirmVisible}
-        title="Check-out em lote"
-        message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}?`}
+        title="Check-out em lote (dinheiro)"
+        message={`Dar saída em ${selectedTicketIds.length} veículo${selectedTicketIds.length === 1 ? "" : "s"} selecionado${selectedTicketIds.length === 1 ? "" : "s"}, considerando pagamento em dinheiro? Saídas pagas em Pix/cartão devem ser finalizadas individualmente na maquininha.`}
         confirmLabel="Check-out"
         cancelLabel="Voltar"
         destructive={false}
         onConfirm={handleConfirmBulkFinalize}
         onCancel={() => setBulkConfirmVisible(false)}
+      />
+
+      <PaymentMethodSheet
+        visible={paymentSheetTicket != null}
+        plate={paymentSheetTicket?.plate ?? null}
+        onSelect={handleSelectPaymentMethod}
+        onClose={() => setPaymentSheetTicket(null)}
       />
 
       {selectionMode && (

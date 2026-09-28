@@ -21,12 +21,18 @@ export function EntradaScreen() {
   const plateIsValid = isValidPlate(plate);
 
   const handleRegister = async () => {
-    const ticket = await registerEntry({
-      plate,
-      vehicleModel: model.trim() || undefined,
-      vehicleType,
-      spot: spot.trim() || undefined,
-    });
+    let ticket;
+    try {
+      ticket = await registerEntry({
+        plate,
+        vehicleModel: model.trim() || undefined,
+        vehicleType,
+        spot: spot.trim() || undefined,
+      });
+    } catch (error) {
+      showAlert("Não foi possível registrar a entrada", error instanceof Error ? error.message : "Tente novamente.");
+      return;
+    }
 
     const printResult = await printEntryReceipt(ticket);
     if (!printResult.success) {

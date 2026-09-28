@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
-import { getTickets, saveTickets } from "../lib/ticketStore";
+import { getTickets, saveTickets, TicketValidationError } from "../lib/ticketStore";
 import { getReservations, saveReservations } from "../lib/reservationStore";
 import { activateDueReservations } from "../lib/reservationActivation";
 
@@ -113,6 +113,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await saveTickets(accountId, tickets);
       res.status(200).json({ tickets });
     } catch (error) {
+      if (error instanceof TicketValidationError) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar os veículos" });
     }
     return;

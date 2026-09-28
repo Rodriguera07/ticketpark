@@ -5,20 +5,16 @@ import CieloSmartPrinterNativeModule from "cielo-smart-printer";
  * Deep-link contract for Cielo Smart terminals (L300, N950, DX8000, L400).
  * https://developercielo.github.io/manual/lio-local
  *
- * Payment (`lio://payment`) is not wired into the checkout flow yet —
- * building that request requires an `accessToken`/`clientID` from a Cielo
- * developer account, which the app doesn't have configured.
- *
- * Printing usava esse mesmo esquema (`lio://print`) até a Cielo reprovar a
- * certificação: o deep-link é "atira e reza" (Linking.openURL resolve antes
- * da maquininha sequer tentar imprimir) e o app nunca lia a resposta real
- * que a maquininha manda de volta. Foi substituído por
- * printCieloSmartReceiptNative, que usa o SDK oficial nativo
- * (com.cielo.lio:order-manager, ver modules/cielo-smart-printer) e só
- * resolve quando a maquininha confirma sucesso/erro/sem-papel de verdade.
- * As funções de deep-link de impressão abaixo (buildCieloSmartPrintUrl/
- * printCieloSmartReceipt/isCieloSmartTerminalAvailable) ficam só como
- * referência do formato antigo; nada mais as chama.
+ * Nem impressão nem pagamento usam mais esse deep-link em produção — os dois
+ * foram migrados pro SDK oficial nativo (com.cielo.lio:order-manager, ver
+ * modules/cielo-smart-printer): a Cielo reprovou a certificação duas vezes
+ * por causa desse esquema "atira e reza" (Linking.openURL resolve antes da
+ * maquininha sequer processar a operação, e o app nunca lia a resposta real
+ * de volta) — primeiro na impressão, depois no pagamento (checkout nunca
+ * chegava a acionar a maquininha, ver CieloSmartPaymentService.ts). As
+ * funções de deep-link abaixo (buildCieloSmartPrintUrl/printCieloSmartReceipt/
+ * buildCieloSmartPaymentUrl/openCieloSmartPayment/isCieloSmartTerminalAvailable)
+ * ficam só como referência do formato antigo; nada mais as chama.
  */
 
 export type CieloSmartPaymentCode =
@@ -191,7 +187,7 @@ export function parseCieloSmartResponseUrl(
  */
 const NATIVE_PRINT_TIMEOUT_MS = 8000;
 
-function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(message)), ms);
     promise.then(

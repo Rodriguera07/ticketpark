@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
 import { AppState, AppStateStatus } from "react-native";
-import { NewTicketInput, Ticket } from "@/domain/entities/Ticket";
+import { CieloPaymentProof, NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { PeriodReport } from "@/domain/entities/Report";
+import { chargeCieloSmartPayment } from "@/data/services/CieloSmartPaymentService";
 import { GetDashboardOverviewUseCase } from "@/domain/usecases/GetDashboardOverviewUseCase";
 import { FinalizeTicketUseCase } from "@/domain/usecases/FinalizeTicketUseCase";
 import { FinalizeTicketsUseCase } from "@/domain/usecases/FinalizeTicketsUseCase";
@@ -23,6 +25,56 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 
 const printService = createPrintService();
+
+/**
+ * Erro específico pra quando chargeCieloSmartPayment confirmou o pagamento mas o
+ * registro da saída falhou mesmo assim (mesmo após finalizePersistWithRetry) — quem
+ * pega esse erro (DashboardScreen) precisa saber que não é uma recusa de pagamento
+ * pra não convidar o operador a cobrar de novo.
+ */
+export class TicketFinalizePersistError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TicketFinalizePersistError";
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const FINALIZE_PERSIST_RETRIES = 3;
+const FINALIZE_PERSIST_RETRY_DELAY_MS = 1500;
+
+/**
+ * Reexecuta só o registro da saída (nunca a cobrança) quando o pagamento já foi
+ * confirmado na maquininha antes de chamar essa função — nesse ponto o dinheiro já
+ * saiu do cliente, então uma falha de rede aqui não pode virar "tenta de novo" na
+ * tela (isso recobraria o cartão). exitTime já veio fixo de finalizeTicket, então
+ * cada tentativa recalcula exatamente o mesmo valor/breakdown — reenviar é
+ * idempotente mesmo se uma tentativa anterior já tiver sido persistida.
+ */
+async function finalizePersistWithRetry(
+  finalizeTicketUseCase: FinalizeTicketUseCase,
+  id: string,
+  config: PricingConfigInput,
+  paymentMethod: PaymentMethod,
+  exitTime: string,
+  cieloProof?: CieloPaymentProof
+): Promise<Ticket> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= FINALIZE_PERSIST_RETRIES; attempt++) {
+    try {
+      return await finalizeTicketUseCase.execute(id, config, paymentMethod, exitTime, cieloProof);
+    } catch (error) {
+      lastError = error;
+      if (attempt < FINALIZE_PERSIST_RETRIES) {
+        await delay(FINALIZE_PERSIST_RETRY_DELAY_MS * attempt);
+      }
+    }
+  }
+  throw lastError;
+}
 
 // Os tickets são guardados no backend por conta (TicketApiDataSource), não
 // mais isolados por AsyncStorage/aparelho — por isso os casos de uso só
@@ -56,7 +108,7 @@ interface TicketsContextValue {
   cancelingEntryId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
-  finalizeTicket: (id: string) => Promise<Ticket>;
+  finalizeTicket: (id: string, paymentMethod: PaymentMethod) => Promise<Ticket>;
   finalizeTickets: (ids: string[]) => Promise<Ticket[]>;
   cancelEntry: (id: string) => Promise<void>;
   reprintReceipt: (id: string) => Promise<Ticket>;
@@ -159,15 +211,72 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const finalizeTicket = useCallback(
-    async (id: string) => {
+    async (id: string, paymentMethod: PaymentMethod) => {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
-      setFinalizingIds([id]);
+      // Acrescenta ao array em vez de substituir — chargeCieloSmartPayment pode ficar
+      // até 2 minutos esperando a maquininha, então é real ter mais de um finalizeTicket
+      // em andamento ao mesmo tempo (tickets diferentes). Um "setFinalizingIds([id])" aqui
+      // apagaria o id de qualquer finalize já em andamento, reabilitando o botão dele no
+      // meio da cobrança.
+      setFinalizingIds((current) => (current.includes(id) ? current : [...current, id]));
       try {
-        // Sem seleção de forma de pagamento no app — essa opção só faz
-        // sentido com uma máquina de cartão integrada, que ainda não existe.
-        const finalized = await useCases.finalizeTicketUseCase.execute(id, config, null);
+        // Calculado uma única vez, antes de acionar a maquininha — chargeCieloSmartPayment
+        // pode ficar até 2 minutos esperando o cliente inserir/aproximar o cartão
+        // (NATIVE_PAYMENT_TIMEOUT_MS). Se cada lado recalculasse "agora" no seu próprio
+        // instante, o valor cobrado no cartão (calculado antes da espera) podia divergir
+        // do valor gravado no ticket/comprovante (calculado depois) sempre que esse
+        // intervalo cruzasse um limite de cobrança (hora cheia, tolerância etc.) — daí
+        // usar o mesmo exitTime/breakdown tanto pra cobrança quanto pro registro.
+        const exitTime = new Date().toISOString();
+
+        // Dinheiro físico não passa pela maquininha (não há transação eletrônica pra
+        // confirmar). Pix/crédito/débito só liberam o veículo depois que a Cielo
+        // confirma o pagamento de verdade — se chargeCieloSmartPayment rejeitar
+        // (recusa, cancelamento, timeout, sem credenciais), o finalize abaixo nunca
+        // roda e o ticket continua ativo.
+        let charged = false;
+        let cieloProof: CieloPaymentProof | undefined;
+        if (paymentMethod !== "cash") {
+          const ticket = tickets.find((item) => item.id === id);
+          if (!ticket) {
+            throw new Error("Veículo não encontrado no pátio.");
+          }
+          const breakdown = calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, exitTime);
+          // Tarifa zerada (ex: vaga cortesia) — nada a cobrar na maquininha, finaliza direto.
+          if (breakdown.totalAmount > 0) {
+            // authCode/cieloCode voltam pro servidor junto do finalize (ver
+            // finalizePersistWithRetry abaixo) — server/api/tickets.ts exige os dois
+            // preenchidos pra aceitar uma saída fechada em Pix/crédito/débito, então sem
+            // eles o registro falharia mesmo com o pagamento já confirmado aqui.
+            const result = await chargeCieloSmartPayment(id, breakdown.totalAmount, paymentMethod);
+            cieloProof = { authCode: result.authCode, transactionCode: result.cieloCode };
+            charged = true;
+          }
+        }
+
+        let finalized: Ticket;
+        try {
+          finalized = await finalizePersistWithRetry(
+            useCases.finalizeTicketUseCase,
+            id,
+            config,
+            paymentMethod,
+            exitTime,
+            cieloProof
+          );
+        } catch (error) {
+          // O dinheiro já saiu do cliente (chargeCieloSmartPayment confirmou) e só o
+          // registro da saída falhou mesmo depois de reexecutar — não deixa a tela
+          // convidar o operador a tentar de novo (o que recobraria o cartão).
+          if (charged) {
+            throw new TicketFinalizePersistError(
+              "Pagamento confirmado na maquininha, mas houve erro ao registrar a saída. NÃO cobre novamente — confira o veículo na lista antes de tentar outra vez."
+            );
+          }
+          throw error;
+        }
         // Remove o ticket da lista local na hora, sem esperar o refresh —
         // as estatísticas agregadas (faturamento, saídas recentes etc.)
         // sincronizam em segundo plano logo abaixo.
@@ -175,10 +284,10 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         refresh().catch(() => {});
         return finalized;
       } finally {
-        setFinalizingIds([]);
+        setFinalizingIds((current) => current.filter((finalizingId) => finalizingId !== id));
       }
     },
-    [useCases, refresh, config]
+    [useCases, refresh, config, tickets]
   );
 
   const finalizeTickets = useCallback(
@@ -186,15 +295,21 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
-      setFinalizingIds(ids);
+      // Mesma lógica de acúmulo do finalizeTicket: não sobrescreve ids de outro
+      // finalize (individual ou em lote) que já esteja em andamento.
+      setFinalizingIds((current) => [...new Set([...current, ...ids])]);
       try {
-        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, null);
+        // Finalização em lote não abre a maquininha por veículo (seria N cobranças
+        // bloqueantes em sequência) — por isso fica restrita a saídas já pagas em
+        // dinheiro fora do app. Pix/crédito/débito devem ser finalizados individualmente,
+        // que aciona a Cielo de verdade (ver finalizeTicket acima).
+        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, "cash");
         const finalizedIds = new Set(finalized.map((ticket) => ticket.id));
         setTickets((current) => current.filter((ticket) => !finalizedIds.has(ticket.id)));
         refresh().catch(() => {});
         return finalized;
       } finally {
-        setFinalizingIds([]);
+        setFinalizingIds((current) => current.filter((finalizingId) => !ids.includes(finalizingId)));
       }
     },
     [useCases, refresh, config]
