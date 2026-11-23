@@ -250,3 +250,8 @@ export function formatReservationDateLabel(scheduledDate: string): string {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
     .toUpperCase();
 }
+
+/** "1ª", "2ª"... — posição da reserva na ordem em que foi feita. */
+export function reservationOrdinal(number: number | undefined): string {
+  return number ? `${number}ª` : "";
+}

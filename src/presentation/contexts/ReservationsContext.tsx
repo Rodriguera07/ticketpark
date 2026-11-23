@@ -60,11 +60,16 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      if (useCases) {
-        const list = await useCases.listReservationsUseCase.execute();
-        setReservations(list);
+      try {
+        if (useCases) {
+          const list = await useCases.listReservationsUseCase.execute();
+          setReservations(list);
+        }
+      } catch {
+        // Offline/servidor indisponível: mantém a lista vazia sem derrubar o app.
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     })();
   }, [useCases]);
 

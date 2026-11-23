@@ -40,7 +40,6 @@ export default function RootLayout() {
               <Head>
                 <title>{APP_NAME}</title>
               </Head>
-              <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
               <RootNavigation />
             </NotificationsProvider>
           </TrialProvider>
@@ -69,6 +68,10 @@ function RootNavigation() {
   const isTabsArea = segments[0] === "(tabs)";
   const isWideAuthArea = segments[0] === "auth" && width >= WEB_NARROW_BREAKPOINT;
   const useWideFrame = Platform.OS === "web" && (isTabsArea || isWideAuthArea);
+  // A tela de login (mobile) começa com um hero escuro em degradê — ícones
+  // da barra de status precisam ser claros ali e escuros no resto do app.
+  const onDashboardHome = segments[0] === "(tabs)";
+  const lightStatusBar = (segments[0] === "auth" || onDashboardHome) && width < WEB_NARROW_BREAKPOINT;
 
   useEffect(() => {
     if (authLoading || trialLoading) return;
@@ -133,6 +136,7 @@ function RootNavigation() {
 
   return (
     <View style={webBackdrop}>
+      <StatusBar style={lightStatusBar ? "light" : "dark"} backgroundColor={lightStatusBar ? "#141B34" : ticketColors.pageBackground} />
       <View style={getWebFrame(useWideFrame)}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ticketColors.pageBackground } }}>
           <Stack.Screen name="(tabs)" />

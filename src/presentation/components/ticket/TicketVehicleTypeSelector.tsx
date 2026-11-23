@@ -1,19 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 interface TicketVehicleTypeSelectorProps {
   value: VehicleType;
   onChange: (type: VehicleType) => void;
+  compact?: boolean;
 }
 
 const OPTIONS: { type: VehicleType; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
-  { type: "car", label: "Carro", icon: "car" },
+  { type: "car", label: "Carro", icon: "car-side" },
   { type: "motorcycle", label: "Moto", icon: "motorbike" },
 ];
 
-export function TicketVehicleTypeSelector({ value, onChange }: TicketVehicleTypeSelectorProps) {
+// Dois cartões grandes (alvo de toque confortável, inclusive na maquininha) —
+// o selecionado ganha borda azul, fundo suave e um selo de confirmação.
+export function TicketVehicleTypeSelector({ value, onChange, compact = false }: TicketVehicleTypeSelectorProps) {
   return (
     <View style={styles.wrapper}>
       {OPTIONS.map((option) => {
@@ -21,14 +25,28 @@ export function TicketVehicleTypeSelector({ value, onChange }: TicketVehicleType
         return (
           <Pressable
             key={option.type}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isActive }}
             onPress={() => onChange(option.type)}
-            style={[styles.option, isActive && styles.optionActive]}
+            style={({ pressed }) => [
+              styles.option,
+              compact && styles.optionCompact,
+              isActive && styles.optionActive,
+              pressed && styles.pressed,
+            ]}
           >
-            <MaterialCommunityIcons
-              name={option.icon}
-              size={26}
-              color={isActive ? ticketColors.accentText : ticketColors.textMuted}
-            />
+            {isActive && (
+              <View style={styles.check}>
+                <Ionicons name="checkmark" size={12} color={ticketColors.accentText} />
+              </View>
+            )}
+            <View style={[styles.iconCircle, compact && styles.iconCircleCompact, isActive && styles.iconCircleActive]}>
+              <MaterialCommunityIcons
+                name={option.icon}
+                size={compact ? 24 : 30}
+                color={isActive ? ticketColors.accentText : ticketColors.textMuted}
+              />
+            </View>
             <Text style={[styles.label, isActive && styles.labelActive]}>{option.label}</Text>
           </Pressable>
         );
@@ -40,28 +58,64 @@ export function TicketVehicleTypeSelector({ value, onChange }: TicketVehicleType
 const styles = StyleSheet.create({
   wrapper: {
     flexDirection: "row",
-    gap: 8,
-    backgroundColor: ticketColors.tabTrack,
-    borderRadius: 14,
-    padding: 4,
+    gap: 12,
   },
   option: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: ticketColors.inputBorder,
+    backgroundColor: ticketColors.inputBackground,
+  },
+  optionCompact: {
+    paddingVertical: 10,
     gap: 4,
-    paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 14,
   },
   optionActive: {
+    borderColor: ticketColors.accent,
+    backgroundColor: ticketColors.accentMuted,
+  },
+  pressed: {
+    opacity: 0.88,
+  },
+  check: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: ticketColors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: ticketColors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconCircleCompact: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+  },
+  iconCircleActive: {
     backgroundColor: ticketColors.accent,
   },
   label: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 15,
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textMuted,
   },
   labelActive: {
-    color: ticketColors.accentText,
+    color: ticketColors.accent,
   },
 });

@@ -3,7 +3,7 @@
     "name": "Go Ticket Park",
     "slug": "ticketpark",
     "scheme": "ticketpark",
-    "version": "2.1.3",
+    "version": "2.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
@@ -53,6 +53,10 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Use o Face ID para entrar rapidamente no Go Ticket Park." }
+      ],
       "./plugins/withCieloSmart.js",
       [
         "expo-build-properties",

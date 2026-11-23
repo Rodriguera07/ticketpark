@@ -9,6 +9,7 @@ import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { useAuth } from "@/presentation/contexts/AuthContext";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 export function SubscriptionBlockedScreen() {
   const { logout } = useAuth();
@@ -77,12 +78,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   description: {
     fontSize: 15,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     textAlign: "center",
     marginBottom: 8,
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
   },
   logoutLabel: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.pageTitleMuted,
   },
 });

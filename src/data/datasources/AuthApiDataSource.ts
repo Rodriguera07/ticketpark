@@ -101,30 +101,37 @@ export class AuthApiDataSource {
   }
 
   async getCurrentUser(): Promise<User | null> {
-    const stored = await AsyncStorage.getItem(KEYS.session);
-    if (!stored) {
+    try {
+      const stored = await AsyncStorage.getItem(KEYS.session);
+      if (!stored) {
+        return null;
+      }
+
+      const session = JSON.parse(stored) as StoredSession;
+      const elapsedMs = Date.now() - new Date(session.lastActiveAt).getTime();
+      if (Number.isNaN(elapsedMs) || elapsedMs > SESSION_INACTIVITY_TIMEOUT_MS) {
+        await this.logout();
+        return null;
+      }
+
+      // Sessão salva antes do token de autenticação existir (ver
+      // server/lib/sessionToken) — sem token, toda chamada autenticada vai
+      // falhar com 401 mesmo assim, então já desloga aqui de forma limpa em
+      // vez de deixar o usuário ver um erro de API confuso mais tarde.
+      const token = await getSecureToken();
+      if (!token) {
+        await this.logout();
+        return null;
+      }
+
+      await this.saveSession(session.userId, session.email, session.createdAt ?? null, token);
+      return { id: session.userId, email: session.email, createdAt: session.createdAt ?? null };
+    } catch {
+      // Sessão corrompida ou Keystore indisponível: cai na tela de login (que
+      // oferece o login rápido) em vez de travar o app no splash.
+      await this.logout().catch(() => undefined);
       return null;
     }
-
-    const session = JSON.parse(stored) as StoredSession;
-    const elapsedMs = Date.now() - new Date(session.lastActiveAt).getTime();
-    if (elapsedMs > SESSION_INACTIVITY_TIMEOUT_MS) {
-      await this.logout();
-      return null;
-    }
-
-    // Sessão salva antes do token de autenticação existir (ver
-    // server/lib/sessionToken) — sem token, toda chamada autenticada vai
-    // falhar com 401 mesmo assim, então já desloga aqui de forma limpa em
-    // vez de deixar o usuário ver um erro de API confuso mais tarde.
-    const token = await getSecureToken();
-    if (!token) {
-      await this.logout();
-      return null;
-    }
-
-    await this.saveSession(session.userId, session.email, session.createdAt ?? null, token);
-    return { id: session.userId, email: session.email, createdAt: session.createdAt ?? null };
   }
 
   private async saveSession(userId: string, email: string, createdAt: string | null, token: string | null): Promise<void> {

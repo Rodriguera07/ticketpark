@@ -174,8 +174,15 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await refresh();
-      setLoading(false);
+      try {
+        await refresh();
+      } catch {
+        // Sem internet/servidor fora do ar: abre o painel vazio em vez de
+        // estourar erro — o próximo refresh (foco do app, ação do usuário)
+        // tenta de novo.
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [refresh]);
 
@@ -187,7 +194,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
       appState.current = nextState;
       if (cameToForeground) {
-        refresh();
+        refresh().catch(() => undefined);
       }
     });
     return () => subscription.remove();

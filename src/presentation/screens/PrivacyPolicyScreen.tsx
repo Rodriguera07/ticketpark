@@ -6,6 +6,7 @@ import { ticketColors, FORM_MAX_WIDTH } from "@/presentation/theme/ticketPalette
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { APP_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { openSupportWhatsApp } from "@/shared/utils/support";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 interface Section {
   title: string;
@@ -149,30 +150,30 @@ const styles = StyleSheet.create({
   },
   backLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.link,
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     marginTop: -6,
     marginBottom: 4,
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   paragraph: {
     fontSize: 13.5,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   supportLink: {
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
   },
   supportLinkText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.pageTitle,
   },
 });

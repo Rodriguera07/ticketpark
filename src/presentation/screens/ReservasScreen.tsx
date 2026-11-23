@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ScreenHeader } from "@/presentation/components/ScreenHeader";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -19,10 +20,12 @@ import {
   formatReservationDateLabel,
   isValidPlate,
   maskPlateInput,
+  reservationOrdinal,
   startOfDay,
   vehicleTypeLabel,
 } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 function toDateOnly(date: Date): string {
   const year = date.getFullYear();
@@ -44,6 +47,11 @@ function ReservationRow({
 }) {
   return (
     <View style={rowStyles.row}>
+      {reservation.number ? (
+        <View style={rowStyles.orderBadge}>
+          <Text style={rowStyles.orderBadgeText}>{reservationOrdinal(reservation.number)}</Text>
+        </View>
+      ) : null}
       <View style={rowStyles.dateBadge}>
         <Text style={rowStyles.dateBadgeText}>{formatReservationDateLabel(reservation.scheduledDate)}</Text>
       </View>
@@ -207,20 +215,29 @@ export function ReservasScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={isWideWeb ? ["top"] : []}>
       <ScrollView contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextGroup}>
-            <Text style={styles.title}>Reservas</Text>
-            <Text style={styles.subtitle}>Agende a chegada de um veículo para um dia futuro</Text>
-          </View>
-          {!formVisible && (
-            <Pressable style={styles.newButton} onPress={() => setFormVisible(true)}>
-              <Ionicons name="add" size={18} color={ticketColors.accentText} />
-              <Text style={styles.newButtonLabel}>Nova reserva</Text>
-            </Pressable>
-          )}
-        </View>
+        <ScreenHeader
+          eyebrow="RESERVAS"
+          title="Agendamentos"
+          subtitle="Agende a chegada de um veículo para um dia futuro."
+          wide={isWideWeb}
+          chips={[
+            {
+              icon: "calendar-outline",
+              value: String(reservations.length),
+              label: reservations.length === 1 ? "reserva" : "reservas",
+            },
+          ]}
+          action={
+            !formVisible ? (
+              <Pressable style={styles.newButton} onPress={() => setFormVisible(true)}>
+                <Ionicons name="add" size={18} color={ticketColors.accent} />
+                <Text style={styles.newButtonLabel}>Nova reserva</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
 
         {formVisible && formCard}
 
@@ -291,12 +308,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
@@ -304,7 +321,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: ticketColors.accent,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     paddingHorizontal: 16,
     height: 40,
@@ -312,17 +329,17 @@ const styles = StyleSheet.create({
   },
   newButtonLabel: {
     fontSize: 14,
-    fontWeight: "700",
-    color: ticketColors.accentText,
+    fontFamily: FONT_WEIGHTS.bold,
+    color: ticketColors.accent,
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   field: {
@@ -330,7 +347,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   dateField: {
@@ -346,12 +363,12 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
   dateValue: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   formActions: {
@@ -385,6 +402,20 @@ const rowStyles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
   },
+  orderBadge: {
+    minWidth: 34,
+    height: 34,
+    borderRadius: 17,
+    paddingHorizontal: 6,
+    backgroundColor: ticketColors.accentMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orderBadgeText: {
+    fontSize: 12,
+    fontFamily: FONT_WEIGHTS.extrabold,
+    color: ticketColors.accent,
+  },
   dateBadge: {
     borderRadius: 8,
     borderWidth: 1,
@@ -394,7 +425,7 @@ const rowStyles = StyleSheet.create({
   },
   dateBadgeText: {
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
@@ -412,7 +443,7 @@ const rowStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },

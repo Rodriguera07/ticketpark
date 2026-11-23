@@ -398,7 +398,7 @@ export function buildEntryReceiptEscPos(data: EntryReceiptData, width: PrinterPa
 
 export interface ReservationReceiptData {
   parking: Pick<ParkingConfig, "name" | "cnpj" | "address" | "footerMessage" | "showCnpjOnReceipt" | "showAddressOnReceipt">;
-  reservation: Pick<Reservation, "plate" | "vehicleModel" | "vehicleType" | "scheduledDate" | "createdAt">;
+  reservation: Pick<Reservation, "plate" | "vehicleModel" | "vehicleType" | "scheduledDate" | "createdAt" | "number">;
 }
 
 /**
@@ -416,6 +416,7 @@ export function buildReservationReceiptText(data: ReservationReceiptData, width:
     ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
     centerLine("COMPROVANTE DE RESERVA", columns),
     divider(columns),
+    ...(reservation.number ? [row("Reserva n.: ", `${reservation.number}a`, columns)] : []),
     row("Placa:   ", formatPlate(reservation.plate), columns),
     row("Modelo:  ", reservation.vehicleModel ?? "-", columns),
     row("Tipo:    ", vehicleTypeLabel(reservation.vehicleType), columns),

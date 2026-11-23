@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 type Variant = "primary" | "secondary" | "danger";
 
@@ -57,14 +58,19 @@ export function TicketButton({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
-    borderRadius: 14,
+    minHeight: 54,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
   },
   primary: {
     backgroundColor: ticketColors.accent,
+    shadowColor: ticketColors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    elevation: 5,
   },
   secondary: {
     backgroundColor: ticketColors.inputBackground,
@@ -81,7 +87,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
   },
   pressed: {
     opacity: 0.85,

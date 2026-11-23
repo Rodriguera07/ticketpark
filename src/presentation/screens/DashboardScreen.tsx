@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -26,10 +26,11 @@ import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { PaymentMethodSheet } from "@/presentation/components/PaymentMethodSheet";
-import { BrandLogo } from "@/presentation/components/BrandLogo";
+import { DashboardHeroMobile, DashboardHeroWide, firstNameFromEmail } from "@/presentation/components/dashboard/DashboardHero";
+import { useAuth } from "@/presentation/contexts/AuthContext";
 import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
-import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
+import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 import { showAlert } from "@/shared/utils/alert";
@@ -68,6 +69,11 @@ export function DashboardScreen() {
   const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
+  const { user } = useAuth();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  // Maquininha Cielo Smart e celulares pequenos: topo mais enxuto.
+  const compact = screenHeight < 700 || screenWidth < 340;
+  const userName = firstNameFromEmail(user?.email);
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
@@ -247,10 +253,14 @@ export function DashboardScreen() {
         />
 
         <ScrollView contentContainerStyle={styles.wideContent}>
-          <View style={styles.pageHead}>
-            <Text style={styles.pageTitle}>Painel do pátio</Text>
-            <Text style={styles.pageSubtitle}>Confira o movimento do seu estacionamento hoje</Text>
-          </View>
+          <DashboardHeroWide
+            userName={userName}
+            dateLabel={new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
+            occupied={tickets.length}
+            totalSpots={config.totalSpots}
+            onNewCheckIn={() => router.push("/(tabs)/entrada")}
+            onReservations={() => router.push("/(tabs)/reservas")}
+          />
 
           <View style={styles.kpisRow}>
             <DashboardStatCard
@@ -388,13 +398,14 @@ export function DashboardScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       <FlatList
         data={filteredTickets}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.listContent, selectionMode && styles.listContentWithBar]}
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
         renderItem={({ item }) => (
+          <View style={styles.cardRow}>
           <DashboardVehicleCard
             ticket={item}
             finalizing={finalizingIds.includes(item.id)}
@@ -406,36 +417,48 @@ export function DashboardScreen() {
             selected={selectedTicketIds.includes(item.id)}
             onToggleSelect={() => handleToggleSelect(item.id)}
           />
+          </View>
         )}
         ListHeaderComponent={
           <View style={styles.headerArea}>
-            <View style={styles.mobileTopBar}>
-              <View style={styles.mobileBrandRow}>
-                <BrandLogo size={36} />
-                <View>
-                  <Text style={styles.mobileBrand}>{APP_NAME}</Text>
-                  <Text style={styles.title}>Painel</Text>
-                </View>
-              </View>
-
-              <View style={styles.mobileActionsRow}>
-                <Pressable hitSlop={8} onPress={handleToggleSelectionMode}>
-                  <Ionicons
-                    name={selectionMode ? "close-circle-outline" : "checkbox-outline"}
-                    size={22}
-                    color={selectionMode ? ticketColors.accent : ticketColors.pageTitleMuted}
+            <DashboardHeroMobile
+              userName={userName}
+              revenue={CURRENCY_FORMATTER.format(todayRevenue)}
+              revenueCaption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} hoje · ${todayEntriesCount} entrada${todayEntriesCount === 1 ? "" : "s"}`}
+              trend={revenueTrend}
+              compact={compact}
+              stats={[
+                { icon: "car-outline", label: "No pátio", value: String(tickets.length) },
+                { icon: "checkmark-done-outline", label: "Vagas livres", value: String(freeSpots) },
+                {
+                  icon: "pricetag-outline",
+                  label: "Ticket médio",
+                  value: averageTicketToday != null ? CURRENCY_FORMATTER.format(averageTicketToday) : "—",
+                },
+              ]}
+              actions={[
+                {
+                  icon: selectionMode ? "close" : "checkbox-outline",
+                  label: "Seleção em lote",
+                  onPress: handleToggleSelectionMode,
+                  active: selectionMode,
+                },
+                { icon: "calendar-outline", label: "Reservas", onPress: () => router.push("/(tabs)/reservas") },
+                { icon: "settings-outline", label: "Ajustes", onPress: () => router.push("/(tabs)/ajustes") },
+              ]}
+              notificationSlot={
+                <View style={styles.bellButton}>
+                  <NotificationBell
+                    size={19}
+                    unreadCount={unreadCount}
+                    onPress={() => setNotificationsVisible(true)}
+                    color="#FFFFFF"
                   />
-                </Pressable>
-                <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/reservas")}>
-                  <Ionicons name="calendar-outline" size={22} color={ticketColors.pageTitleMuted} />
-                </Pressable>
-                <NotificationBell size={22} unreadCount={unreadCount} onPress={() => setNotificationsVisible(true)} />
-                <Pressable hitSlop={8} onPress={() => router.push("/(tabs)/ajustes")}>
-                  <Ionicons name="person-circle-outline" size={24} color={ticketColors.pageTitleMuted} />
-                </Pressable>
-              </View>
-            </View>
+                </View>
+              }
+            />
 
+            <View style={styles.mobileBody}>
             {isOnTrial && (
               <View style={styles.trialBanner}>
                 <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
@@ -454,26 +477,6 @@ export function DashboardScreen() {
             {reservations.length > 0 && (
               <UpcomingReservationsPanel reservations={reservations} onPrint={handlePrintReservation} />
             )}
-
-            <View style={styles.statsRow}>
-              <DashboardStatCard
-                icon="car-outline"
-                label="No pátio agora"
-                value={String(tickets.length)}
-                caption={occupancyCaption}
-                tone="blue"
-                style={styles.statCardHalf}
-              />
-              <DashboardStatCard
-                icon="wallet-outline"
-                label="Faturamento hoje"
-                value={CURRENCY_FORMATTER.format(todayRevenue)}
-                caption={`${todayExitsCount} saída${todayExitsCount === 1 ? "" : "s"} hoje`}
-                tone="violet"
-                style={styles.statCardHalf}
-                trend={revenueTrend}
-              />
-            </View>
 
             <View style={styles.searchWrapper}>
               <Ionicons name="search-outline" size={20} color={ticketColors.textFaint} />
@@ -498,6 +501,7 @@ export function DashboardScreen() {
               <View style={styles.activeCountBadge}>
                 <Text style={styles.activeCountText}>{tickets.length} ATIVOS</Text>
               </View>
+            </View>
             </View>
           </View>
         }
@@ -648,8 +652,20 @@ const styles = StyleSheet.create({
   },
   // --- mobile ---
   listContent: {
-    padding: 16,
+    paddingBottom: 16,
     flexGrow: 1,
+  },
+  mobileBody: {
+    gap: 16,
+    paddingHorizontal: 16,
+  },
+  bellButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   listContentWithBar: {
     paddingBottom: 96,
@@ -660,6 +676,9 @@ const styles = StyleSheet.create({
   headerArea: {
     gap: 16,
     marginBottom: 16,
+  },
+  cardRow: {
+    paddingHorizontal: 16,
   },
   mobileTopBar: {
     flexDirection: "row",
@@ -761,6 +780,7 @@ const styles = StyleSheet.create({
   },
   emptyStateWrap: {
     marginTop: 24,
+    marginHorizontal: 16,
   },
   selectionBarWrapper: {
     position: "absolute",

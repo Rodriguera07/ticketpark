@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 interface UnsavedChangesBarProps {
   changeCount: number;
@@ -52,12 +53,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 11.5,
-    fontWeight: "400",
+    fontFamily: FONT_WEIGHTS.regular,
     color: ticketColors.textMuted,
   },
   actions: {
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
   },
   discardLabel: {
     fontSize: 13.5,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textPrimary,
   },
   saveButton: {
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   },
   saveLabel: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.accentText,
   },
 });

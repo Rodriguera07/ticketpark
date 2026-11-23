@@ -20,7 +20,11 @@ export class GetDashboardOverviewUseCase {
     // inteiro por conta própria — aqui os três subconjuntos são derivados em
     // memória do mesmo fetch, com a mesma lógica que cada método fazia.
     const allTickets = await this.ticketRepository.getAllTickets();
-    const tickets = allTickets.filter((ticket) => ticket.status === "active");
+    // Entradas mais recentes primeiro (o backend devolve na ordem de gravação,
+    // ou seja, a última entrada ficava no fim da lista).
+    const tickets = allTickets
+      .filter((ticket) => ticket.status === "active")
+      .sort((a, b) => new Date(b.entryTime).getTime() - new Date(a.entryTime).getTime());
     const accumulatedRevenue = allTickets.reduce((sum, ticket) => sum + (ticket.amount ?? 0), 0);
     const dayStartMs = dayStart.getTime();
     const dayEndMs = dayEnd.getTime();
