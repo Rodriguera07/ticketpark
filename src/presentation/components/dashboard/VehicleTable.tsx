@@ -33,7 +33,7 @@ function estimateCurrentAmount(config: ParkingConfig, ticket: Ticket): number {
   return calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, new Date().toISOString()).totalAmount;
 }
 
-const MIN_TABLE_WIDTH = 730;
+const MIN_TABLE_WIDTH = 690;
 
 export function VehicleTable({
   tickets,
@@ -105,7 +105,7 @@ export function VehicleTable({
             <Text style={[styles.headerCell, styles.colVehicle]}>VEÍCULO</Text>
             <Text style={[styles.headerCell, styles.colTime]}>ENTRADA</Text>
             <Text style={[styles.headerCell, styles.colSpot]}>VAGA</Text>
-            <Text style={[styles.headerCell, styles.colTime]}>TEMPO</Text>
+            <Text style={[styles.headerCell, styles.colElapsed]}>TEMPO</Text>
             <Text style={[styles.headerCell, styles.colValue, styles.right]}>VALOR</Text>
             <Text style={[styles.headerCell, styles.colActions, styles.right]}>AÇÃO</Text>
           </View>
@@ -161,7 +161,7 @@ export function VehicleTable({
                   </View>
                 </View>
 
-                <Text style={[styles.cellMuted, styles.colTime]}>há {formatElapsed(ticket.entryTime)}</Text>
+                <Text style={[styles.cellMuted, styles.colElapsed]}>há {formatElapsed(ticket.entryTime)}</Text>
 
                 <Text style={[styles.cellValue, styles.colValue, styles.right]}>
                   {CURRENCY_FORMATTER.format(estimateCurrentAmount(config, ticket))}
@@ -317,13 +317,14 @@ const styles = StyleSheet.create({
   rowHovered: {
     backgroundColor: ticketColors.grayBg,
   },
-  colCheckbox: { width: 34 },
-  colPlate: { width: 90 },
-  colVehicle: { flex: 1, minWidth: 100 },
-  colTime: { width: 74 },
-  colSpot: { width: 56 },
-  colValue: { width: 76 },
-  colActions: { width: 190 },
+  colCheckbox: { width: 30 },
+  colPlate: { width: 86 },
+  colVehicle: { flex: 1, minWidth: 110 },
+  colTime: { width: 58 },
+  colElapsed: { width: 80 },
+  colSpot: { width: 52 },
+  colValue: { width: 82 },
+  colActions: { width: 188 },
   right: { textAlign: "right" },
   plate: {
     alignSelf: "flex-start",

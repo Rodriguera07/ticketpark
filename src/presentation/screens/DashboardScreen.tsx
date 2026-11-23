@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   splitRail: {
-    width: 340,
+    width: 290,
     gap: 22,
   },
   pairPanel: {

@@ -21,6 +21,8 @@ export function TicketSwitchRow({ label, description, value, onValueChange, bord
         onValueChange={onValueChange}
         trackColor={{ false: ticketColors.inputBorder, true: ticketColors.accent }}
         thumbColor="#FFFFFF"
+        // react-native-web usa activeThumbColor (padrão verde-água) no estado ligado.
+        {...({ activeThumbColor: "#FFFFFF" } as object)}
         ios_backgroundColor={ticketColors.inputBorder}
       />
     </View>

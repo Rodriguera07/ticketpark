@@ -973,6 +973,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     fontSize: 15,
     color: ticketColors.textPrimary,
     // Remove o contorno de foco padrão do navegador — o "brilho" azul do
