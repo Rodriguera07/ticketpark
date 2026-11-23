@@ -63,9 +63,7 @@ export function Sidebar() {
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
-        <View style={styles.mark}>
-          <BrandLogo size={26} />
-        </View>
+        <BrandLogo size={42} />
         <View style={styles.brandText}>
           <Text style={styles.wordmark} numberOfLines={1}>
             Go Ticket Park
@@ -183,14 +181,6 @@ const styles = StyleSheet.create({
     gap: 11,
     paddingHorizontal: 6,
     marginBottom: 20,
-  },
-  mark: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
   },
   brandText: {
     flex: 1,

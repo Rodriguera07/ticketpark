@@ -240,9 +240,7 @@ export function AuthScreen() {
 
   const brandRow = (
     <View style={styles.brandRow}>
-      <View style={styles.logoChip}>
-        <BrandLogo size={30} />
-      </View>
+      <BrandLogo size={44} />
       <Text style={styles.wordmark}>
         Go <Text style={styles.wordmarkSoft}>Ticket Park</Text>
       </Text>
@@ -443,9 +441,11 @@ export function AuthScreen() {
         <View style={styles.hintRow}>
           <Ionicons name="shield-checkmark-outline" size={14} color={ticketColors.green} />
           <Text style={styles.hintText}>
-            {biometricOn
-              ? "Seus dados ficam criptografados no aparelho e só abrem com biometria ou PIN."
-              : "Seus dados ficam criptografados neste aparelho. Use só em aparelhos seus."}
+            {Platform.OS === "web"
+              ? "O navegador guarda sua senha com segurança. Use só em computadores seus."
+              : biometricOn
+                ? "Seus dados ficam criptografados no aparelho e só abrem com biometria ou PIN."
+                : "Seus dados ficam criptografados neste aparelho. Use só em aparelhos seus."}
           </Text>
         </View>
       )}
@@ -605,14 +605,6 @@ const styles = StyleSheet.create({
 
   // Marca
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  logoChip: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   wordmark: { fontSize: 20, color: "#FFFFFF", fontFamily: F.extra },
   wordmarkSoft: { color: "rgba(255,255,255,0.78)", fontFamily: F.semibold },
 

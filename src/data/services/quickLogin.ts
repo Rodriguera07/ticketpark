@@ -6,6 +6,29 @@ import * as SecureStore from "expo-secure-store";
 const CREDS_KEY = "ticketpark_quick_login";
 const LAST_EMAIL_KEY = "@ticketpark:last_email";
 const isNative = Platform.OS !== "web";
+const WEB_QUICK_EMAIL_KEY = "@ticketpark:web_quick_email";
+
+// Na web não existe cofre do aparelho: a senha fica no gerenciador de senhas
+// do próprio navegador (Credential Management API — Chrome/Edge/Android), que
+// a criptografa e só devolve após o usuário confirmar. Navegadores sem
+// suporte (Safari/Firefox) ficam só com o e-mail lembrado.
+type WebCredentialsApi = {
+  store: (credential: unknown) => Promise<unknown>;
+  get: (options: unknown) => Promise<{ id: string; password?: string } | null>;
+  preventSilentAccess?: () => Promise<void>;
+};
+
+function webCredentials(): WebCredentialsApi | null {
+  if (isNative || typeof window === "undefined") return null;
+  const w = window as unknown as { PasswordCredential?: new (data: unknown) => unknown };
+  const credentials = (navigator as unknown as { credentials?: WebCredentialsApi }).credentials;
+  return w.PasswordCredential && credentials ? credentials : null;
+}
+
+function newWebPasswordCredential(email: string, password: string): unknown {
+  const Ctor = (window as unknown as { PasswordCredential: new (data: unknown) => unknown }).PasswordCredential;
+  return new Ctor({ id: email, password, name: email });
+}
 
 export interface QuickCredentials {
   email: string;
@@ -45,7 +68,7 @@ export async function isBiometricAvailable(): Promise<boolean> {
  * Smart) a senha continua criptografada no Keystore e o login é um toque.
  */
 export async function isQuickLoginSupported(): Promise<boolean> {
-  return isNative;
+  return isNative || webCredentials() !== null;
 }
 
 export async function getBiometricKind(): Promise<BiometricKind> {
@@ -60,7 +83,7 @@ export async function getBiometricKind(): Promise<BiometricKind> {
 }
 
 export async function hasQuickLoginCredentials(): Promise<boolean> {
-  if (!isNative) return false;
+  if (!isNative) return (await getQuickLoginEmail()) !== null;
   try {
     return (await SecureStore.getItemAsync(CREDS_KEY)) !== null;
   } catch {
@@ -70,6 +93,10 @@ export async function hasQuickLoginCredentials(): Promise<boolean> {
 
 /** E-mail da conta com login rápido ativo (só o e-mail — a senha só sai após a biometria). */
 export async function getQuickLoginEmail(): Promise<string | null> {
+  if (!isNative) {
+    if (!webCredentials()) return null;
+    return (await AsyncStorage.getItem(WEB_QUICK_EMAIL_KEY)) || null;
+  }
   const stored = await readRaw();
   return stored?.email ?? null;
 }
@@ -85,12 +112,22 @@ async function readRaw(): Promise<QuickCredentials | null> {
 }
 
 export async function saveQuickLoginCredentials(creds: QuickCredentials): Promise<void> {
-  if (!isNative) return;
+  if (!isNative) {
+    const api = webCredentials();
+    if (!api) return;
+    await api.store(newWebPasswordCredential(creds.email, creds.password));
+    await AsyncStorage.setItem(WEB_QUICK_EMAIL_KEY, creds.email);
+    return;
+  }
   await SecureStore.setItemAsync(CREDS_KEY, JSON.stringify(creds));
 }
 
 export async function clearQuickLoginCredentials(): Promise<void> {
-  if (!isNative) return;
+  if (!isNative) {
+    await AsyncStorage.removeItem(WEB_QUICK_EMAIL_KEY).catch(() => undefined);
+    await webCredentials()?.preventSilentAccess?.().catch(() => undefined);
+    return;
+  }
   try {
     await SecureStore.deleteItemAsync(CREDS_KEY);
   } catch {
@@ -103,6 +140,13 @@ export async function clearQuickLoginCredentials(): Promise<void> {
  * confirmar, devolve as credenciais salvas. null = cancelou/falhou.
  */
 export async function unlockQuickLoginCredentials(): Promise<QuickCredentials | null> {
+  if (!isNative) {
+    const api = webCredentials();
+    if (!api) return null;
+    // O navegador mostra o seletor de conta salva e devolve e-mail + senha.
+    const credential = await api.get({ password: true, mediation: "optional" });
+    return credential?.password ? { email: credential.id, password: credential.password } : null;
+  }
   const creds = await readRaw();
   if (!creds) return null;
   if (!(await isBiometricAvailable())) return creds;

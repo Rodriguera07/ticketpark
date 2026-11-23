@@ -70,9 +70,7 @@ export function DashboardHeroMobile({
     >
       <View style={styles.topRow}>
         <View style={styles.brandGroup}>
-          <View style={styles.logoChip}>
-            <BrandLogo size={26} />
-          </View>
+          <BrandLogo size={42} />
           <View style={styles.flexShrink}>
             <Text style={styles.greeting}>{greeting()}</Text>
             <Text style={styles.userName} numberOfLines={1}>
@@ -196,14 +194,6 @@ const styles = StyleSheet.create({
   mobileHeroCompact: { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   brandGroup: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
-  logoChip: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   greeting: { fontSize: 12, color: "rgba(255,255,255,0.75)", fontFamily: fontFamily("medium") },
   userName: { fontSize: 16, color: "#FFFFFF", fontFamily: fontFamily("extrabold") },
   actionsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
