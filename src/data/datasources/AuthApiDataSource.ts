@@ -3,6 +3,7 @@ import { User } from "@/domain/entities/User";
 import { SESSION_INACTIVITY_TIMEOUT_MS } from "@/shared/constants/auth";
 import { PRIVACY_POLICY_VERSION } from "@/shared/constants/app";
 import { authHeaders } from "@/data/services/authToken";
+import { clearSavedCredentials } from "@/data/services/savedCredentials";
 import { clearSecureToken, getSecureToken, setSecureToken } from "@/data/services/secureToken";
 
 const KEYS = {
@@ -159,5 +160,6 @@ export class AuthApiDataSource {
     await this.postAuthed<{ success: boolean }>("/api/account-provider", { action: "delete" });
     await AsyncStorage.clear();
     await clearSecureToken();
+    await clearSavedCredentials();
   }
 }

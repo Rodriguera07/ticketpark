@@ -23,6 +23,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { APP_NAME, CURRENCY_FORMATTER, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
+import { clearSavedCredentials, getSavedCredentials, saveCredentials } from "@/data/services/savedCredentials";
 
 type Mode = "login" | "register";
 
@@ -141,6 +142,24 @@ export function AuthScreen() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const passwordRef = useRef<TextInput>(null);
+
+  // Preenche e-mail e senha salvos pelo "Lembrar-me" para entrar com um toque.
+  useEffect(() => {
+    let active = true;
+    getSavedCredentials().then((saved) => {
+      if (!active) return;
+      if (saved) {
+        setEmail(saved.email);
+        setPassword(saved.password);
+        setRememberMe(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const floatAnims = useRef(DECORATIVE_TICKETS.map(() => new Animated.Value(0))).current;
 
   useEffect(() => {
@@ -227,6 +246,11 @@ export function AuthScreen() {
         await login(email, password);
       } else {
         await register(email, password);
+      }
+      if (rememberMe) {
+        await saveCredentials({ email: email.trim(), password });
+      } else {
+        await clearSavedCredentials();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível continuar. Tente novamente.");
@@ -318,6 +342,10 @@ export function AuthScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  autoComplete="email"
+                  textContentType="username"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                   onFocus={() => setFocusedField("email")}
                   onBlur={() => setFocusedField(null)}
                   style={styles.input}
@@ -330,8 +358,13 @@ export function AuthScreen() {
               <View style={[styles.inputWrapper, focusedField === "password" && styles.inputWrapperFocused]}>
                 <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
                 <TextInput
+                  ref={passwordRef}
                   value={password}
                   onChangeText={setPassword}
+                  autoComplete="password"
+                  textContentType="password"
+                  returnKeyType="go"
+                  onSubmitEditing={mode === "login" ? handleSubmit : undefined}
                   placeholder="••••••••"
                   placeholderTextColor={ticketColors.textFaint}
                   secureTextEntry={!showPassword}
@@ -541,15 +574,9 @@ export function AuthScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {brandBlock}
 
-        <View style={styles.heroContent}>
-          <Text style={styles.heroEyebrow}>PAINEL DO OPERADOR</Text>
-          <Text style={styles.heroHeadline}>
-            Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
-          </Text>
-          <Text style={styles.heroDescription}>{HERO_DESCRIPTION}</Text>
-
-          {featureListBlock(true)}
-        </View>
+        <Text style={styles.mobileTagline}>
+          Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
+        </Text>
 
         {cardBlock}
         {footerBlock}
@@ -575,6 +602,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 40,
     gap: 20,
+  },
+  mobileTagline: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "800",
+    textAlign: "center",
+    color: ticketColors.pageTitle,
+    marginTop: -4,
   },
   wideRow: {
     flex: 1,
@@ -1016,6 +1051,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 4,
+    shadowColor: ticketColors.accent,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 4,
   },
   submitButtonPressed: {
     opacity: 0.85,
