@@ -26,9 +26,7 @@ private const val TEXT_SCALE = 0.88f
 
 /** Desenha o texto monoespaçado em negrito, preto sobre branco, ocupando toda a largura da bobina. */
 private fun renderReceiptBitmap(text: String): Bitmap {
-  val lines = text.replace("
-", "").trimEnd().split("
-")
+  val lines = text.replace("\r", "").trimEnd().split("\n")
   val paint = Paint().apply {
     // Sem anti-aliasing: térmica só tem preto/branco, cinza vira "apagado".
     isAntiAlias = false
