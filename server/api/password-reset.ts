@@ -2,9 +2,11 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomInt, randomBytes, timingSafeEqual } from "crypto";
 import { getRedis } from "../lib/redis";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { sendEmail } from "../lib/email";
 import { getAccount, saveAccount } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 
 const CODE_TTL_SECONDS = 15 * 60;
 const RESET_TICKET_TTL_SECONDS = 10 * 60;
@@ -55,6 +57,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(405).json({ error: "Método não permitido" });
     return;
   }
+
+  // Limite por IP em todas as etapas: evita spam de e-mails de código e chute do código de 6 dígitos.
+  if (await isRateLimited(res, { name: "pwreset-ip", id: clientIp(req), limit: 15, windowSeconds: 15 * 60 })) return;
 
   const { action } = (req.body ?? {}) as { action?: string };
 
@@ -167,7 +172,7 @@ async function handleVerify(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ verified: true, resetTicket });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro ao verificar o código." });
+    sendServerError(res, error, "Erro ao verificar o código.");
   }
 }
 
@@ -184,7 +189,7 @@ async function handleReset(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: "Informe um e-mail válido." });
     return;
   }
-  if (typeof newPassword !== "string" || newPassword.length < PASSWORD_MIN_LENGTH) {
+  if (typeof newPassword !== "string" || newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > 128) {
     res.status(400).json({ error: `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` });
     return;
   }
@@ -224,6 +229,6 @@ async function handleReset(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível redefinir a senha agora." });
+    sendServerError(res, error, "Não foi possível redefinir a senha agora.");
   }
 }

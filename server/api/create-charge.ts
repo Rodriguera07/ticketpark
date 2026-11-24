@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCardCharge, createPixCharge } from "../lib/mercadopago";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { isPlanId } from "../lib/plans";
 
@@ -86,6 +87,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json(charge);
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao criar a cobrança." });
+    sendServerError(res, error, "Erro inesperado ao criar a cobrança.");
   }
 }

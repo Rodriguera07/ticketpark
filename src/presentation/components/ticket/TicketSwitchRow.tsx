@@ -1,5 +1,6 @@
 import { Switch, StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 interface TicketSwitchRowProps {
   label: string;
@@ -21,7 +22,6 @@ export function TicketSwitchRow({ label, description, value, onValueChange, bord
         onValueChange={onValueChange}
         trackColor={{ false: ticketColors.inputBorder, true: ticketColors.accent }}
         thumbColor="#FFFFFF"
-        // react-native-web usa activeThumbColor (padrão verde-água) no estado ligado.
         {...({ activeThumbColor: "#FFFFFF" } as object)}
         ios_backgroundColor={ticketColors.inputBorder}
       />
@@ -47,12 +47,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textPrimary,
   },
   description: {
     fontSize: 12,
-    fontWeight: "400",
+    fontFamily: FONT_WEIGHTS.regular,
     color: ticketColors.textMuted,
   },
 });

@@ -9,6 +9,9 @@ export interface Reservation {
   // vale para o dia inteiro, não um horário exato).
   scheduledDate: string;
   createdAt: string;
+  // Ordem de criação: 1 = primeira reserva feita, 2 = segunda, etc. Fica
+  // gravado na reserva (não muda se uma anterior for cancelada).
+  number?: number;
 }
 
 export interface NewReservationInput {

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useSegments } from "expo-router";
-import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
+import { LinearGradient } from "expo-linear-gradient";
+import { ticketColors, radius, gradients, ink } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
@@ -63,9 +64,7 @@ export function Sidebar() {
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
-        <View style={styles.mark}>
-          <BrandLogo size={26} />
-        </View>
+        <BrandLogo size={42} />
         <View style={styles.brandText}>
           <Text style={styles.wordmark} numberOfLines={1}>
             Go Ticket Park
@@ -91,7 +90,15 @@ export function Sidebar() {
                   onHoverOut={() => setHoveredSegment(null)}
                   style={[styles.navItem, isActive && styles.navItemActive, isHovered && styles.navItemHovered]}
                 >
-                  <Ionicons name={item.icon} size={19} color={isActive ? "#FFFFFF" : ticketColors.textMuted} />
+                  {isActive && (
+                    <LinearGradient
+                      colors={gradients.signal}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={[StyleSheet.absoluteFill, { borderRadius: radius.sm }]}
+                    />
+                  )}
+                  <Ionicons name={item.icon} size={19} color={isActive ? ink : "#B9B5A8"} />
                   <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{item.label}</Text>
                   {item.badge != null && item.badge > 0 && (
                     <View style={[styles.navBadge, isActive && styles.navBadgeActive]}>
@@ -125,7 +132,7 @@ export function Sidebar() {
           </View>
           <View style={styles.trialCta}>
             <Text style={styles.trialCtaLabel}>Ativar agora</Text>
-            <Ionicons name="arrow-forward" size={13} color={ticketColors.accent} />
+            <Ionicons name="arrow-forward" size={13} color="#FFC933" />
           </View>
         </Pressable>
       )}
@@ -170,9 +177,7 @@ export function Sidebar() {
 const styles = StyleSheet.create({
   container: {
     width: 250,
-    backgroundColor: ticketColors.card,
-    borderRightWidth: 1,
-    borderRightColor: ticketColors.line,
+    backgroundColor: ink,
     paddingHorizontal: 16,
     paddingVertical: 22,
     gap: 4,
@@ -184,14 +189,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     marginBottom: 20,
   },
-  mark: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   brandText: {
     flex: 1,
     minWidth: 0,
@@ -199,20 +196,20 @@ const styles = StyleSheet.create({
   wordmark: {
     fontSize: 15,
     fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    color: "#FFFFFF",
     letterSpacing: -0.3,
   },
   brandSubtitle: {
     fontSize: 11,
     fontFamily: fontFamily("semibold"),
-    color: ticketColors.textFaint,
+    color: "#8E8A7E",
     marginTop: 1,
   },
   sectionLabel: {
     fontSize: 11,
     fontFamily: fontFamily("bold"),
     letterSpacing: 0.6,
-    color: ticketColors.textFaint,
+    color: "#6F6B60",
     paddingHorizontal: 12,
     paddingTop: 14,
     paddingBottom: 8,
@@ -229,42 +226,42 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   navItemActive: {
-    backgroundColor: ticketColors.navy,
+    overflow: "hidden",
   },
   navItemHovered: {
-    backgroundColor: ticketColors.grayBg,
+    backgroundColor: "rgba(255,255,255,0.07)",
   },
   navLabel: {
     flex: 1,
     fontSize: 14,
     fontFamily: fontFamily("semibold"),
-    color: ticketColors.textMuted,
+    color: "#B9B5A8",
   },
   navLabelActive: {
-    color: "#FFFFFF",
+    color: ink,
   },
   navBadge: {
-    backgroundColor: ticketColors.accentMuted,
+    backgroundColor: "rgba(255,255,255,0.12)",
     borderRadius: radius.full,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   navBadgeActive: {
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: "rgba(20,22,27,0.18)",
   },
   navBadgeText: {
     fontSize: 11,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.accent,
+    color: "#FFC933",
   },
   navBadgeTextActive: {
-    color: "#FFFFFF",
+    color: ink,
   },
   spacer: {
     flex: 1,
   },
   trialWidget: {
-    backgroundColor: ticketColors.cardAlt,
+    backgroundColor: "rgba(255,255,255,0.06)",
     borderRadius: radius.lg,
     padding: 16,
     gap: 4,
@@ -274,29 +271,29 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: fontFamily("bold"),
     letterSpacing: 1,
-    color: ticketColors.accent,
+    color: "#FFC933",
   },
   trialDays: {
     fontSize: 18,
     fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    color: "#FFFFFF",
   },
   trialCaption: {
     fontSize: 12,
     fontFamily: fontFamily("medium"),
-    color: ticketColors.textFaint,
+    color: "#8E8A7E",
     marginBottom: 8,
   },
   progressTrack: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: ticketColors.grayBg,
+    backgroundColor: "rgba(255,255,255,0.12)",
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
     borderRadius: 3,
-    backgroundColor: ticketColors.accent,
+    backgroundColor: "#FFB020",
   },
   trialWidgetPressed: {
     opacity: 0.8,
@@ -310,12 +307,12 @@ const styles = StyleSheet.create({
   trialCtaLabel: {
     fontSize: 12,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.accent,
+    color: "#FFC933",
   },
   sidebarFoot: {
     padding: 12,
     borderRadius: radius.lg,
-    backgroundColor: ticketColors.cardAlt,
+    backgroundColor: "rgba(255,255,255,0.06)",
     gap: 10,
   },
   sidebarFootTop: {
@@ -327,14 +324,14 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.sm,
-    backgroundColor: ticketColors.accentAlt,
+    backgroundColor: "#FFB020",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
     fontSize: 14,
     fontFamily: fontFamily("bold"),
-    color: "#FFFFFF",
+    color: ink,
   },
   who: {
     flex: 1,
@@ -343,12 +340,12 @@ const styles = StyleSheet.create({
   whoEmail: {
     fontSize: 13,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.textPrimary,
+    color: "#FFFFFF",
   },
   whoRole: {
     fontSize: 11.5,
     fontFamily: fontFamily("medium"),
-    color: ticketColors.textFaint,
+    color: "#8E8A7E",
   },
   logoutRow: {
     flexDirection: "row",
@@ -357,7 +354,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 10,
     borderRadius: radius.sm,
-    backgroundColor: ticketColors.dangerBg,
+    backgroundColor: "rgba(220,38,38,0.16)",
   },
   logoutRowPressed: {
     opacity: 0.7,
@@ -365,6 +362,6 @@ const styles = StyleSheet.create({
   logoutLabel: {
     fontSize: 12.5,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.danger,
+    color: "#FF8A80",
   },
 });

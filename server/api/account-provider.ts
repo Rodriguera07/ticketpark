@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { getAccount, getAccountById } from "../lib/accountStore";
 import { requireAuth } from "../lib/auth";
 import { addConsentRecord, hasAcceptedVersion, PRIVACY_POLICY_VERSION } from "../lib/consentStore";
 import { deleteAccountData } from "../lib/accountDeletion";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 
 /**
  * Endpoint "canivete suíço" de conta — junta 4 ações relacionadas num só
@@ -46,11 +48,14 @@ async function handleCheckProvider(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // Esta checagem revela se um e-mail tem conta: limitar impede varredura de e-mails.
+  if (await isRateLimited(res, { name: "provider-ip", id: clientIp(req), limit: 20, windowSeconds: 15 * 60 })) return;
+
   try {
     const account = await getAccount(email);
     res.status(200).json({ canReset: account?.provider === "password" });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível verificar a conta agora." });
+    sendServerError(res, error, "Não foi possível verificar a conta agora.");
   }
 }
 
@@ -67,7 +72,7 @@ async function handleCheckConsent(req: VercelRequest, res: VercelResponse) {
     const accepted = await hasAcceptedVersion(accountId, PRIVACY_POLICY_VERSION);
     res.status(200).json({ accepted, version: PRIVACY_POLICY_VERSION });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível verificar o consentimento agora." });
+    sendServerError(res, error, "Não foi possível verificar o consentimento agora.");
   }
 }
 
@@ -91,7 +96,7 @@ async function handleAcceptConsent(req: VercelRequest, res: VercelResponse) {
     });
     res.status(200).json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível registrar o aceite agora." });
+    sendServerError(res, error, "Não foi possível registrar o aceite agora.");
   }
 }
 
@@ -115,6 +120,6 @@ async function handleDeleteAccount(req: VercelRequest, res: VercelResponse) {
     await deleteAccountData(accountId, account.email);
     res.status(200).json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível excluir a conta agora." });
+    sendServerError(res, error, "Não foi possível excluir a conta agora.");
   }
 }

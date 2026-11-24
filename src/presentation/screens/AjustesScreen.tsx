@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ScreenHeader } from "@/presentation/components/ScreenHeader";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,6 +24,7 @@ import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutCon
 import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { formatCurrencyInput, formatDurationBadge, maskCnpj, parseCurrencyInput, sanitizeCurrencyInput } from "@/shared/utils/formatters";
 import { openSupportEmail, openSupportWhatsApp } from "@/shared/utils/support";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 type AjustesTab = "tarifa" | "comprovante" | "conta";
 
@@ -554,27 +556,25 @@ export function AjustesScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={isWideWeb ? ["top"] : []}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}
           keyboardShouldPersistTaps="handled"
         >
-          {isWideWeb ? (
-            <View style={styles.pageHeadRow}>
-              <View>
-                <Text style={styles.title}>Ajustes</Text>
-                <Text style={styles.subtitle}>
-                  Defina como o {APP_NAME} cobra cada veículo e o que sai no comprovante.
-                </Text>
-              </View>
-              <Pressable style={styles.secondaryHeaderButton} onPress={() => router.push("/(tabs)")}>
-                <Text style={styles.secondaryHeaderButtonLabel}>Ver painel</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={styles.title}>Ajustes</Text>
-          )}
+          <ScreenHeader
+            eyebrow="AJUSTES"
+            title="Configurações"
+            subtitle={`Defina como o ${APP_NAME} cobra cada veículo e o que sai no comprovante.`}
+            wide={isWideWeb}
+            action={
+              isWideWeb ? (
+                <Pressable style={styles.headerGhostButton} onPress={() => router.push("/(tabs)")}>
+                  <Text style={styles.headerGhostButtonLabel}>Ver painel</Text>
+                </Pressable>
+              ) : undefined
+            }
+          />
 
           {!isWideWeb && (
             <View style={styles.tabsRow}>
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
@@ -701,6 +701,17 @@ const styles = StyleSheet.create({
     color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
+  headerGhostButton: {
+    height: 42,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.22)",
+  },
+  headerGhostButtonLabel: { fontSize: 14, color: "#FFFFFF", fontFamily: FONT_WEIGHTS.bold },
   secondaryHeaderButton: {
     height: 42,
     paddingHorizontal: 16,
@@ -713,7 +724,7 @@ const styles = StyleSheet.create({
   },
   secondaryHeaderButtonLabel: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   tabsRow: {
@@ -734,32 +745,32 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 13.5,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
   tabLabelActive: {
     color: ticketColors.accentText,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   captionCenter: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
     textAlign: "center",
   },
   counter: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textFaint,
     textAlign: "right",
     marginTop: -8,
@@ -776,7 +787,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   chipsRow: {
@@ -798,7 +809,7 @@ const styles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textMuted,
   },
   chipLabelActive: {
@@ -826,12 +837,12 @@ const styles = StyleSheet.create({
   },
   trialTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   trialButton: {
@@ -842,7 +853,7 @@ const styles = StyleSheet.create({
   },
   trialButtonLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.accentText,
   },
   heroGoldCard: {
@@ -853,20 +864,20 @@ const styles = StyleSheet.create({
   },
   heroEyebrow: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     textTransform: "uppercase",
     color: "rgba(255, 255, 255, 0.75)",
   },
   heroValue: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.accentText,
     marginTop: 2,
   },
   heroSub: {
     fontSize: 12.5,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: "rgba(255, 255, 255, 0.85)",
   },
   heroFootRow: {
@@ -881,7 +892,7 @@ const styles = StyleSheet.create({
   },
   heroFootText: {
     fontSize: 12.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.accentText,
   },
   statsGrid: {
@@ -913,14 +924,14 @@ const styles = StyleSheet.create({
   },
   statEyebrowLight: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     textTransform: "uppercase",
     color: ticketColors.textFaint,
   },
   statValueLight: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   statSubRow: {
@@ -936,24 +947,24 @@ const styles = StyleSheet.create({
   },
   statSubLight: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   statEyebrowGold: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     textTransform: "uppercase",
     color: "rgba(255, 255, 255, 0.75)",
   },
   statValueGold: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.accentText,
   },
   statSubGold: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: "rgba(255, 255, 255, 0.85)",
   },
   statDarkIcon: {
@@ -971,12 +982,12 @@ const styles = StyleSheet.create({
   },
   statDarkTitle: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: "#FFFFFF",
   },
   statDarkSubtitle: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: "rgba(255, 255, 255, 0.55)",
   },
   statDarkButton: {
@@ -987,7 +998,7 @@ const styles = StyleSheet.create({
   },
   statDarkButtonLabel: {
     fontSize: 12.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.accentText,
   },
   wideCols: {
@@ -1020,12 +1031,12 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   accountEmail: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   footerRow: {

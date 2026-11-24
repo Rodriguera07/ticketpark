@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { getAccountById } from "../lib/accountStore";
 import { getSubscriptionRecord } from "../lib/subscriptionStore";
@@ -103,7 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const notifications = await getNotifications(accountId);
       res.status(200).json({ notifications });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar notificações" });
+      sendServerError(res, error, "Erro inesperado ao consultar notificações");
     }
     return;
   }
@@ -125,7 +126,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await saveNotifications(accountId, updated);
       res.status(200).json({ notifications: updated });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao atualizar notificações" });
+      sendServerError(res, error, "Erro inesperado ao atualizar notificações");
     }
     return;
   }

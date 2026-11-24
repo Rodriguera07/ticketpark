@@ -1,0 +1,3 @@
+#!/bin/sh
+# GitGuard: bloqueia commits com segredos (ver scripts/secret-scan.js)
+node scripts/secret-scan.js || exit 1

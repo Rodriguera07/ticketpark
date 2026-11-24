@@ -8,6 +8,7 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { APP_NAME } from "@/shared/constants/app";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 /**
  * Gate bloqueante de consentimento — cai aqui toda conta autenticada sem
@@ -92,19 +93,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     lineHeight: 20,
   },
   paragraph: {
     fontSize: 13.5,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   linkRow: {
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.link,
   },
   checkboxRow: {
@@ -138,12 +139,12 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.pageTitle,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.danger,
   },
   logoutRow: {
@@ -152,7 +153,7 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.pageTitleMuted,
     textDecorationLine: "underline",
   },

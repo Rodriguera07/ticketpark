@@ -5,11 +5,11 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
 
-// Projeto "ticketpark-app" na Vercel (rodrigos-projects-49d47660), alias
-// estável https://ticketpark-app.vercel.app.
-const VERCEL_PROJECT_ID = "prj_1h37V9FnSv8G2m7UfdWKcTrH8SVD";
-const VERCEL_ORG_ID = "team_QfLe6213t020rN9ehPHxRiYG";
-const STABLE_ALIAS = "ticketpark-app.vercel.app";
+// Projeto "ticketpark-web" na Vercel (equipe "Rodrigo's projects",
+// rodrigos-projects-7abd7244) — domínio https://ticketpark-web.vercel.app,
+// atualizado automaticamente por todo deploy de produção.
+const VERCEL_PROJECT_ID = "prj_ACGxB3TmKKPDcNkrVvZWigAAlswj";
+const VERCEL_ORG_ID = "team_bNI3knS08aWukt3Z1Kc91ETm";
 
 // --clear evita um bug real que já mordeu: o Metro cacheia o bundle
 // transformado por arquivo e não invalida quando só o *valor* de uma env var
@@ -29,27 +29,36 @@ writeFileSync(path.join(dist, ".vercelignore"), "!assets/node_modules\n!assets/n
 // trocando de tela), mas sem cleanUrls a Vercel só serve esses arquivos no
 // caminho literal "/auth.html". Um F5 (carregamento direto do servidor) em
 // "/auth" dá 404 porque a Vercel nunca tenta completar com ".html" sozinha.
-writeFileSync(path.join(dist, "vercel.json"), JSON.stringify({ cleanUrls: true }));
+writeFileSync(path.join(dist, "vercel.json"), JSON.stringify({
+    cleanUrls: true,
+    // Cabeçalhos de segurança: anti-clickjacking, anti-sniffing de MIME, HSTS,
+    // referrer enxuto e recursos sensíveis do navegador desligados.
+    headers: [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+        ],
+      },
+    ],
+  }));
 
 // expo export recria dist/ do zero a cada vez, apagando o .vercel/project.json
-// que vincula ao projeto "ticketpark-app" — sem isso a Vercel cria um projeto
+// que vincula ao projeto "ticketpark-web" — sem isso a Vercel cria um projeto
 // novo (e vazio) chamado "dist" a cada deploy em vez de atualizar o existente.
 mkdirSync(path.join(dist, ".vercel"), { recursive: true });
 writeFileSync(
   path.join(dist, ".vercel", "project.json"),
-  JSON.stringify({ projectId: VERCEL_PROJECT_ID, orgId: VERCEL_ORG_ID, projectName: "ticketpark-app" })
+  JSON.stringify({ projectId: VERCEL_PROJECT_ID, orgId: VERCEL_ORG_ID, projectName: "ticketpark-web" })
 );
 
 const deployOutput = execFileSync("npx", ["vercel", "--prod", "--yes"], { cwd: dist, encoding: "utf8", shell: true });
 process.stdout.write(deployOutput);
 
-// O alias fixo não segue deploys novos sozinho — sem repetir esse comando,
-// https://ticketpark-app.vercel.app continuaria servindo o build anterior.
-// A saída mistura texto de progresso com um bloco JSON no final; extrai só o JSON.
 const jsonBlock = deployOutput.slice(deployOutput.indexOf("{"), deployOutput.lastIndexOf("}") + 1);
-const deploymentUrl = JSON.parse(jsonBlock).deployment.url;
-execFileSync("npx", ["vercel", "alias", "set", deploymentUrl, STABLE_ALIAS], {
-  cwd: dist,
-  stdio: "inherit",
-  shell: true,
-});
+console.log("Deploy publicado:", JSON.parse(jsonBlock).deployment.url, "→ https://ticketpark-web.vercel.app");

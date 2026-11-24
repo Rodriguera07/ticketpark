@@ -7,6 +7,24 @@ web-build/
 *.log
 .DS_Store
 *.pem
-.env
 expo-env.d.ts
 *.apk
+
+# Segredos e credenciais — nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+service-account*.json
+google-services.json
+.vercel/
+.claude/settings.local.json
+
+# Build nativo / caches
+modules/**/android/.gradle/
+modules/**/android/build/
+.gradle/

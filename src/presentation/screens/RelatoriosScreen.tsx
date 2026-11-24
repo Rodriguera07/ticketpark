@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ScreenHeader } from "@/presentation/components/ScreenHeader";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -18,6 +19,7 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { endOfDay, formatDateShort, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 type QuickFilterKey = "daily" | "weekly" | "monthly";
 type ActivePicker = "start" | "end" | null;
@@ -80,6 +82,8 @@ export function RelatoriosScreen() {
       try {
         const result = await getPeriodReport(startDate, endDate);
         if (!cancelled) setReport(result);
+      } catch {
+        // Sem conexão: mantém a última prévia em vez de estourar erro.
       } finally {
         if (!cancelled) setReportLoading(false);
       }
@@ -307,12 +311,14 @@ export function RelatoriosScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={isWideWeb ? ["top"] : []}>
       <ScrollView contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}>
-        <View>
-          <Text style={styles.title}>Relatórios</Text>
-          <Text style={styles.subtitle}>Escolha o período e imprima na bobina, ou baixe em PDF</Text>
-        </View>
+        <ScreenHeader
+          eyebrow="RELATÓRIOS"
+          title="Resumo do período"
+          subtitle="Escolha o período e imprima na bobina, ou baixe em PDF."
+          wide={isWideWeb}
+        />
 
         {isWideWeb ? (
           <View style={styles.wideCols}>
@@ -366,23 +372,23 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   dividerLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textFaint,
     textAlign: "center",
     marginVertical: 4,
@@ -405,12 +411,12 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
   dateValue: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   actionsRow: {
@@ -445,7 +451,7 @@ const styles = StyleSheet.create({
   },
   previewEyebrow: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -463,13 +469,13 @@ const styles = StyleSheet.create({
   },
   liveLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     color: ticketColors.green,
   },
   previewLoading: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     textAlign: "center",
     paddingVertical: 40,

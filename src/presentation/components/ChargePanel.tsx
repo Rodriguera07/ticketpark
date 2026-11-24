@@ -11,6 +11,7 @@ import { CardType, cardBrandLabel, cardPaymentMethodId, detectCardBrand, support
 import { maskCardExpiry, maskCardNumber } from "@/shared/utils/formatters";
 import { CheckoutMethod } from "@/shared/constants/payments";
 import { PlanId } from "@/domain/entities/Subscription";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 const POLL_INTERVAL_MS = 3000;
 const chargeApiClient = new ChargeApiClient();
@@ -336,12 +337,12 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   bodyText: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textPrimary,
   },
   qrImage: {
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
   },
   countdownText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
     textAlign: "center",
   },
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: ticketColors.danger,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     textAlign: "center",
   },
   cardRow: {
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
   },
   cardTypeLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textMuted,
   },
   cardTypeLabelActive: {
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
   },
   hintText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
 });

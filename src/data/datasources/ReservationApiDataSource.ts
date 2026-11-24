@@ -6,6 +6,19 @@ interface ApiErrorBody {
   error?: string;
 }
 
+// Reservas antigas (criadas antes da numeração) recebem número pela ordem de
+// createdAt, continuando depois do maior número já existente.
+function withReservationNumbers(reservations: Reservation[]): Reservation[] {
+  let next = reservations.reduce((max, reservation) => Math.max(max, reservation.number ?? 0), 0) + 1;
+  const missing = reservations
+    .filter((reservation) => reservation.number == null)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const assigned = new Map(missing.map((reservation) => [reservation.id, next++]));
+  return reservations.map((reservation) =>
+    reservation.number != null ? reservation : { ...reservation, number: assigned.get(reservation.id) }
+  );
+}
+
 /**
  * Reservas centralizadas no backend (server/api/reservations), por conta —
  * mesmo padrão do TicketApiDataSource: id e o array inteiro são
@@ -44,7 +57,7 @@ export class ReservationApiDataSource {
     if (!response.ok) {
       throw new Error(data?.error ?? "Não foi possível carregar as reservas agora.");
     }
-    return data?.reservations ?? [];
+    return withReservationNumbers(data?.reservations ?? []);
   }
 
   private async saveAll(reservations: Reservation[]): Promise<void> {
@@ -67,7 +80,9 @@ export class ReservationApiDataSource {
 
   async list(): Promise<Reservation[]> {
     const reservations = await this.getAll();
-    return [...reservations].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+    return [...reservations].sort(
+      (a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || (a.number ?? 0) - (b.number ?? 0)
+    );
   }
 
   async create(input: NewReservationInput): Promise<Reservation> {
@@ -79,6 +94,7 @@ export class ReservationApiDataSource {
       vehicleType: input.vehicleType,
       scheduledDate: input.scheduledDate,
       createdAt: new Date().toISOString(),
+      number: reservations.reduce((max, item) => Math.max(max, item.number ?? 0), 0) + 1,
     };
 
     await this.saveAll([...reservations, reservation]);

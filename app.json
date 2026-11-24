@@ -3,16 +3,16 @@
     "name": "Go Ticket Park",
     "slug": "ticketpark",
     "scheme": "ticketpark",
-    "version": "2.1.4",
+    "version": "2.2.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
-    "backgroundColor": "#E7E9F4",
+    "backgroundColor": "#F4F1EA",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#E7E9F4"
+      "backgroundColor": "#F4F1EA"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -20,12 +20,12 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ticketpark.app",
-      "buildNumber": "2.1.3"
+      "buildNumber": "2.2.2"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#E7E9F4"
+        "backgroundColor": "#F4F1EA"
       },
       "package": "com.ticketpark.app",
       "versionCode": 1,
@@ -53,6 +53,10 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Use o Face ID para entrar rapidamente no Go Ticket Park." }
+      ],
       "./plugins/withCieloSmart.js",
       [
         "expo-build-properties",

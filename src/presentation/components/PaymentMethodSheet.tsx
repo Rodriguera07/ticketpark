@@ -4,6 +4,7 @@ import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { PaymentMethod } from "@/domain/entities/Ticket";
 import { PAYMENT_METHOD_ICON, PAYMENT_METHOD_LABEL, PAYMENT_METHOD_ORDER } from "@/shared/constants/paymentMethods";
 import { formatPlate } from "@/shared/utils/formatters";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 interface PaymentMethodSheetProps {
   visible: boolean;
@@ -76,12 +77,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
     marginTop: 2,
   },
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
   optionLabel: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
 });

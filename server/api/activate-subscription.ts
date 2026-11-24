@@ -3,6 +3,7 @@ import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { activateSubscription, claimPayment, getSubscriptionRecord } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { PLAN_TABLE } from "../lib/plans";
 
@@ -65,6 +66,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await notifyPaymentConfirmed(accountId, subscription);
     res.status(200).json({ subscription });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao ativar a assinatura." });
+    sendServerError(res, error, "Erro inesperado ao ativar a assinatura.");
   }
 }

@@ -1,10 +1,12 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
+import { sendServerError, EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "../lib/errors";
 import { createAccountIfAbsent } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
 import { createSessionToken } from "../lib/sessionToken";
 import { addConsentRecord } from "../lib/consentStore";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -27,12 +29,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     password?: string;
     acceptedPrivacyPolicyVersion?: string;
   };
-  if (typeof email !== "string" || !email.includes("@")) {
+  if (typeof email !== "string" || !email.includes("@") || email.length > EMAIL_MAX_LENGTH) {
     res.status(400).json({ error: "Informe um e-mail válido." });
     return;
   }
-  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
-    res.status(400).json({ error: `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.` });
+  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    res.status(400).json({ error: `A senha deve ter entre ${PASSWORD_MIN_LENGTH} e ${PASSWORD_MAX_LENGTH} caracteres.` });
     return;
   }
   if (typeof acceptedPrivacyPolicyVersion !== "string" || acceptedPrivacyPolicyVersion.length === 0) {
@@ -41,6 +43,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+
+  // Barra criação em massa de contas (spam/abuso do período grátis).
+  if (await isRateLimited(res, { name: "register-ip", id: clientIp(req), limit: 5, windowSeconds: 60 * 60 })) return;
 
   try {
     const salt = await generateSalt();
@@ -72,6 +77,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível criar a conta agora." });
+    sendServerError(res, error, "Não foi possível criar a conta agora.");
   }
 }

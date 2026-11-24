@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScreenHeader } from "@/presentation/components/ScreenHeader";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +11,7 @@ import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { endOfDay, formatDateTimeShort, formatDurationBadge, formatPlate, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { FONT_WEIGHTS } from "@/presentation/theme/fonts";
 
 type PeriodFilter = "today" | "7d" | "30d" | "all";
 type VehicleFilter = "all" | VehicleType;
@@ -229,6 +231,8 @@ export function HistoricoScreen() {
     setLoading(true);
     try {
       setHistory(await getTicketHistory());
+    } catch {
+      // Sem internet/servidor: mostra a lista vazia em vez de derrubar a tela.
     } finally {
       setLoading(false);
     }
@@ -399,17 +403,23 @@ export function HistoricoScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={styles.safeArea} edges={isWideWeb ? ["top"] : []}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.title}>Histórico</Text>
-            <Text style={styles.subtitle}>Veículos que já saíram do pátio</Text>
-          </View>
-          <Pressable onPress={handleExport} disabled={exporting} hitSlop={8} style={styles.exportButton}>
-            <Ionicons name="download-outline" size={20} color={ticketColors.textPrimary} />
-          </Pressable>
-        </View>
+        <ScreenHeader
+          eyebrow="HISTÓRICO"
+          title="Veículos que saíram"
+          subtitle="Consulte, filtre e exporte as saídas do pátio."
+          wide={isWideWeb}
+          chips={[
+            { icon: "exit-outline", value: String(stats.count), label: stats.count === 1 ? "saída" : "saídas" },
+            { icon: "wallet-outline", value: CURRENCY_FORMATTER.format(stats.revenue), label: "faturado" },
+          ]}
+          action={
+            <Pressable onPress={handleExport} disabled={exporting} hitSlop={8} style={styles.exportButton} accessibilityLabel="Exportar histórico">
+              <Ionicons name="download-outline" size={20} color="#FFFFFF" />
+            </Pressable>
+          }
+        />
 
         {isWideWeb ? (
           <>
@@ -516,24 +526,22 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
   exportButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: ticketColors.grayBg,
-    borderWidth: 1,
-    borderColor: ticketColors.line,
+    backgroundColor: "rgba(255,255,255,0.16)",
   },
   searchWrapper: {
     flexDirection: "row",
@@ -597,13 +605,13 @@ const styles = StyleSheet.create({
   },
   groupHeaderLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 0.5,
     color: ticketColors.pageTitleMuted,
   },
   groupHeaderTotal: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.pageTitle,
   },
   wideGroupCard: {
@@ -628,7 +636,7 @@ const styles = StyleSheet.create({
   tableHeaderVehicle: {
     flex: 1.3,
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -648,12 +656,12 @@ const styles = StyleSheet.create({
   },
   tableHeaderLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.pageTitleMuted,
   },
   tableHeaderLabelActive: {
     color: ticketColors.accent,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
   },
   loadingState: {
     alignItems: "center",
@@ -704,14 +712,14 @@ const statBarStyles = StyleSheet.create({
   },
   cellLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     letterSpacing: 1,
     color: ticketColors.textFaint,
     textTransform: "uppercase",
   },
   cellValue: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   cellValueCompact: {
@@ -736,7 +744,7 @@ const chipStyles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.pageTitleMuted,
   },
   chipLabelActive: {
@@ -771,7 +779,7 @@ const wideRowStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -788,7 +796,7 @@ const wideRowStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: FONT_WEIGHTS.medium,
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -804,7 +812,7 @@ const wideRowStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -817,7 +825,7 @@ const wideRowStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -833,7 +841,7 @@ const wideRowStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
 });
@@ -865,7 +873,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -880,7 +888,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: FONT_WEIGHTS.extrabold,
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -896,7 +904,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
   divider: {
@@ -911,7 +919,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: FONT_WEIGHTS.semibold,
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -928,7 +936,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -945,7 +953,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   warningText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: FONT_WEIGHTS.bold,
     color: ticketColors.danger,
     flex: 1,
   },

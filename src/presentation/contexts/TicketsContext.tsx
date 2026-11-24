@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
-import { AppState, AppStateStatus } from "react-native";
+import { AppState, AppStateStatus, Platform } from "react-native";
 import { CieloPaymentProof, NewTicketInput, PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { calculateTicketAmount, PricingConfigInput } from "@/domain/entities/PricingCalculator";
 import { PeriodReport } from "@/domain/entities/Report";
@@ -157,9 +157,16 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   // só cobre o instante entre logout e o redirecionamento para /auth.
   const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
 
+  // Contador de mutações locais (entrada/saída otimistas): um refresh que começou antes
+  // de uma mutação traria a lista velha e apagaria o veículo recém-lançado da tela.
+  const mutationSeq = useRef(0);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
+
   const refresh = useCallback(async () => {
     if (!useCases) return;
+    const startedAtSeq = mutationSeq.current;
     const overview = await useCases.getDashboardOverviewUseCase.execute();
+    if (startedAtSeq !== mutationSeq.current) return;
     setTickets(overview.tickets);
     setAccumulatedRevenue(overview.accumulatedRevenue);
     setTodayRevenue(overview.todayRevenue);
@@ -174,8 +181,15 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await refresh();
-      setLoading(false);
+      try {
+        await refresh();
+      } catch {
+        // Sem internet/servidor fora do ar: abre o painel vazio em vez de
+        // estourar erro — o próximo refresh (foco do app, ação do usuário)
+        // tenta de novo.
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [refresh]);
 
@@ -187,11 +201,38 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
       appState.current = nextState;
       if (cameToForeground) {
-        refresh();
+        refresh().catch(() => undefined);
       }
     });
     return () => subscription.remove();
   }, [refresh]);
+
+  // Sincronização automática: sem isso, entradas/saídas feitas em outra aba/aparelho só
+  // apareciam com F5. Reconsulta a cada 15s com a aba visível e ao voltar o foco na web.
+  useEffect(() => {
+    if (!useCases) return;
+    const sync = () => {
+      if (refreshInFlight.current) return;
+      if (Platform.OS === "web" && typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const run = refresh()
+        .catch(() => undefined)
+        .finally(() => {
+          refreshInFlight.current = null;
+        });
+      refreshInFlight.current = run;
+    };
+    const interval = setInterval(sync, 15000);
+    const cleanups: Array<() => void> = [() => clearInterval(interval)];
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.addEventListener("focus", sync);
+      document.addEventListener("visibilitychange", sync);
+      cleanups.push(() => {
+        window.removeEventListener("focus", sync);
+        document.removeEventListener("visibilitychange", sync);
+      });
+    }
+    return () => cleanups.forEach((fn) => fn());
+  }, [useCases, refresh]);
 
   const registerEntry = useCallback(
     async (input: NewTicketInput) => {
@@ -201,7 +242,12 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       setRegistering(true);
       try {
         const ticket = await useCases.registerVehicleEntryUseCase.execute(input);
-        await refresh();
+        // Mostra o veículo na hora (entrada mais recente primeiro, como no overview) e
+        // concilia totais/estatísticas em segundo plano, sem segurar a tela de entrada.
+        mutationSeq.current += 1;
+        setTickets((current) => [ticket, ...current.filter((item) => item.id !== ticket.id)]);
+        setTodayEntriesCount((count) => count + 1);
+        refresh().catch(() => undefined);
         return ticket;
       } finally {
         setRegistering(false);
@@ -280,6 +326,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // Remove o ticket da lista local na hora, sem esperar o refresh —
         // as estatísticas agregadas (faturamento, saídas recentes etc.)
         // sincronizam em segundo plano logo abaixo.
+        mutationSeq.current += 1;
         setTickets((current) => current.filter((ticket) => ticket.id !== id));
         refresh().catch(() => {});
         return finalized;
@@ -305,6 +352,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // que aciona a Cielo de verdade (ver finalizeTicket acima).
         const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, "cash");
         const finalizedIds = new Set(finalized.map((ticket) => ticket.id));
+        mutationSeq.current += 1;
         setTickets((current) => current.filter((ticket) => !finalizedIds.has(ticket.id)));
         refresh().catch(() => {});
         return finalized;

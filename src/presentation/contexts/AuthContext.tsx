@@ -13,6 +13,7 @@ import { DeleteAccountUseCase } from "@/domain/usecases/DeleteAccountUseCase";
 import { AuthApiDataSource } from "@/data/datasources/AuthApiDataSource";
 import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
 import { PasswordResetApiClient } from "@/data/services/PasswordResetApiClient";
+import { clearLastEmail, clearQuickLoginCredentials, onLoggedOut } from "@/data/services/quickLogin";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
 const authRepository = new AuthRepositoryImpl(new AuthApiDataSource());
@@ -80,7 +81,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const currentUser = await getCurrentUserUseCase.execute();
+      let currentUser: User | null = null;
+      try {
+        currentUser = await getCurrentUserUseCase.execute();
+      } catch {
+        currentUser = null;
+      }
       setUser(currentUser);
       setLoading(false);
       await ensureConsentChecked(currentUser);
@@ -94,10 +100,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
       appState.current = nextState;
       if (cameToForeground) {
-        getCurrentUserUseCase.execute().then((nextUser) => {
-          setUser(nextUser);
-          ensureConsentChecked(nextUser);
-        });
+        getCurrentUserUseCase
+          .execute()
+          .then((nextUser) => {
+            setUser(nextUser);
+            ensureConsentChecked(nextUser);
+          })
+          .catch(() => undefined);
       }
     });
     return () => subscription.remove();
@@ -132,6 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     await logoutUserUseCase.execute();
+    await onLoggedOut();
     setUser(null);
     setNeedsConsent(false);
     consentCheckedForUserId.current = null;
@@ -144,6 +154,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const deleteAccount = useCallback(async () => {
     await deleteAccountUseCase.execute();
+    await clearQuickLoginCredentials();
+    await clearLastEmail().catch(() => undefined);
     setUser(null);
     setNeedsConsent(false);
     consentCheckedForUserId.current = null;

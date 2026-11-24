@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Reservation } from "@/domain/entities/Reservation";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
-import { formatPlate, formatReservationDateLabel, vehicleTypeLabel } from "@/shared/utils/formatters";
+import { formatPlate, formatReservationDateLabel, reservationOrdinal, vehicleTypeLabel } from "@/shared/utils/formatters";
 
 interface UpcomingReservationsPanelProps {
   reservations: Reservation[];
@@ -69,7 +69,14 @@ function ReservationRow({
           />
         </View>
         <View style={styles.rowInfo}>
-          <Text style={styles.plate}>{formatPlate(reservation.plate)}</Text>
+          <View style={styles.plateRow}>
+            <Text style={styles.plate}>{formatPlate(reservation.plate)}</Text>
+            {reservation.number ? (
+              <View style={styles.orderBadge}>
+                <Text style={styles.orderBadgeText}>{reservationOrdinal(reservation.number)} reserva</Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.model} numberOfLines={1}>
             {reservation.vehicleModel ? `${reservation.vehicleModel} · ` : ""}
             {vehicleTypeLabel(reservation.vehicleType)}
@@ -206,6 +213,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  plateRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  orderBadge: {
+    borderRadius: 999,
+    backgroundColor: ticketColors.accentMuted,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  orderBadgeText: { fontSize: 10, fontFamily: fontFamily("bold"), color: ticketColors.accent },
   dateBadge: {
     flexDirection: "row",
     alignItems: "center",

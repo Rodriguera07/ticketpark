@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, ViewStyle } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Polyline } from "react-native-svg";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
@@ -33,6 +34,9 @@ interface DashboardStatCardProps {
   sparkline?: number[];
 }
 
+// Transição suave de hover — só existe na web (RN nativo ignora a prop).
+const webTransition = { transitionProperty: "transform, box-shadow", transitionDuration: "180ms" } as unknown as ViewStyle;
+
 const SPARK_WIDTH = 72;
 const SPARK_HEIGHT = 22;
 
@@ -55,9 +59,14 @@ function buildSparklinePoints(values: number[]): string {
 export function DashboardStatCard({ icon, label, value, caption, tone = "blue", style, trend, sparkline }: DashboardStatCardProps) {
   const toneColors = TONE_COLORS[tone];
   const showSparkline = sparkline != null && sparkline.length > 1;
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <View style={[styles.card, style]}>
+    <Pressable
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={[styles.card, style, hovered && styles.cardHovered, webTransition]}
+    >
       {trend && (
         <View style={[styles.trendChip, trend.direction === "up" ? styles.trendChipUp : styles.trendChipDown]}>
           <Ionicons
@@ -96,11 +105,16 @@ export function DashboardStatCard({ icon, label, value, caption, tone = "blue", 
           </Svg>
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  cardHovered: {
+    transform: [{ translateY: -4 }],
+    shadowOpacity: 0.16,
+    shadowRadius: 28,
+  },
   card: {
     flexGrow: 1,
     flexBasis: 220,
