@@ -21,8 +21,8 @@ private class WithoutPaperException :
 
 private const val PAPER_WIDTH_PX = 384 // bobina de 58mm
 private const val MIN_COLUMNS = 32
-private const val FEED_LINES = 3
-private const val TEXT_SCALE = 0.78f
+private const val FEED_LINES = 2
+private const val TEXT_SCALE = 0.88f
 
 /** Desenha o texto monoespaçado em negrito, preto sobre branco, ocupando toda a largura da bobina. */
 private fun renderReceiptBitmap(text: String): Bitmap {
@@ -41,13 +41,14 @@ private fun renderReceiptBitmap(text: String): Bitmap {
   val columns = maxOf(MIN_COLUMNS, lines.maxOf { it.length })
   paint.textSize = 20f
   val advance = paint.measureText("M").coerceAtLeast(1f)
-  // 85% da largura: texto menor, centralizado na bobina (a margem some do corte da cabeça).
+  // Mantém margens de segurança para a cabeça térmica sem deixar as letras pequenas.
   paint.textSize = (20f * PAPER_WIDTH_PX * TEXT_SCALE / (advance * columns)).coerceIn(10f, 30f)
   paint.strokeWidth = paint.textSize * 0.09f
-  val offsetX = (PAPER_WIDTH_PX - advance * (paint.textSize / 20f) * columns) / 2f
+  // Mede de novo no tamanho final (o avanço não escala de forma exatamente linear) e centraliza o bloco.
+  val offsetX = (PAPER_WIDTH_PX - paint.measureText("M".repeat(columns))) / 2f
 
   val metrics = paint.fontMetrics
-  val lineHeight = metrics.descent - metrics.ascent + 4f
+  val lineHeight = metrics.descent - metrics.ascent + 1f
   val height = (lineHeight * (lines.size + FEED_LINES)).toInt() + 8
 
   val bitmap = Bitmap.createBitmap(PAPER_WIDTH_PX, height, Bitmap.Config.ARGB_8888)

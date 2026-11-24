@@ -322,8 +322,8 @@ function renderThermalHtml(bodyText: string): string {
     `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" />` +
     `<meta name="viewport" content="width=device-width, initial-scale=1" /><title>Comprovante</title>` +
     `<style>@page{size:58mm auto;margin:0}*{color:#000!important;background:#fff!important}` +
-    `html,body{margin:0;padding:0}body{width:58mm;padding:2mm 2mm 8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
-    `pre{margin:0;font-family:"Courier New",Courier,monospace;font-size:10px;line-height:1.25;font-weight:900;` +
+    `html,body{margin:0;padding:0}body{width:58mm;padding:1mm 0 4mm;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
+    `pre{display:inline-block;text-align:left;margin:0 auto;font-family:"Courier New",Courier,monospace;font-size:10px;line-height:1.15;font-weight:900;` +
     `-webkit-text-stroke:.35px #000;white-space:pre;overflow:hidden}</style></head>` +
     `<body><pre>${escapeHtml(bodyText)}</pre></body></html>`
   );
@@ -590,12 +590,11 @@ function buildHeader(
   columns: number
 ): string[] {
   return [
-    heavyDivider(columns),
     centerLine((parking.name ?? "").toUpperCase(), columns),
     ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
     ...(parking.showCnpjOnReceipt && parking.cnpj ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
     heavyDivider(columns),
-    centerLine(`*** ${title} ***`, columns),
+    centerLine(title, columns),
     divider(columns),
   ];
 }
@@ -617,7 +616,6 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
     row("Placa:   ", formatPlate(ticket.plate), columns),
     row("Modelo:  ", ticket.vehicleModel?.trim() || "-", columns),
     row("Tipo:    ", vehicleTypeLabel(ticket.vehicleType), columns),
-    divider(columns),
     // O total só é conhecido na saída; na entrada mostramos a tarifa base contratada.
     row("Valor:   ", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
     divider(columns),
@@ -635,7 +633,7 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
 export function buildEntryReceiptEscPos(data: EntryReceiptData, width: PrinterPaperWidth = "58mm"): string {
   const body = buildEntryReceiptText(data, width);
 
-  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, ESC_POS.BOLD_ON, body, ESC_POS.BOLD_OFF, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
 
 export interface ReservationReceiptData {
@@ -673,7 +671,7 @@ export function buildReservationReceiptText(data: ReservationReceiptData, width:
 export function buildReservationReceiptEscPos(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): string {
   const body = buildReservationReceiptText(data, width);
 
-  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, ESC_POS.BOLD_ON, body, ESC_POS.BOLD_OFF, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
 
 export interface ExitReceiptData {
@@ -733,7 +731,7 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
 export function buildExitReceiptEscPos(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): string {
   const body = buildExitReceiptText(data, width);
 
-  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, ESC_POS.BOLD_ON, body, ESC_POS.BOLD_OFF, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
 
 export interface PeriodReportReceiptData {
@@ -880,7 +878,7 @@ export function buildPeriodReportEscPos(
 ): string {
   const body = buildPeriodReportText(data, width, options);
 
-  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, body, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
+  return [ESC_POS.INIT, ESC_POS.ALIGN_LEFT, ESC_POS.BOLD_ON, body, ESC_POS.BOLD_OFF, ESC_POS.FEED, ESC_POS.FEED, ESC_POS.CUT].join("");
 }
 
 export class PrintService {
