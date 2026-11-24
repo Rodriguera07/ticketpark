@@ -29,7 +29,7 @@ class CieloSmartPrinterModule : Module() {
 
       val attributes = mapOf(
         PrinterAttributes.KEY_ALIGN to PrinterAttributes.VAL_ALIGN_LEFT,
-        PrinterAttributes.KEY_TEXT_SIZE to 28
+        PrinterAttributes.KEY_TEXT_SIZE to 20
       )
 
       PrinterManager(context).printText(
