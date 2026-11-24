@@ -22,12 +22,17 @@ private class WithoutPaperException :
 private const val PAPER_WIDTH_PX = 384 // bobina de 58mm
 private const val MIN_COLUMNS = 32
 private const val FEED_LINES = 3
+private const val TEXT_SCALE = 0.85f
 
 /** Desenha o texto monoespaçado em negrito, preto sobre branco, ocupando toda a largura da bobina. */
 private fun renderReceiptBitmap(text: String): Bitmap {
-  val lines = text.replace("", "").trimEnd().split("
+  val lines = text.replace("
+", "").trimEnd().split("
 ")
-  val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+  val paint = Paint().apply {
+    // Sem anti-aliasing: térmica só tem preto/branco, cinza vira "apagado".
+    isAntiAlias = false
+    style = Paint.Style.FILL_AND_STROKE
     color = Color.BLACK
     typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     isFakeBoldText = true
@@ -36,7 +41,10 @@ private fun renderReceiptBitmap(text: String): Bitmap {
   val columns = maxOf(MIN_COLUMNS, lines.maxOf { it.length })
   paint.textSize = 20f
   val advance = paint.measureText("M").coerceAtLeast(1f)
-  paint.textSize = (20f * PAPER_WIDTH_PX / (advance * columns)).coerceIn(10f, 30f)
+  // 85% da largura: texto menor, centralizado na bobina (a margem some do corte da cabeça).
+  paint.textSize = (20f * PAPER_WIDTH_PX * TEXT_SCALE / (advance * columns)).coerceIn(10f, 30f)
+  paint.strokeWidth = paint.textSize * 0.06f
+  val offsetX = (PAPER_WIDTH_PX - advance * (paint.textSize / 20f) * columns) / 2f
 
   val metrics = paint.fontMetrics
   val lineHeight = metrics.descent - metrics.ascent + 4f
@@ -47,7 +55,7 @@ private fun renderReceiptBitmap(text: String): Bitmap {
   canvas.drawColor(Color.WHITE)
   var y = 4f - metrics.ascent
   for (line in lines) {
-    canvas.drawText(line, 0f, y, paint)
+    canvas.drawText(line, offsetX.coerceAtLeast(0f), y, paint)
     y += lineHeight
   }
   return bitmap
