@@ -99,28 +99,192 @@ function escapeHtml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
+type ReceiptBlock =
+  | { kind: "brand"; text: string }
+  | { kind: "center"; text: string }
+  | { kind: "title"; text: string }
+  | { kind: "section"; text: string }
+  | { kind: "rule"; heavy: boolean }
+  | { kind: "row"; label: string; value: string; strong: boolean }
+  | { kind: "bar"; label: string; value: string; ratio: number }
+  | { kind: "plain"; text: string };
+
 /**
- * Envolve o texto puro do comprovante (já alinhado em colunas por
- * buildEntryReceiptText/buildExitReceiptText/buildPeriodReportText) em negrito
- * e alto contraste (preto sobre branco, à prova de dark mode do navegador),
- * centralizado na página — sem moldura ao redor: numa impressora térmica de
- * verdade o papel já é a borda, uma caixa desenhada só desperdiça bobina e
- * sai cortada nas laterais em impressoras de 58mm. Compartilhado por
- * WebPrintAdapter e NativePrintAdapter para o comprovante impresso ser
- * idêntico nas duas plataformas.
+ * Converte o texto de coluna fixa (buildEntryReceiptText & cia.) em blocos
+ * semânticos. Os formatadores abaixo são a única fonte do texto, então as
+ * convenções são estáveis: linha de "-"/"=" é divisória, linha com recuo é
+ * centralizada, "rótulo␣␣valor" é uma linha de dados, "█" marca barra de
+ * gráfico. Assim web, PDF e térmica compartilham o mesmo conteúdo, mas a tela
+ * ganha um layout de verdade em vez de um bloco monoespaçado.
+ */
+function parseReceiptBlocks(bodyText: string): ReceiptBlock[] {
+  const blocks: ReceiptBlock[] = [];
+  let brandDone = false;
+  for (const raw of bodyText.split("\n")) {
+    if (!raw.trim()) continue;
+    const trimmed = raw.trim();
+    if (/^-{6,}$/.test(trimmed)) {
+      blocks.push({ kind: "rule", heavy: false });
+    } else if (/^={6,}$/.test(trimmed)) {
+      blocks.push({ kind: "rule", heavy: true });
+    } else if (raw.includes("█")) {
+      const filled = (raw.match(/█/g) ?? []).length;
+      const head = raw.replace(/█/g, "").trimEnd();
+      const split = head.match(/^(\S+)\s+(.+)$/);
+      blocks.push({ kind: "bar", label: split?.[1] ?? head, value: split?.[2] ?? "", ratio: Math.min(1, filled / 18) });
+    } else if (/^\s+\S/.test(raw)) {
+      if (!brandDone) {
+        blocks.push({ kind: "brand", text: trimmed });
+        brandDone = true;
+      } else if (/^[A-ZÀ-Ú0-9 !]{4,}$/.test(trimmed)) {
+        blocks.push({ kind: /^(COMPROVANTE|RELATORIO)/.test(trimmed) ? "title" : "section", text: trimmed });
+      } else {
+        blocks.push({ kind: "center", text: trimmed });
+      }
+    } else {
+      const m = raw.match(/^(\S.*?)\s{2,}(\S.*)$/);
+      if (m) {
+        blocks.push({ kind: "row", label: m[1].replace(/:$/, ""), value: m[2].trim(), strong: /^(TOTAL PAGO|Faturado)/i.test(m[1]) });
+      } else if (!brandDone) {
+        blocks.push({ kind: "brand", text: trimmed });
+        brandDone = true;
+      } else {
+        blocks.push({ kind: "plain", text: trimmed });
+      }
+    }
+  }
+  return blocks;
+}
+
+/** Código de barras decorativo e determinístico (mesmo comprovante → mesmo desenho). */
+function barcodeSvg(seed: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
+  let x = 0;
+  let bars = "";
+  for (let i = 0; i < 46; i++) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    const w = 1 + (h % 3);
+    if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="34"/>`;
+    x += w;
+  }
+  return `<svg viewBox="0 0 ${x} 34" preserveAspectRatio="none" class="barcode" aria-hidden="true">${bars}</svg>`;
+}
+
+const RECEIPT_CSS = `
+@page { margin: 6mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; color-scheme: light; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { background: #F4F1EA; display: flex; justify-content: center; padding: 22px 12px 34px;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: #14161B; }
+.ticket { width: 100%; max-width: 360px; background: #fff; position: relative;
+  box-shadow: 0 18px 40px rgba(42,33,16,.16), 0 2px 6px rgba(42,33,16,.08);
+  padding-bottom: 14px; }
+.ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px;
+  background: radial-gradient(circle at 7px -1px, #F4F1EA 6px, #fff 6.5px) 0 0 / 14px 7px repeat-x; }
+.head { background: linear-gradient(135deg, #14161B 0%, #232A38 60%, #4A3512 100%); color: #fff; padding: 22px 22px 22px; text-align: center; position: relative; }
+.head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+  background: repeating-linear-gradient(-45deg, #FFC933 0 10px, #14161B 10px 20px); }
+.brand { font-size: 17px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.25; }
+.sub { font-size: 11px; color: #C9C4B4; margin-top: 4px; line-height: 1.4; }
+.pill { display: inline-block; margin-top: 12px; padding: 5px 12px; border-radius: 99px; font-size: 10.5px; font-weight: 800; letter-spacing: .12em;
+  color: #14161B; background: linear-gradient(135deg, #FFC933, #FF9A1F); }
+.body { padding: 14px 22px 4px; }
+.row { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; font-size: 13px; }
+.row .k { color: #6B675C; white-space: nowrap; }
+.row .dots { flex: 1; border-bottom: 1.5px dotted #CFC9B8; transform: translateY(-3px); min-width: 12px; }
+.row .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.rule { height: 0; border-top: 1.5px dashed #D9D3C2; margin: 10px 0; }
+.rule.heavy { border-top: 3px solid #14161B; }
+.section { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #C2410C; margin: 4px 0 2px; }
+.center { text-align: center; font-size: 12px; color: #5B5A55; line-height: 1.5; padding: 2px 0; }
+.plain { font-size: 12px; color: #5B5A55; padding: 2px 0; }
+.total { margin: 12px 0 6px; padding: 14px 16px; border-radius: 14px; color: #fff; display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(135deg, #14161B, #232A38); }
+.total .k { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #C9C4B4; }
+.total .v { font-size: 26px; font-weight: 800; color: #FFC933; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.bar { display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; font-size: 12px; }
+.bar .track { height: 8px; border-radius: 4px; background: #EEEAE0; overflow: hidden; }
+.bar .fill { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #FFC933, #F97316); }
+.bar .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.foot { padding: 6px 22px 6px; text-align: center; }
+.foot .msg { font-size: 12px; color: #5B5A55; line-height: 1.5; }
+.barcode { display: block; width: 78%; height: 34px; margin: 12px auto 4px; fill: #14161B; }
+.legal { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #9A968B; }
+`;
+
+function renderBlocks(blocks: ReceiptBlock[]): { head: string; body: string; foot: string } {
+  const esc = escapeHtml;
+  const headParts: string[] = [];
+  const bodyParts: string[] = [];
+  const footParts: string[] = [];
+  let inHead = true;
+  let lastRule = -1;
+  blocks.forEach((b, i) => {
+    if (b.kind === "rule") lastRule = i;
+  });
+
+  blocks.forEach((b, i) => {
+    if (inHead) {
+      if (b.kind === "brand") return void headParts.push(`<div class="brand">${esc(b.text)}</div>`);
+      if (b.kind === "title") return void headParts.push(`<div class="pill">${esc(b.text)}</div>`);
+      if (b.kind === "center") return void headParts.push(`<div class="sub">${esc(b.text)}</div>`);
+      inHead = false;
+      if (b.kind === "rule") return;
+    }
+    if (i > lastRule && (b.kind === "center" || b.kind === "plain")) {
+      return void footParts.push(`<div class="msg">${esc(b.text)}</div>`);
+    }
+    switch (b.kind) {
+      case "rule":
+        bodyParts.push(`<div class="rule${b.heavy ? " heavy" : ""}"></div>`);
+        break;
+      case "row":
+        bodyParts.push(
+          b.strong
+            ? `<div class="total"><span class="k">${esc(b.label)}</span><span class="v">${esc(b.value)}</span></div>`
+            : `<div class="row"><span class="k">${esc(b.label)}</span><span class="dots"></span><span class="v">${esc(b.value)}</span></div>`
+        );
+        break;
+      case "bar":
+        bodyParts.push(
+          `<div class="bar"><span>${esc(b.label)}</span><span class="track"><span class="fill" style="width:${Math.round(
+            b.ratio * 100
+          )}%"></span></span><span class="v">${esc(b.value)}</span></div>`
+        );
+        break;
+      case "section":
+      case "title":
+        bodyParts.push(`<div class="section">${esc(b.text)}</div>`);
+        break;
+      case "brand":
+      case "center":
+        bodyParts.push(`<div class="center">${esc(b.text)}</div>`);
+        break;
+      case "plain":
+        bodyParts.push(`<div class="plain">${esc(b.text)}</div>`);
+        break;
+    }
+  });
+
+  return { head: headParts.join(""), body: bodyParts.join(""), foot: footParts.join("") };
+}
+
+/**
+ * Renderiza o comprovante como um ticket de verdade: cabeçalho em gradiente
+ * "asfalto" com faixa de sinalização, linhas pontilhadas rótulo→valor, total
+ * em destaque, borda inferior serrilhada e código de barras decorativo.
+ * Compartilhado por WebPrintAdapter e NativePrintAdapter (impressão, PDF).
  */
 function renderReceiptHtml(bodyText: string): string {
+  const { head, body, foot } = renderBlocks(parseReceiptBlocks(bodyText));
   return (
-    `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Comprovante</title><style>` +
-    `@page { margin: 6mm; } ` +
-    `* { box-sizing: border-box; } ` +
-    `html, body { margin: 0; padding: 0; background: #ffffff; color-scheme: light; } ` +
-    `body { display: flex; justify-content: center; padding: 10px; } ` +
-    `.ticket { width: 100%; max-width: 340px; ` +
-    `padding: 8px 4px; background: #ffffff; color: #000000; ` +
-    `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: 14px; ` +
-    `line-height: 1.6; white-space: pre-wrap; text-align: left; }` +
-    `</style></head><body><div class="ticket">${escapeHtml(bodyText)}</div></body></html>`
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" />` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1" /><title>Comprovante</title>` +
+    `<style>${RECEIPT_CSS}</style></head><body><div class="ticket">` +
+    `<div class="head">${head}</div><div class="body">${body}</div>` +
+    `<div class="foot">${foot}${barcodeSvg(bodyText)}<div class="legal">Documento sem valor fiscal</div></div>` +
+    `</div></body></html>`
   );
 }
 
@@ -345,8 +509,17 @@ function centerLine(text: string, columns: number): string {
 }
 
 function row(label: string, value: string, columns: number): string {
-  const line = `${label}${value}`;
-  return line.length > columns ? line.slice(0, columns) : line;
+  const left = label.trimEnd();
+  const right = value.trim();
+  const gap = columns - left.length - right.length;
+  if (gap >= 2) return `${left}${" ".repeat(gap)}${right}`;
+  // Não cabe numa linha só: o valor desce alinhado à direita em vez de ser cortado.
+  const wrapped = right.length > columns ? right.slice(0, columns) : right;
+  return `${left}\n${" ".repeat(Math.max(0, columns - wrapped.length))}${wrapped}`;
+}
+
+function heavyDivider(columns: number): string {
+  return "=".repeat(columns);
 }
 
 function divider(columns: number): string {
@@ -487,9 +660,9 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
             : []),
         ]
       : []),
-    divider(columns),
-    row("Total pago: ", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
-    divider(columns),
+    heavyDivider(columns),
+    row("TOTAL PAGO", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
+    heavyDivider(columns),
     centerLine(parking.footerMessage, columns),
   ];
 

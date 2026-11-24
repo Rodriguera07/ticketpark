@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
 import { getTickets, saveTickets, TicketValidationError } from "../lib/ticketStore";
@@ -29,7 +30,7 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
       const reservations = await getReservations(accountId);
       res.status(200).json({ reservations });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as reservas" });
+      sendServerError(res, error, "Erro inesperado ao consultar as reservas");
     }
     return;
   }
@@ -53,7 +54,7 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
       await saveReservations(accountId, reservations);
       res.status(200).json({ reservations });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as reservas" });
+      sendServerError(res, error, "Erro inesperado ao salvar as reservas");
     }
     return;
   }
@@ -89,7 +90,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const tickets = await getTickets(accountId);
       res.status(200).json({ tickets });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar os veículos" });
+      sendServerError(res, error, "Erro inesperado ao consultar os veículos");
     }
     return;
   }
@@ -117,7 +118,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(400).json({ error: error.message });
         return;
       }
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar os veículos" });
+      sendServerError(res, error, "Erro inesperado ao salvar os veículos");
     }
     return;
   }

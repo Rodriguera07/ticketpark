@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 import { getAccount, createAccountIfAbsent } from "../lib/accountStore";
 import { createSessionToken } from "../lib/sessionToken";
 import { verifyGoogleIdToken } from "../lib/googleAuth";
@@ -26,6 +28,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: "Token do Google ausente." });
     return;
   }
+
+  if (await isRateLimited(res, { name: "google-ip", id: clientIp(req), limit: 30, windowSeconds: 15 * 60 })) return;
 
   const verified = await verifyGoogleIdToken(idToken);
   if (!verified) {
@@ -82,6 +86,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível continuar com o Google agora." });
+    sendServerError(res, error, "Não foi possível continuar com o Google agora.");
   }
 }

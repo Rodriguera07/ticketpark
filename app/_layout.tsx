@@ -136,7 +136,7 @@ function RootNavigation() {
 
   return (
     <View style={webBackdrop}>
-      <StatusBar style={lightStatusBar ? "light" : "dark"} backgroundColor={lightStatusBar ? "#141B34" : ticketColors.pageBackground} />
+      <StatusBar style={lightStatusBar ? "light" : "dark"} backgroundColor={lightStatusBar ? "#14161B" : ticketColors.pageBackground} />
       <View style={getWebFrame(useWideFrame)}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ticketColors.pageBackground } }}>
           <Stack.Screen name="(tabs)" />

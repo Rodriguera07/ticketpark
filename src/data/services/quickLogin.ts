@@ -122,6 +122,11 @@ export async function saveQuickLoginCredentials(creds: QuickCredentials): Promis
   await SecureStore.setItemAsync(CREDS_KEY, JSON.stringify(creds));
 }
 
+/** Chamado ao sair da conta: na web, impede o navegador de reentrar sem o usuário tocar. */
+export async function onLoggedOut(): Promise<void> {
+  await webCredentials()?.preventSilentAccess?.().catch(() => undefined);
+}
+
 export async function clearQuickLoginCredentials(): Promise<void> {
   if (!isNative) {
     await AsyncStorage.removeItem(WEB_QUICK_EMAIL_KEY).catch(() => undefined);

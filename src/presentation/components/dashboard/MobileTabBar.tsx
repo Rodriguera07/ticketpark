@@ -3,7 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { LinearGradient } from "expo-linear-gradient";
+import { gradients, ink, ticketColors } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
 
 const TAB_ORDER = ["index", "relatorios", "entrada", "historico", "ajustes"] as const;
@@ -43,9 +44,9 @@ function TabBarView({ activeName, onPress }: TabBarViewProps) {
         if (name === "entrada") {
           return (
             <Pressable key={name} onPress={() => onPress(name)} style={styles.centerItem}>
-              <View style={styles.centerButton}>
-                <Ionicons name="add" size={28} color={ticketColors.accentText} />
-              </View>
+              <LinearGradient colors={gradients.signal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.centerButton}>
+                <Ionicons name="add" size={28} color={ink} />
+              </LinearGradient>
               <Text style={styles.centerLabel}>{meta.label}</Text>
             </Pressable>
           );

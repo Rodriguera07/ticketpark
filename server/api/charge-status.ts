@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -29,6 +30,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ status: derivePaymentStatus(payment), checkedAt: new Date().toISOString() });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar a cobrança." });
+    sendServerError(res, error, "Erro inesperado ao consultar a cobrança.");
   }
 }

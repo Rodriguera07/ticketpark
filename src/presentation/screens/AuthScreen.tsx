@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { gradients, ink, ticketColors } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
 import { APP_NAME, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
@@ -39,7 +39,7 @@ import {
 type Mode = "login" | "register";
 type FieldName = "email" | "password" | "confirm";
 
-const HERO_GRADIENT = ["#141B34", "#27329A", "#3B4FF5"] as const;
+const HERO_GRADIENT = ["#14161B", "#232A38", "#4A3512"] as const;
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; description: string }[] = [
   { icon: "enter-outline", title: "Entradas e saídas", description: "Registre cada veículo em poucos toques." },
@@ -91,19 +91,49 @@ export function AuthScreen() {
     setError(null);
     setQuickSubmitting(true);
     try {
-      const creds = await unlockQuickLoginCredentials();
-      if (!creds) return; // cancelou a biometria — fica na tela
-      await login(creds.email, creds.password);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `${err.message} Se a senha mudou, use outra conta e salve o login de novo.`
-          : "Não foi possível entrar. Tente novamente."
-      );
+      let creds: Awaited<ReturnType<typeof unlockQuickLoginCredentials>>;
+      try {
+        creds = await unlockQuickLoginCredentials();
+      } catch {
+        // Cofre/biometria indisponível: não é problema de senha.
+        setError("Não foi possível abrir o login salvo. Entre com sua senha.");
+        return;
+      }
+      if (!creds) {
+        // Nativo: o usuário cancelou a biometria — fica na tela, sem barulho.
+        // Web: o navegador não devolveu a senha (sem gerenciador de senhas ou
+        // credencial apagada) — sem este aviso o toque parecia "não fazer nada".
+        if (Platform.OS === "web") {
+          setEmail((current) => current || quickEmail || "");
+          setShowQuickPanel(false);
+          setError("Este navegador não tem a senha salva. Digite sua senha para entrar.");
+        }
+        return;
+      }
+
+      try {
+        await login(creds.email, creds.password);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (/incorret/i.test(message)) {
+          // Senha salva ficou velha (foi trocada em outro aparelho). Esquece o
+          // login rápido na hora: senão cada abertura do app contaria mais
+          // uma tentativa errada e a conta seria bloqueada por 5 minutos.
+          await clearQuickLoginCredentials();
+          setQuickEmail(null);
+          setShowQuickPanel(false);
+          setEmail(creds.email);
+          setPassword("");
+          setError("A senha salva não vale mais. Entre com a senha atual para ativar o login rápido de novo.");
+        } else {
+          // Sem internet, servidor fora, conta bloqueada...: mantém o login rápido salvo.
+          setError(message || "Não foi possível entrar. Tente novamente.");
+        }
+      }
     } finally {
       setQuickSubmitting(false);
     }
-  }, [login]);
+  }, [login, quickEmail]);
 
   // Carrega o estado do login rápido e o último e-mail ao abrir a tela.
   useEffect(() => {
@@ -263,11 +293,12 @@ export function AuthScreen() {
         onPress={handleQuickLogin}
         disabled={busy}
       >
+        <LinearGradient colors={gradients.signal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {quickSubmitting ? (
-          <ActivityIndicator color={ticketColors.accentText} />
+          <ActivityIndicator color={ink} />
         ) : (
           <>
-            <Ionicons name={bio.icon} size={22} color={ticketColors.accentText} />
+            <Ionicons name={bio.icon} size={22} color={ink} />
             <Text style={styles.primaryLabel}>{bio.text}</Text>
           </>
         )}
@@ -463,8 +494,9 @@ export function AuthScreen() {
         onPress={handleSubmit}
         disabled={busy}
       >
+        <LinearGradient colors={gradients.signal} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {submitting ? (
-          <ActivityIndicator color={ticketColors.accentText} />
+          <ActivityIndicator color={ink} />
         ) : (
           <Text style={styles.primaryLabel}>{mode === "login" ? "Entrar" : "Criar conta"}</Text>
         )}
@@ -652,7 +684,7 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.card,
     borderRadius: 28,
     padding: 32,
-    shadowColor: "#141A3C",
+    shadowColor: "#2A2110",
     shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.1,
     shadowRadius: 40,
@@ -748,18 +780,18 @@ const styles = StyleSheet.create({
   primaryButton: {
     height: 54,
     borderRadius: 16,
-    backgroundColor: ticketColors.accent,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     gap: 10,
-    shadowColor: ticketColors.accent,
+    shadowColor: "#F97316",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.28,
     shadowRadius: 16,
     elevation: 5,
   },
-  primaryLabel: { fontSize: 16, color: ticketColors.accentText, fontFamily: F.extra },
+  primaryLabel: { fontSize: 16, color: ink, fontFamily: F.extra },
   orRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   orLine: { flex: 1, height: 1, backgroundColor: ticketColors.line },
   orText: { fontSize: 12, color: ticketColors.textFaint, fontFamily: F.semibold },

@@ -10,6 +10,8 @@ export interface StoredAccount {
   provider: AccountProvider;
   failedAttempts: number;
   lockedUntil: string | null;
+  // Quantas vezes a conta já foi bloqueada por tentativas erradas (bloqueio progressivo).
+  lockoutCount?: number;
   createdAt: string;
 }
 

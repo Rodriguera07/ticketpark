@@ -7,12 +7,12 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
-    "backgroundColor": "#E7E9F4",
+    "backgroundColor": "#F4F1EA",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#E7E9F4"
+      "backgroundColor": "#F4F1EA"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -25,7 +25,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#E7E9F4"
+        "backgroundColor": "#F4F1EA"
       },
       "package": "com.ticketpark.app",
       "versionCode": 1,

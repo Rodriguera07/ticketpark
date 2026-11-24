@@ -8,7 +8,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import type { StatCardTrend } from "@/presentation/components/dashboard/DashboardStatCard";
 
 // Mesmo degradê da tela de login — liga as duas telas visualmente.
-export const HERO_GRADIENT = ["#141B34", "#27329A", "#3B4FF5"] as const;
+export const HERO_GRADIENT = ["#14161B", "#232A38", "#4A3512"] as const;
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -153,7 +153,7 @@ export function DashboardHeroWide({ userName, dateLabel, occupied, totalSpots, o
 
         <View style={styles.wideButtons}>
           <Pressable onPress={onNewCheckIn} style={({ pressed }) => [styles.whiteButton, pressed && styles.pressed]}>
-            <Ionicons name="add" size={18} color="#27329A" />
+            <Ionicons name="add" size={18} color="#14161B" />
             <Text style={styles.whiteButtonLabel}>Novo check-in</Text>
           </Pressable>
           <Pressable onPress={onReservations} style={({ pressed }) => [styles.ghostButton, pressed && styles.pressed]}>
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFFFFF",
   },
-  whiteButtonLabel: { fontSize: 14, color: "#27329A", fontFamily: fontFamily("extrabold") },
+  whiteButtonLabel: { fontSize: 14, color: "#14161B", fontFamily: fontFamily("extrabold") },
   ghostButton: {
     flexDirection: "row",
     alignItems: "center",

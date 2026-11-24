@@ -22,6 +22,7 @@ export function TicketSwitchRow({ label, description, value, onValueChange, bord
         onValueChange={onValueChange}
         trackColor={{ false: ticketColors.inputBorder, true: ticketColors.accent }}
         thumbColor="#FFFFFF"
+        {...({ activeThumbColor: "#FFFFFF" } as object)}
         ios_backgroundColor={ticketColors.inputBorder}
       />
     </View>

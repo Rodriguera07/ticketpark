@@ -33,7 +33,7 @@ function estimateCurrentAmount(config: ParkingConfig, ticket: Ticket): number {
   return calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, new Date().toISOString()).totalAmount;
 }
 
-const MIN_TABLE_WIDTH = 730;
+const MIN_TABLE_WIDTH = 600;
 
 export function VehicleTable({
   tickets,

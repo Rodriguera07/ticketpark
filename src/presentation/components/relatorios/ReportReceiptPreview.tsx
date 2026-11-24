@@ -1,15 +1,17 @@
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
 import { PrinterPaperWidth } from "@/data/services/PrintService";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
+import { gradients, ticketColors } from "@/presentation/theme/ticketPalette";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
 import { formatDateShort, formatDateTime, formatDurationMinutes, formatPlate, vehicleTypeLabel } from "@/shared/utils/formatters";
 
 const NOTCH_SIZE = 22;
 const WIDTH_BY_PAPER: Record<PrinterPaperWidth, number> = { "58mm": 280, "80mm": 340 };
-const MONO_FONT = Platform.select({ ios: "Courier", android: "monospace", default: "'JetBrains Mono', 'Courier New', Courier, monospace" });
+const MONO_FONT = fontFamily("semibold");
 
 interface ReportReceiptPreviewProps {
   report: PeriodReport;
@@ -42,20 +44,19 @@ export function ReportReceiptPreview({
       <Perforation width={ticketWidth} />
 
       <View style={[styles.ticket, { width: ticketWidth }]}>
-        <View style={styles.center}>
+        <LinearGradient colors={gradients.asphalt} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
           <Text style={styles.bizName}>{parking.name.toUpperCase()}</Text>
-          <Text style={styles.meta}>CNPJ {parking.cnpj}</Text>
-        </View>
-
-        <View style={styles.ruleSolid} />
-
-        <View style={styles.center}>
-          <Text style={styles.docTitle}>Relatório {periodLabel}</Text>
-          <Text style={styles.meta}>
+          <Text style={styles.metaLight}>CNPJ {parking.cnpj}</Text>
+          <View style={styles.pill}>
+            <Text style={styles.pillText}>RELATÓRIO {periodLabel.toUpperCase()}</Text>
+          </View>
+          <Text style={styles.metaLight}>
             {formatDateShort(new Date(report.startDate))} a {formatDateShort(new Date(report.endDate))}
           </Text>
-          <Text style={styles.meta}>Emitido em {formatDateTime(new Date().toISOString())}</Text>
-        </View>
+          <View style={styles.stripe} />
+        </LinearGradient>
+
+        <Text style={[styles.meta, styles.emitted]}>Emitido em {formatDateTime(new Date().toISOString())}</Text>
 
         <View style={styles.rule} />
 
@@ -135,12 +136,10 @@ export function ReportReceiptPreview({
           </View>
         )}
 
-        <View style={styles.ruleSolid} />
-        <View style={styles.totalRow}>
+        <LinearGradient colors={["#14161B", "#232A38"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.totalRow}>
           <Text style={styles.totalK}>Total</Text>
           <Text style={styles.totalV}>{CURRENCY_FORMATTER.format(report.totalRevenue)}</Text>
-        </View>
-        <View style={styles.ruleSolid} />
+        </LinearGradient>
 
         {includeExitsDetail && report.exits.length > 0 && (
           <>
@@ -209,7 +208,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderBottomWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#D6D0C0",
+    borderColor: "#D9D3C2",
     marginHorizontal: NOTCH_SIZE / 2 + 6,
   },
   notchLeft: {
@@ -231,23 +230,43 @@ const styles = StyleSheet.create({
   ticket: {
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 18,
-    paddingVertical: 18,
+    paddingBottom: 18,
     gap: 6,
+    overflow: "hidden",
     shadowColor: "#000",
     shadowOpacity: 0.35,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 14 },
     elevation: 10,
   },
+  head: {
+    marginHorizontal: -18,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 22,
+    alignItems: "center",
+    gap: 4,
+  },
+  metaLight: { fontFamily: MONO_FONT, fontSize: 11, color: "#C9C4B4" },
+  pill: {
+    marginVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: "#FFB020",
+  },
+  pillText: { fontFamily: fontFamily("extrabold"), fontSize: 10.5, letterSpacing: 1.2, color: "#14161B" },
+  stripe: { position: "absolute", left: 0, right: 0, bottom: 0, height: 5, backgroundColor: "#FFC933" },
+  emitted: { textAlign: "center", marginTop: 8 },
   center: {
     alignItems: "center",
     gap: 2,
   },
   bizName: {
-    fontFamily: MONO_FONT,
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#000000",
+    fontFamily: fontFamily("extrabold"),
+    fontSize: 15,
+    color: "#FFFFFF",
+    textAlign: "center",
     letterSpacing: 0.5,
   },
   docTitle: {
@@ -265,7 +284,7 @@ const styles = StyleSheet.create({
   rule: {
     borderTopWidth: 1,
     borderStyle: "dashed",
-    borderTopColor: "#000000",
+    borderTopColor: "#CFC9B8",
     marginVertical: 6,
   },
   ruleSolid: {
@@ -333,7 +352,7 @@ const styles = StyleSheet.create({
   },
   barFill: {
     height: "100%",
-    backgroundColor: "#000000",
+    backgroundColor: "#F97316",
   },
   alertBox: {
     borderWidth: 1,
@@ -357,7 +376,11 @@ const styles = StyleSheet.create({
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "baseline",
+    alignItems: "center",
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginVertical: 8,
   },
   totalK: {
     fontFamily: MONO_FONT,
@@ -365,13 +388,12 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 1,
-    color: "#000000",
+    color: "#C9C4B4",
   },
   totalV: {
-    fontFamily: MONO_FONT,
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#000000",
+    fontFamily: fontFamily("extrabold"),
+    fontSize: 22,
+    color: "#FFC933",
   },
   exitRow: {
     marginVertical: 3,

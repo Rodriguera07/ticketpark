@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { sendServerError } from "../lib/errors";
 import { derivePaymentStatus, getPaymentById } from "../lib/mercadopago";
 import { activateSubscription, claimPayment } from "../lib/subscriptionStore";
 import { notifyPaymentConfirmed } from "../lib/paymentNotifications";
@@ -59,6 +60,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ received: true });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao processar o webhook." });
+    sendServerError(res, error, "Erro inesperado ao processar o webhook.");
   }
 }

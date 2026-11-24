@@ -13,7 +13,7 @@ import { DeleteAccountUseCase } from "@/domain/usecases/DeleteAccountUseCase";
 import { AuthApiDataSource } from "@/data/datasources/AuthApiDataSource";
 import { AuthRepositoryImpl } from "@/data/repositories/AuthRepositoryImpl";
 import { PasswordResetApiClient } from "@/data/services/PasswordResetApiClient";
-import { clearLastEmail, clearQuickLoginCredentials } from "@/data/services/quickLogin";
+import { clearLastEmail, clearQuickLoginCredentials, onLoggedOut } from "@/data/services/quickLogin";
 
 // Composition root simples (sem container de DI, escopo do app não justifica).
 const authRepository = new AuthRepositoryImpl(new AuthApiDataSource());
@@ -141,6 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(async () => {
     await logoutUserUseCase.execute();
+    await onLoggedOut();
     setUser(null);
     setNeedsConsent(false);
     consentCheckedForUserId.current = null;
