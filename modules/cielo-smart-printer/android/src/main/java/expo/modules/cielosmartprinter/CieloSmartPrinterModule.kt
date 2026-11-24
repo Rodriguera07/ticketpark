@@ -1,6 +1,5 @@
 package expo.modules.cielosmartprinter
 
-import cielo.orders.domain.PrinterAttributes
 import cielo.sdk.order.PrinterListener
 import cielo.sdk.printer.PrinterManager
 import expo.modules.kotlin.exception.CodedException
@@ -27,10 +26,10 @@ class CieloSmartPrinterModule : Module() {
     AsyncFunction("printReceipt") { text: String, promise: expo.modules.kotlin.Promise ->
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
-      val attributes = mapOf(
-        PrinterAttributes.KEY_ALIGN to PrinterAttributes.VAL_ALIGN_LEFT,
-        PrinterAttributes.KEY_TEXT_SIZE to 20
-      )
+      // Sem tamanho/fonte fixos de propósito: o padrão da maquininha (monoespaçada,
+      // pequena) casa com as 32 colunas do texto e é o visual aprovado do comprovante.
+      // Fixar o tamanho (28) fazia a data quebrar de linha e o texto sair enorme.
+      val attributes = emptyMap<String, Int>()
 
       PrinterManager(context).printText(
         text,

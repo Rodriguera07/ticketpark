@@ -116,10 +116,10 @@ function renderReceiptHtml(bodyText: string): string {
     `* { box-sizing: border-box; } ` +
     `html, body { margin: 0; padding: 0; background: #ffffff; color-scheme: light; } ` +
     `body { display: flex; justify-content: center; padding: 10px; } ` +
-    `.ticket { width: 100%; max-width: 300px; ` +
+    `.ticket { width: 100%; max-width: 340px; ` +
     `padding: 8px 4px; background: #ffffff; color: #000000; ` +
-    `font-family: "Arial Black", "Arial Bold", Gadget, Arial, sans-serif; font-weight: 900; font-size: 11px; ` +
-    `line-height: 1.35; white-space: pre-wrap; text-align: left; }` +
+    `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: 14px; ` +
+    `line-height: 1.6; white-space: pre-wrap; text-align: left; }` +
     `</style></head><body><div class="ticket">${escapeHtml(bodyText)}</div></body></html>`
   );
 }
