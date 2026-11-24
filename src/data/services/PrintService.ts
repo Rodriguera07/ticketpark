@@ -313,6 +313,23 @@ function renderReceiptHtml(bodyText: string): string {
 }
 
 /**
+ * Comprovante para bobina térmica: só texto monoespaçado, preto puro e em negrito, sem logotipo,
+ * gradiente, código de barras nem cinza (térmica não imprime cor). 32 colunas cabem em ~54mm
+ * com fonte de 10px.
+ */
+function renderThermalHtml(bodyText: string): string {
+  return (
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" />` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1" /><title>Comprovante</title>` +
+    `<style>@page{size:58mm auto;margin:0}*{color:#000!important;background:#fff!important}` +
+    `html,body{margin:0;padding:0}body{width:58mm;padding:2mm 2mm 8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
+    `pre{margin:0;font-family:"Courier New",Courier,monospace;font-size:10px;line-height:1.25;font-weight:900;` +
+    `-webkit-text-stroke:.35px #000;white-space:pre;overflow:hidden}</style></head>` +
+    `<body><pre>${escapeHtml(bodyText)}</pre></body></html>`
+  );
+}
+
+/**
  * Adaptador real para a versão web: em vez de comandos ESC/POS (que exigem
  * uma impressora térmica física conectada por Bluetooth/USB), abre o
  * diálogo de impressão nativo do navegador com o comprovante formatado —
@@ -330,7 +347,7 @@ export class WebPrintAdapter implements IPrinterAdapter {
   }
 
   async printReceipt(text: string): Promise<PrintResult> {
-    return this.printHtml(renderReceiptHtml(text));
+    return this.printHtml(renderThermalHtml(text));
   }
 
   async printHtml(html: string): Promise<PrintResult> {
@@ -401,7 +418,7 @@ export class NativePrintAdapter implements IPrinterAdapter {
   }
 
   async printReceipt(text: string): Promise<PrintResult> {
-    return this.printHtml(renderReceiptHtml(text));
+    return this.printHtml(renderThermalHtml(text));
   }
 
   async printHtml(html: string): Promise<PrintResult> {
@@ -556,6 +573,34 @@ function divider(columns: number): string {
 }
 
 /**
+ * Cabeçalho padrão de todos os comprovantes — só caracteres ASCII em coluna fixa, então sai
+ * idêntico em qualquer térmica (sem logotipo/imagem que possa falhar):
+ *
+ *   ================================
+ *         NOME DO ESTABELECIMENTO
+ *            Endereço, 123 - Cidade
+ *          CNPJ 00.000.000/0001-00
+ *   ================================
+ *        *** COMPROVANTE DE ENTRADA ***
+ *   --------------------------------
+ */
+function buildHeader(
+  parking: { name?: string | null; cnpj?: string | null; address?: string | null; showAddressOnReceipt?: boolean; showCnpjOnReceipt?: boolean },
+  title: string,
+  columns: number
+): string[] {
+  return [
+    heavyDivider(columns),
+    centerLine((parking.name ?? "").toUpperCase(), columns),
+    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
+    ...(parking.showCnpjOnReceipt && parking.cnpj ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
+    heavyDivider(columns),
+    centerLine(`*** ${title} ***`, columns),
+    divider(columns),
+  ];
+}
+
+/**
  * Monta o corpo do comprovante de entrada em texto puro, já alinhado para
  * a largura de bobina informada (58mm ou 80mm). Reaproveitável tanto para
  * pré-visualização em tela quanto como payload para impressoras que
@@ -566,20 +611,15 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
   const { parking, ticket } = data;
 
   const lines = [
-    centerLine((parking.name ?? "").toUpperCase(), columns),
-    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
-    divider(columns),
-    row("Entrada: ", formatDateTime(ticket.entryTime), columns),
+    ...buildHeader(parking, "COMPROVANTE DE ENTRADA", columns),
+    row("Data:    ", new Date(ticket.entryTime).toLocaleDateString("pt-BR"), columns),
+    row("Horário: ", new Date(ticket.entryTime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), columns),
     row("Placa:   ", formatPlate(ticket.plate), columns),
-    row("Modelo:  ", ticket.vehicleModel ?? "-", columns),
+    row("Modelo:  ", ticket.vehicleModel?.trim() || "-", columns),
     row("Tipo:    ", vehicleTypeLabel(ticket.vehicleType), columns),
     divider(columns),
-    // O valor final só é conhecido na saída (depende da duração da
-    // permanência), então aqui mostramos só o modelo contratado e a tarifa
-    // base — o comprovante de saída (buildExitReceiptText) traz o total.
-    row("Modelo:  ", billingModeLabel(parking.billingMode), columns),
-    row("Base:    ", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
+    // O total só é conhecido na saída; na entrada mostramos a tarifa base contratada.
+    row("Valor:   ", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
@@ -613,11 +653,7 @@ export function buildReservationReceiptText(data: ReservationReceiptData, width:
   const { parking, reservation } = data;
 
   const lines = [
-    centerLine((parking.name ?? "").toUpperCase(), columns),
-    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
-    centerLine("COMPROVANTE DE RESERVA", columns),
-    divider(columns),
+    ...buildHeader(parking, "COMPROVANTE DE RESERVA", columns),
     ...(reservation.number ? [row("Reserva n.: ", `${reservation.number}a`, columns)] : []),
     row("Placa:   ", formatPlate(reservation.plate), columns),
     row("Modelo:  ", reservation.vehicleModel ?? "-", columns),
@@ -667,11 +703,7 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
       : 0;
 
   const lines = [
-    centerLine((parking.name ?? "").toUpperCase(), columns),
-    ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
-    centerLine("COMPROVANTE DE SAÍDA", columns),
-    divider(columns),
+    ...buildHeader(parking, "COMPROVANTE DE SAÍDA", columns),
     row("Placa:    ", formatPlate(ticket.plate), columns),
     row("Modelo:   ", ticket.vehicleModel ?? "-", columns),
     row("Tipo:     ", vehicleTypeLabel(ticket.vehicleType), columns),
@@ -753,9 +785,7 @@ export function buildPeriodReportText(
   const maxDailyRevenue = report.dailyRevenue.reduce((max, day) => Math.max(max, day.revenue), 0);
 
   const lines = [
-    centerLine((parking.name ?? "").toUpperCase(), columns),
-    centerLine("RELATORIO CONSOLIDADO", columns),
-    divider(columns),
+    ...buildHeader({ name: parking.name, cnpj: parking.cnpj, showCnpjOnReceipt: true }, "RELATORIO CONSOLIDADO", columns),
     row("Período: ", periodLabel, columns),
     row("De:      ", formatDateTime(report.startDate), columns),
     row("Até:     ", formatDateTime(report.endDate), columns),

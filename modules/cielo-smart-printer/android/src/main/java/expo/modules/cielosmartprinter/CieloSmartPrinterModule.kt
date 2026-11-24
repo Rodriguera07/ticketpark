@@ -22,7 +22,7 @@ private class WithoutPaperException :
 private const val PAPER_WIDTH_PX = 384 // bobina de 58mm
 private const val MIN_COLUMNS = 32
 private const val FEED_LINES = 3
-private const val TEXT_SCALE = 0.85f
+private const val TEXT_SCALE = 0.78f
 
 /** Desenha o texto monoespaçado em negrito, preto sobre branco, ocupando toda a largura da bobina. */
 private fun renderReceiptBitmap(text: String): Bitmap {
@@ -43,7 +43,7 @@ private fun renderReceiptBitmap(text: String): Bitmap {
   val advance = paint.measureText("M").coerceAtLeast(1f)
   // 85% da largura: texto menor, centralizado na bobina (a margem some do corte da cabeça).
   paint.textSize = (20f * PAPER_WIDTH_PX * TEXT_SCALE / (advance * columns)).coerceIn(10f, 30f)
-  paint.strokeWidth = paint.textSize * 0.06f
+  paint.strokeWidth = paint.textSize * 0.09f
   val offsetX = (PAPER_WIDTH_PX - advance * (paint.textSize / 20f) * columns) / 2f
 
   val metrics = paint.fontMetrics
