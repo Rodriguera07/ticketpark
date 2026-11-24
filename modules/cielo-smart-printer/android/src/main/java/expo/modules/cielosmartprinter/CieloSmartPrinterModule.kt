@@ -1,5 +1,10 @@
 package expo.modules.cielosmartprinter
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import cielo.orders.domain.PrinterAttributes
 import cielo.sdk.order.PrinterListener
 import cielo.sdk.printer.PrinterManager
@@ -14,6 +19,40 @@ private class PrintFailedException(message: String, cause: Throwable? = null) :
 private class WithoutPaperException :
   CodedException("ERR_CIELO_PRINT_NO_PAPER", "Impressora da maquininha sem papel.", null)
 
+private const val PAPER_WIDTH_PX = 384 // bobina de 58mm
+private const val MIN_COLUMNS = 32
+private const val FEED_LINES = 3
+
+/** Desenha o texto monoespaçado em negrito, preto sobre branco, ocupando toda a largura da bobina. */
+private fun renderReceiptBitmap(text: String): Bitmap {
+  val lines = text.replace("", "").trimEnd().split("
+")
+  val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = Color.BLACK
+    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    isFakeBoldText = true
+  }
+
+  val columns = maxOf(MIN_COLUMNS, lines.maxOf { it.length })
+  paint.textSize = 20f
+  val advance = paint.measureText("M").coerceAtLeast(1f)
+  paint.textSize = (20f * PAPER_WIDTH_PX / (advance * columns)).coerceIn(10f, 30f)
+
+  val metrics = paint.fontMetrics
+  val lineHeight = metrics.descent - metrics.ascent + 4f
+  val height = (lineHeight * (lines.size + FEED_LINES)).toInt() + 8
+
+  val bitmap = Bitmap.createBitmap(PAPER_WIDTH_PX, height, Bitmap.Config.ARGB_8888)
+  val canvas = Canvas(bitmap)
+  canvas.drawColor(Color.WHITE)
+  var y = 4f - metrics.ascent
+  for (line in lines) {
+    canvas.drawText(line, 0f, y, paint)
+    y += lineHeight
+  }
+  return bitmap
+}
+
 /**
  * Substitui o antigo lio://print (Linking, "atira e reza") pelo cielo.sdk.printer.PrinterManager
  * oficial: printText() só resolve/rejeita quando a maquininha de fato confirma o resultado
@@ -27,28 +66,41 @@ class CieloSmartPrinterModule : Module() {
     AsyncFunction("printReceipt") { text: String, promise: expo.modules.kotlin.Promise ->
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
-      val attributes = mapOf(
-        PrinterAttributes.KEY_ALIGN to PrinterAttributes.VAL_ALIGN_LEFT,
-        PrinterAttributes.KEY_TEXT_SIZE to 28
-      )
-
-      PrinterManager(context).printText(
-        text,
-        attributes,
-        object : PrinterListener {
-          override fun onPrintSuccess() {
-            promise.resolve(true)
-          }
-
-          override fun onError(e: Throwable?) {
-            promise.reject(PrintFailedException(e?.message ?: "Falha ao imprimir na maquininha.", e))
-          }
-
-          override fun onWithoutPaper() {
-            promise.reject(WithoutPaperException())
-          }
+      val listener = object : PrinterListener {
+        override fun onPrintSuccess() {
+          promise.resolve(true)
         }
-      )
+
+        override fun onError(e: Throwable?) {
+          promise.reject(PrintFailedException(e?.message ?: "Falha ao imprimir na maquininha.", e))
+        }
+
+        override fun onWithoutPaper() {
+          promise.reject(WithoutPaperException())
+        }
+      }
+
+      val manager = PrinterManager(context)
+      val bitmap = try {
+        renderReceiptBitmap(text)
+      } catch (e: Throwable) {
+        null
+      }
+
+      if (bitmap != null) {
+        // Imagem 1-bit-like (preto puro no branco), negrito, largura exata da bobina: o tamanho e
+        // o peso da letra ficam sob nosso controle, em vez de depender da fonte padrão da LIO.
+        manager.printImage(bitmap, mapOf(PrinterAttributes.KEY_ALIGN to PrinterAttributes.VAL_ALIGN_LEFT), listener)
+      } else {
+        manager.printText(
+          text,
+          mapOf(
+            PrinterAttributes.KEY_ALIGN to PrinterAttributes.VAL_ALIGN_LEFT,
+            PrinterAttributes.KEY_TEXT_SIZE to 20
+          ),
+          listener
+        )
+      }
     }
   }
 }

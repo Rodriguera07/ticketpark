@@ -172,7 +172,7 @@ function barcodeSvg(seed: string): string {
 }
 
 const RECEIPT_CSS = `
-@page { margin: 6mm; }
+@page { size: 58mm auto; margin: 2mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; color-scheme: light; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { background: #F4F1EA; display: flex; justify-content: center; padding: 22px 12px 34px;
@@ -211,6 +211,30 @@ body { background: #F4F1EA; display: flex; justify-content: center; padding: 22p
 .foot .msg { font-size: 12px; color: #5B5A55; line-height: 1.5; }
 .barcode { display: block; width: 78%; height: 34px; margin: 12px auto 4px; fill: #14161B; }
 .legal { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #9A968B; }
+/* Impressora térmica: preto e branco, compacto, ocupa a largura da bobina. */
+@media print {
+  * { color: #000 !important; font-weight: 800 !important; }
+  body { background: #fff; padding: 0; display: block; }
+  .ticket { max-width: none; width: 100%; box-shadow: none; padding-bottom: 0; }
+  .ticket::after, .barcode, .head::after, .legal { display: none; }
+  .head { background: #fff !important; color: #000; padding: 2px 0 6px; border-bottom: 2px solid #000; }
+  .brand { font-size: 13px; letter-spacing: .02em; }
+  .sub { color: #000; font-size: 10px; margin-top: 1px; }
+  .pill { background: none; color: #000; border: 1.5px solid #000; margin-top: 4px; padding: 2px 8px; font-size: 10px; }
+  .body { padding: 4px 0 0; }
+  .row { font-size: 11px; padding: 1px 0; }
+  .row .k { color: #000; }
+  .row .dots { border-bottom-color: #000; }
+  .rule { margin: 4px 0; border-top-color: #000; }
+  .section { color: #000; font-size: 10px; }
+  .center, .plain, .foot .msg { color: #000; font-size: 10px; }
+  .total { background: #fff !important; color: #000; border: 2px solid #000; border-radius: 0; padding: 4px 6px; margin: 6px 0; }
+  .total .k { color: #000; font-size: 10px; }
+  .total .v { color: #000; font-size: 16px; }
+  .bar .track { background: #fff; border: 1px solid #000; }
+  .bar .fill { background: #000 !important; }
+  .foot { padding: 4px 0 0; }
+}
 `;
 
 function renderBlocks(blocks: ReceiptBlock[]): { head: string; body: string; foot: string } {
@@ -442,7 +466,11 @@ export class CieloSmartPrintAdapter implements IPrinterAdapter {
     const result = await printCieloSmartReceiptNative(text);
     if (result.success) return result;
 
-    return this.fallback.printReceipt(text);
+    const fallbackResult = await this.fallback.printReceipt(text);
+    if (fallbackResult.success) return fallbackResult;
+    // Os dois caminhos falharam: o erro da maquininha (sem papel, sem resposta...) é o que
+    // o operador precisa ver, não o do diálogo de impressão do sistema.
+    return { success: false, message: result.message };
   }
 
   exportPdf(html: string): Promise<PrintResult> {
@@ -485,7 +513,8 @@ function baseRateForVehicle(parking: Pick<ParkingConfig, "carRate" | "motorcycle
  * de ser cortado no meio: antes um rodapé longo saía truncado, faltando o
  * fim da frase.
  */
-function centerLine(text: string, columns: number): string {
+function centerLine(rawText: string | null | undefined, columns: number): string {
+  const text = (rawText ?? "").trim();
   if (text.length <= columns) {
     const padding = Math.floor((columns - text.length) / 2);
     return " ".repeat(padding) + text;
@@ -537,9 +566,9 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
   const { parking, ticket } = data;
 
   const lines = [
-    centerLine(parking.name.toUpperCase(), columns),
+    centerLine((parking.name ?? "").toUpperCase(), columns),
     ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
     divider(columns),
     row("Entrada: ", formatDateTime(ticket.entryTime), columns),
     row("Placa:   ", formatPlate(ticket.plate), columns),
@@ -584,9 +613,9 @@ export function buildReservationReceiptText(data: ReservationReceiptData, width:
   const { parking, reservation } = data;
 
   const lines = [
-    centerLine(parking.name.toUpperCase(), columns),
+    centerLine((parking.name ?? "").toUpperCase(), columns),
     ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
     centerLine("COMPROVANTE DE RESERVA", columns),
     divider(columns),
     ...(reservation.number ? [row("Reserva n.: ", `${reservation.number}a`, columns)] : []),
@@ -638,9 +667,9 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
       : 0;
 
   const lines = [
-    centerLine(parking.name.toUpperCase(), columns),
+    centerLine((parking.name ?? "").toUpperCase(), columns),
     ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
-    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
+    ...(parking.showCnpjOnReceipt ? [centerLine(`CNPJ ${parking.cnpj ?? ""}`, columns)] : []),
     centerLine("COMPROVANTE DE SAÍDA", columns),
     divider(columns),
     row("Placa:    ", formatPlate(ticket.plate), columns),
@@ -724,7 +753,7 @@ export function buildPeriodReportText(
   const maxDailyRevenue = report.dailyRevenue.reduce((max, day) => Math.max(max, day.revenue), 0);
 
   const lines = [
-    centerLine(parking.name.toUpperCase(), columns),
+    centerLine((parking.name ?? "").toUpperCase(), columns),
     centerLine("RELATORIO CONSOLIDADO", columns),
     divider(columns),
     row("Período: ", periodLabel, columns),
