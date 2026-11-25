@@ -3,7 +3,7 @@
     "name": "Go Ticket Park",
     "slug": "ticketpark",
     "scheme": "ticketpark",
-    "version": "2.1.3",
+    "version": "2.1.4",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
