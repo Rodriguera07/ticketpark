@@ -23,6 +23,15 @@ const COLUMNS_BY_WIDTH: Record<PrinterPaperWidth, number> = {
   "80mm": 48,
 };
 
+// Comprovantes de entrada/reserva/saída usam menos colunas que os relatórios: a
+// impressora da maquininha Cielo quebra a linha com ~25 caracteres na fonte usada,
+// então 24 garante que nada quebre (divisórias, CNPJ, datas) e o comprovante fique
+// curto e centralizado. Os relatórios (tabelas) seguem com COLUMNS_BY_WIDTH.
+const RECEIPT_COLUMNS_BY_WIDTH: Record<PrinterPaperWidth, number> = {
+  "58mm": 24,
+  "80mm": 40,
+};
+
 /**
  * Subconjunto de comandos ESC/POS suportado pela maioria das impressoras
  * térmicas portáteis (Bluetooth/USB) do mercado. Serve de base para SDKs
@@ -564,25 +573,31 @@ function row(label: string, value: string, columns: number): string {
   return `${left}\n${" ".repeat(Math.max(0, columns - wrapped.length))}${wrapped}`;
 }
 
-function heavyDivider(columns: number): string {
-  return "=".repeat(columns);
-}
-
 function divider(columns: number): string {
   return "-".repeat(columns);
 }
 
+/** dd/MM/aa HH:mm — mais curto que formatDateTime (cabe em 24 colunas ao lado do rótulo). */
+function shortDateTime(iso: string): string {
+  const date = new Date(iso);
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yy = String(date.getFullYear()).slice(-2);
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mi = String(date.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm}/${yy} ${hh}:${mi}`;
+}
+
 /**
- * Cabeçalho padrão de todos os comprovantes — só caracteres ASCII em coluna fixa, então sai
- * idêntico em qualquer térmica (sem logotipo/imagem que possa falhar):
+ * Cabeçalho padrão dos comprovantes — só ASCII em coluna fixa e sem linhas
+ * pesadas, para ocupar pouco papel:
  *
- *   ================================
- *         NOME DO ESTABELECIMENTO
- *            Endereço, 123 - Cidade
- *          CNPJ 00.000.000/0001-00
- *   ================================
- *        *** COMPROVANTE DE ENTRADA ***
- *   --------------------------------
+ *   ESTACIONAMENTO EXEMPLO
+ *   Av. Exemplo, 123 - Cidade
+ *   CNPJ 00.000.000/0001-00
+ *   ------------------------
+ *   COMPROVANTE DE ENTRADA
+ *   ------------------------
  */
 function buildHeader(
   parking: { name?: string | null; cnpj?: string | null; address?: string | null; showAddressOnReceipt?: boolean; showCnpjOnReceipt?: boolean },
@@ -593,7 +608,7 @@ function buildHeader(
     centerLine((parking.name ?? "").toUpperCase(), columns),
     ...(parking.showAddressOnReceipt && parking.address ? [centerLine(parking.address, columns)] : []),
     ...(parking.showCnpjOnReceipt && parking.cnpj ? [centerLine(`CNPJ ${parking.cnpj}`, columns)] : []),
-    heavyDivider(columns),
+    divider(columns),
     centerLine(title, columns),
     divider(columns),
   ];
@@ -606,18 +621,17 @@ function buildHeader(
  * imprimem texto puro sem suporte a comandos ESC/POS de alinhamento.
  */
 export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPaperWidth = "58mm"): string {
-  const columns = COLUMNS_BY_WIDTH[width];
+  const columns = RECEIPT_COLUMNS_BY_WIDTH[width];
   const { parking, ticket } = data;
 
   const lines = [
     ...buildHeader(parking, "COMPROVANTE DE ENTRADA", columns),
-    row("Data:    ", new Date(ticket.entryTime).toLocaleDateString("pt-BR"), columns),
-    row("Horário: ", new Date(ticket.entryTime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), columns),
-    row("Placa:   ", formatPlate(ticket.plate), columns),
-    row("Modelo:  ", ticket.vehicleModel?.trim() || "-", columns),
-    row("Tipo:    ", vehicleTypeLabel(ticket.vehicleType), columns),
+    row("Entrada", shortDateTime(ticket.entryTime), columns),
+    row("Placa", formatPlate(ticket.plate), columns),
+    ...(ticket.vehicleModel?.trim() ? [row("Modelo", ticket.vehicleModel.trim(), columns)] : []),
+    row("Tipo", vehicleTypeLabel(ticket.vehicleType), columns),
     // O total só é conhecido na saída; na entrada mostramos a tarifa base contratada.
-    row("Valor:   ", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
+    row("Tarifa", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
@@ -647,21 +661,19 @@ export interface ReservationReceiptData {
  * que a vaga foi agendada, pra apresentar na chegada se o operador pedir.
  */
 export function buildReservationReceiptText(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): string {
-  const columns = COLUMNS_BY_WIDTH[width];
+  const columns = RECEIPT_COLUMNS_BY_WIDTH[width];
   const { parking, reservation } = data;
 
   const lines = [
     ...buildHeader(parking, "COMPROVANTE DE RESERVA", columns),
-    ...(reservation.number ? [row("Reserva n.: ", `${reservation.number}a`, columns)] : []),
-    row("Placa:   ", formatPlate(reservation.plate), columns),
-    row("Modelo:  ", reservation.vehicleModel ?? "-", columns),
-    row("Tipo:    ", vehicleTypeLabel(reservation.vehicleType), columns),
-    divider(columns),
-    row("Reservado p/: ", dateOnlyToDate(reservation.scheduledDate).toLocaleDateString("pt-BR"), columns),
-    row("Feito em:     ", formatDateTime(reservation.createdAt), columns),
+    ...(reservation.number ? [row("Reserva", `n. ${reservation.number}`, columns)] : []),
+    row("Para", dateOnlyToDate(reservation.scheduledDate).toLocaleDateString("pt-BR"), columns),
+    row("Placa", formatPlate(reservation.plate), columns),
+    ...(reservation.vehicleModel?.trim() ? [row("Modelo", reservation.vehicleModel.trim(), columns)] : []),
+    row("Tipo", vehicleTypeLabel(reservation.vehicleType), columns),
+    row("Feito em", shortDateTime(reservation.createdAt), columns),
     divider(columns),
     centerLine("Apresente na chegada.", columns),
-    divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
 
@@ -692,7 +704,7 @@ export interface ExitReceiptData {
  * base, valor adicional (só quando > 0) e o total pago.
  */
 export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): string {
-  const columns = COLUMNS_BY_WIDTH[width];
+  const columns = RECEIPT_COLUMNS_BY_WIDTH[width];
   const { parking, ticket } = data;
 
   const billedMinutes =
@@ -702,26 +714,22 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
 
   const lines = [
     ...buildHeader(parking, "COMPROVANTE DE SAÍDA", columns),
-    row("Placa:    ", formatPlate(ticket.plate), columns),
-    row("Modelo:   ", ticket.vehicleModel ?? "-", columns),
-    row("Tipo:     ", vehicleTypeLabel(ticket.vehicleType), columns),
-    divider(columns),
-    row("Entrada:  ", formatDateTime(ticket.entryTime), columns),
-    row("Saída:    ", ticket.exitTime ? formatDateTime(ticket.exitTime) : "-", columns),
-    row("Permanência: ", formatDurationMinutes(billedMinutes), columns),
+    row("Placa", formatPlate(ticket.plate), columns),
+    ...(ticket.vehicleModel?.trim() ? [row("Modelo", ticket.vehicleModel.trim(), columns)] : []),
+    row("Entrada", shortDateTime(ticket.entryTime), columns),
+    row("Saída", ticket.exitTime ? shortDateTime(ticket.exitTime) : "-", columns),
+    row("Permanência", formatDurationMinutes(billedMinutes), columns),
     ...(parking.showBreakdownOnReceipt
       ? [
-          row("Modelo aplicado: ", ticket.billingMode ? billingModeLabel(ticket.billingMode) : "-", columns),
-          divider(columns),
-          row("Valor base: ", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
+          row("Valor base", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
           ...(ticket.additionalAmount && ticket.additionalAmount > 0
-            ? [row("Valor adicional: ", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
+            ? [row("Adicional", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
             : []),
         ]
       : []),
-    heavyDivider(columns),
-    row("TOTAL PAGO", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
-    heavyDivider(columns),
+    divider(columns),
+    row("TOTAL", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
+    divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
 

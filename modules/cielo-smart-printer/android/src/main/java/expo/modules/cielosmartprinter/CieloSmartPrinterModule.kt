@@ -20,7 +20,7 @@ private class WithoutPaperException :
   CodedException("ERR_CIELO_PRINT_NO_PAPER", "Impressora da maquininha sem papel.", null)
 
 private const val PAPER_WIDTH_PX = 384 // bobina de 58mm
-private const val MIN_COLUMNS = 32
+private const val MIN_COLUMNS = 26
 private const val FEED_LINES = 2
 private const val TEXT_SCALE = 0.88f
 
