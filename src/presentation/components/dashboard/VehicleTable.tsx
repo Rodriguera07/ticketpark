@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     height: 30,
   },
   checkoutButtonPressed: {
-    backgroundColor: ticketColors.accentAlt,
+    backgroundColor: ticketColors.pageTitleMuted,
     transform: [{ scale: 0.97 }],
   },
   checkoutButtonText: {

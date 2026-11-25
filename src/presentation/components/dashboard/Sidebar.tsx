@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.sm,
-    backgroundColor: ticketColors.accentAlt,
+    backgroundColor: ticketColors.navy,
     alignItems: "center",
     justifyContent: "center",
   },

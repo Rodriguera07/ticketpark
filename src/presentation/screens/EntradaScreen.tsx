@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -17,6 +18,10 @@ export function EntradaScreen() {
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
   const [spot, setSpot] = useState("");
+
+  const plateRef = useRef<TextInput>(null);
+  const modelRef = useRef<TextInput>(null);
+  const spotRef = useRef<TextInput>(null);
 
   const plateIsValid = isValidPlate(plate);
 
@@ -34,18 +39,28 @@ export function EntradaScreen() {
       return;
     }
 
-    const printResult = await printEntryReceipt(ticket);
-    if (!printResult.success) {
-      showAlert("Comprovante", printResult.message);
-    }
+    // Libera o operador pra registrar o próximo veículo na hora — a impressão
+    // (impressora térmica ou diálogo web) roda em segundo plano e só interrompe
+    // o fluxo se falhar de verdade.
+    printEntryReceipt(ticket)
+      .then((result) => {
+        if (!result.success) {
+          showAlert("Comprovante", result.message);
+        }
+      })
+      .catch(() => {
+        showAlert("Comprovante", "Não foi possível imprimir o comprovante desta entrada.");
+      });
 
     setVehicleType("car");
     setPlate("");
     setModel("");
     setSpot("");
+    plateRef.current?.focus();
   };
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -59,6 +74,7 @@ export function EntradaScreen() {
             </View>
 
             <TicketTextField
+              ref={plateRef}
               label="Placa"
               icon="car-sport-outline"
               value={plate}
@@ -66,22 +82,35 @@ export function EntradaScreen() {
               placeholder="ABC1D23 ou ABC-1234"
               autoCapitalize="characters"
               autoCorrect={false}
+              autoFocus
+              returnKeyType="next"
+              onSubmitEditing={() => modelRef.current?.focus()}
+              blurOnSubmit={false}
             />
 
             <TicketTextField
+              ref={modelRef}
               label="Modelo"
               icon="pricetag-outline"
               value={model}
               onChangeText={setModel}
               placeholder="Ex: Fiat Argo"
+              returnKeyType="next"
+              onSubmitEditing={() => spotRef.current?.focus()}
+              blurOnSubmit={false}
             />
 
             <TicketTextField
+              ref={spotRef}
               label="Vaga (opcional)"
               icon="location-outline"
               value={spot}
               onChangeText={setSpot}
               placeholder="A-12"
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                if (plateIsValid) handleRegister();
+              }}
             />
           </TicketFormCard>
 
@@ -95,13 +124,13 @@ export function EntradaScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   flex: {
     flex: 1,

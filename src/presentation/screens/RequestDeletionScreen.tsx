@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, FORM_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
@@ -68,6 +69,7 @@ export function RequestDeletionScreen() {
   }
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable onPress={() => router.replace("/auth")} style={styles.backButton} hitSlop={12}>
@@ -138,13 +140,13 @@ export function RequestDeletionScreen() {
         <Text style={styles.supportEmail}>ou envie um e-mail para {SUPPORT_EMAIL} · {SUPPORT_WHATSAPP_DISPLAY}</Text>
       </ScrollView>
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   content: {
     padding: 20,

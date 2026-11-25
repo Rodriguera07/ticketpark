@@ -201,7 +201,12 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       setRegistering(true);
       try {
         const ticket = await useCases.registerVehicleEntryUseCase.execute(input);
-        await refresh();
+        // Insere o ticket na lista local na hora, sem esperar o refresh — igual ao
+        // finalizeTicket abaixo. As estatísticas agregadas (faturamento, contagem de
+        // entradas etc.) sincronizam em segundo plano, sem bloquear o operador pra
+        // iniciar a próxima entrada.
+        setTickets((current) => [...current, ticket]);
+        refresh().catch(() => {});
         return ticket;
       } finally {
         setRegistering(false);
@@ -323,7 +328,10 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       setCancelingEntryId(id);
       try {
         await useCases.cancelTicketEntryUseCase.execute(id);
-        await refresh();
+        // Mesmo padrão do finalizeTicket/registerEntry: remove da lista local na
+        // hora, sincroniza os agregados em segundo plano.
+        setTickets((current) => current.filter((ticket) => ticket.id !== id));
+        refresh().catch(() => {});
       } finally {
         setCancelingEntryId(null);
       }

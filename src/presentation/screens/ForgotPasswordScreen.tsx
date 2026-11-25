@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, FORM_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -82,6 +83,7 @@ export function ForgotPasswordScreen() {
   };
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -163,13 +165,13 @@ export function ForgotPasswordScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   flex: {
     flex: 1,

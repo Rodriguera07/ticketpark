@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
@@ -15,6 +16,7 @@ export function SubscriptionBlockedScreen() {
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.content}>
         <View style={styles.iconWrapper}>
@@ -51,13 +53,13 @@ export function SubscriptionBlockedScreen() {
         onCancel={() => setLogoutConfirmVisible(false)}
       />
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   content: {
     flex: 1,

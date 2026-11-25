@@ -1,9 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, radius, DASHBOARD_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { fontFamily } from "@/presentation/theme/fonts";
 import { DashboardStatCard, StatCardTrend } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
@@ -68,6 +79,11 @@ export function DashboardScreen() {
   const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
+  const { width: windowWidth } = useWindowDimensions();
+  // Na faixa de tablet (sidebar já ativa, mas sem largura de desktop de
+  // verdade), a coluna lateral de 340px ao lado da principal deixa pouco
+  // espaço pra tabela/gráfico — empilha em vez de dividir a linha.
+  const isTabletWidth = isWideWeb && windowWidth < 1180;
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
@@ -237,6 +253,7 @@ export function DashboardScreen() {
 
   if (isWideWeb) {
     return (
+      <PageBackground>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <Topbar
           searchValue={query}
@@ -285,7 +302,7 @@ export function DashboardScreen() {
             />
           </View>
 
-          <View style={styles.splitRow}>
+          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
             <View style={styles.splitMain}>
               <View style={styles.sectionHeaderRow}>
                 <View>
@@ -317,7 +334,7 @@ export function DashboardScreen() {
               )}
             </View>
 
-            <View style={styles.splitRail}>
+            <View style={[styles.splitRail, isTabletWidth && styles.splitRailFull]}>
               <OccupancyRing occupied={tickets.length} totalSpots={config.totalSpots} />
               <PermanenceSimulatorCard
                 carRate={config.carRate}
@@ -327,7 +344,7 @@ export function DashboardScreen() {
             </View>
           </View>
 
-          <View style={styles.splitRow}>
+          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
             <RevenueChart data={monthlySeries} />
             <TodaySummaryCard
               entriesCount={todayEntriesCount}
@@ -338,7 +355,7 @@ export function DashboardScreen() {
             />
           </View>
 
-          <View style={styles.splitRow}>
+          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
             <RecentExitsPanel tickets={recentExits} style={styles.pairPanel} />
             <UpcomingReservationsPanel
               reservations={reservations}
@@ -384,10 +401,12 @@ export function DashboardScreen() {
           onClose={() => setPaymentSheetTicket(null)}
         />
       </SafeAreaView>
+      </PageBackground>
     );
   }
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <FlatList
         data={filteredTickets}
@@ -581,18 +600,21 @@ export function DashboardScreen() {
         </SafeAreaView>
       )}
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   wideContent: {
     padding: 28,
     gap: 22,
     flexGrow: 1,
+    width: "100%",
+    maxWidth: DASHBOARD_MAX_WIDTH,
+    alignSelf: "center",
   },
   pageHead: {
     gap: 3,
@@ -618,6 +640,10 @@ const styles = StyleSheet.create({
     gap: 22,
     alignItems: "flex-start",
   },
+  splitRowStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   splitMain: {
     flex: 1,
     gap: 16,
@@ -626,6 +652,9 @@ const styles = StyleSheet.create({
   splitRail: {
     width: 340,
     gap: 22,
+  },
+  splitRailFull: {
+    width: "100%",
   },
   pairPanel: {
     flex: 1,

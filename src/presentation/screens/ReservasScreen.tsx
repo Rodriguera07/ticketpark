@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -33,17 +34,23 @@ function toDateOnly(date: Date): string {
 
 function ReservationRow({
   reservation,
+  position,
   canceling,
   onCancel,
   onPrint,
 }: {
   reservation: Reservation;
+  position: number;
   canceling: boolean;
   onCancel: () => void;
   onPrint: () => void;
 }) {
   return (
     <View style={rowStyles.row}>
+      <View style={rowStyles.positionBadge}>
+        <Text style={rowStyles.positionBadgeText}>{position}°</Text>
+      </View>
+
       <View style={rowStyles.dateBadge}>
         <Text style={rowStyles.dateBadgeText}>{formatReservationDateLabel(reservation.scheduledDate)}</Text>
       </View>
@@ -90,6 +97,31 @@ export function ReservasScreen() {
 
   const plateIsValid = isValidPlate(plate);
   const today = useMemo(() => startOfDay(new Date()), []);
+
+  // Lembrete de chegadas iminentes — reservations já vem ordenada por data
+  // (ver ReservationApiDataSource), então só precisa contar os rótulos
+  // "HOJE"/"AMANHÃ" pra montar o resumo.
+  const reminderCounts = useMemo(() => {
+    let dueToday = 0;
+    let dueTomorrow = 0;
+    for (const reservation of reservations) {
+      const label = formatReservationDateLabel(reservation.scheduledDate);
+      if (label === "HOJE") dueToday += 1;
+      else if (label === "AMANHÃ") dueTomorrow += 1;
+    }
+    return { dueToday, dueTomorrow };
+  }, [reservations]);
+
+  const reminderMessage = useMemo(() => {
+    const parts: string[] = [];
+    if (reminderCounts.dueToday > 0) {
+      parts.push(`${reminderCounts.dueToday} chegando hoje`);
+    }
+    if (reminderCounts.dueTomorrow > 0) {
+      parts.push(`${reminderCounts.dueTomorrow} chegando amanhã`);
+    }
+    return parts.length > 0 ? parts.join(" · ") : null;
+  }, [reminderCounts]);
 
   const resetForm = () => {
     setVehicleType("car");
@@ -207,6 +239,7 @@ export function ReservasScreen() {
   );
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}>
         <View style={styles.headerRow}>
@@ -224,6 +257,16 @@ export function ReservasScreen() {
 
         {formVisible && formCard}
 
+        {!formVisible && reminderMessage && (
+          <View style={styles.reminderBanner}>
+            <Ionicons name="alarm-outline" size={20} color={ticketColors.accent} />
+            <View style={styles.reminderTextGroup}>
+              <Text style={styles.reminderTitle}>Lembrete de chegada</Text>
+              <Text style={styles.reminderSubtitle}>{reminderMessage}</Text>
+            </View>
+          </View>
+        )}
+
         {!loading && reservations.length === 0 && !formVisible && (
           <View style={styles.emptyState}>
             <Ionicons name="calendar-outline" size={32} color={ticketColors.pageTitleMuted} />
@@ -233,10 +276,11 @@ export function ReservasScreen() {
 
         {reservations.length > 0 && (
           <View style={styles.list}>
-            {reservations.map((reservation) => (
+            {reservations.map((reservation, index) => (
               <ReservationRow
                 key={reservation.id}
                 reservation={reservation}
+                position={index + 1}
                 canceling={cancelingId === reservation.id}
                 onCancel={() => handleCancel(reservation)}
                 onPrint={() => handlePrint(reservation)}
@@ -256,13 +300,13 @@ export function ReservasScreen() {
         onCancel={() => setCancelingReservation(null)}
       />
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   contentNarrow: {
     padding: 16,
@@ -361,6 +405,29 @@ const styles = StyleSheet.create({
   formActionButton: {
     flex: 1,
   },
+  reminderBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: ticketColors.cardAlt,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  reminderTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  reminderTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: ticketColors.textPrimary,
+  },
+  reminderSubtitle: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: ticketColors.textMuted,
+  },
   list: {
     gap: 10,
   },
@@ -384,6 +451,20 @@ const rowStyles = StyleSheet.create({
     backgroundColor: ticketColors.card,
     borderRadius: 16,
     padding: 14,
+  },
+  positionBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.grayBg,
+    flexShrink: 0,
+  },
+  positionBadgeText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: ticketColors.textMuted,
   },
   dateBadge: {
     borderRadius: 8,

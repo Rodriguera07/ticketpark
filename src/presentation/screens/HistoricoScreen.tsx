@@ -3,7 +3,8 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
-import { ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
+import { ticketColors, cardShadow, WIDE_CONTENT_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
@@ -399,6 +400,7 @@ export function HistoricoScreen() {
   );
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
@@ -496,18 +498,21 @@ export function HistoricoScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   content: {
     padding: 16,
     gap: 16,
     flexGrow: 1,
+    width: "100%",
+    maxWidth: WIDE_CONTENT_MAX_WIDTH,
+    alignSelf: "center",
   },
   headerRow: {
     flexDirection: "row",

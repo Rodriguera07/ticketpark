@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, FORM_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { useAuth } from "@/presentation/contexts/AuthContext";
@@ -40,6 +41,7 @@ export function AcceptPolicyScreen() {
   }
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Atualizamos nossa Política de Privacidade</Text>
@@ -75,13 +77,13 @@ export function AcceptPolicyScreen() {
         </Pressable>
       </ScrollView>
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   content: {
     padding: 20,

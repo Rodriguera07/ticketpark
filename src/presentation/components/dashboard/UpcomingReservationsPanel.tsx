@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Pressable, PressableStateCallbackType, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Reservation } from "@/domain/entities/Reservation";
@@ -25,10 +25,12 @@ function dateBadgeTone(label: string): "today" | "soon" | "later" {
 
 function ReservationRow({
   reservation,
+  position,
   onPress,
   onPrint,
 }: {
   reservation: Reservation;
+  position: number;
   onPress: () => void;
   onPrint: () => void;
 }) {
@@ -39,20 +41,29 @@ function ReservationRow({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed, hovered }: any) => [styles.row, (hovered || pressed) && styles.rowActive, pressed && styles.rowPressed]}
+      style={({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
+        styles.row,
+        (hovered || pressed) && styles.rowActive,
+        pressed && styles.rowPressed,
+      ]}
     >
       <View style={styles.rowHeader}>
-        <View style={[styles.dateBadge, tone === "today" && styles.dateBadgeToday, tone === "soon" && styles.dateBadgeSoon]}>
-          {tone === "today" && <View style={styles.dateBadgeDot} />}
-          <Text
-            style={[
-              styles.dateBadgeText,
-              tone === "today" && styles.dateBadgeTextToday,
-              tone === "soon" && styles.dateBadgeTextSoon,
-            ]}
-          >
-            {dateLabel}
-          </Text>
+        <View style={styles.rowHeaderLeft}>
+          <View style={styles.positionBadge}>
+            <Text style={styles.positionBadgeText}>{position}°</Text>
+          </View>
+          <View style={[styles.dateBadge, tone === "today" && styles.dateBadgeToday, tone === "soon" && styles.dateBadgeSoon]}>
+            {tone === "today" && <View style={styles.dateBadgeDot} />}
+            <Text
+              style={[
+                styles.dateBadgeText,
+                tone === "today" && styles.dateBadgeTextToday,
+                tone === "soon" && styles.dateBadgeTextSoon,
+              ]}
+            >
+              {dateLabel}
+            </Text>
+          </View>
         </View>
 
         <Pressable onPress={onPrint} hitSlop={8} style={styles.printButton}>
@@ -114,10 +125,11 @@ export function UpcomingReservationsPanel({ reservations, onPrint, style }: Upco
         </Pressable>
       ) : (
         <View style={styles.list}>
-          {visible.map((reservation) => (
+          {visible.map((reservation, index) => (
             <ReservationRow
               key={reservation.id}
               reservation={reservation}
+              position={index + 1}
               onPress={goToReservas}
               onPrint={() => onPrint(reservation)}
             />
@@ -205,6 +217,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  rowHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  positionBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.card,
+  },
+  positionBadgeText: {
+    fontSize: 9,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textMuted,
   },
   dateBadge: {
     flexDirection: "row",

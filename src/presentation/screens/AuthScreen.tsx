@@ -16,119 +16,91 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useGoogleSignIn } from "@/presentation/hooks/useGoogleSignIn";
+import { useReducedMotion } from "@/presentation/hooks/useReducedMotion";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { APP_NAME, CURRENCY_FORMATTER, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
+import { GoogleGlyph } from "@/presentation/components/GoogleGlyph";
+import { PageBackground } from "@/presentation/components/PageBackground";
+import { ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
 import { showAlert } from "@/shared/utils/alert";
+import { openSupportWhatsApp } from "@/shared/utils/support";
 
 type Mode = "login" | "register";
+type HeroVariant = "mobile" | "tablet" | "desktop";
 
+// Breakpoints desta tela (independentes de plataforma — se um tablet Android
+// nativo abrir com 1024px de largura, ganha o mesmo layout de 2 colunas que
+// a web larga).
+const TABLET_BREAKPOINT = 640;
+const DESKTOP_BREAKPOINT = 1024;
+const ULTRAWIDE_MAX_WIDTH = 1200;
 
-/**
- * Coleção de "tickets" decorativos que preenche o espaço vazio entre o
- * texto e o card de login/cadastro na web larga — puramente ilustrativo,
- * reforça a metáfora de comprovante de estacionamento com exemplos variados
- * (moto entrando, carro pago, moto ainda no pátio).
- */
-const DECORATIVE_TICKETS: {
-  spot: string;
-  plate: string;
-  model: string;
-  vehicleIcon: keyof typeof Ionicons.glyphMap;
-  statusLine: string;
-  tagLabel: string;
-  tagValue: string;
-  tagColor: string;
-  tagTextColor: string;
-  rotate: string;
-  tagRotate: string;
-  offset: { top: number; left: number };
-}[] = [
-  {
-    spot: "M-01",
-    plate: "QXR4F88",
-    model: "Yamaha Fazer 250",
-    vehicleIcon: "bicycle-outline",
-    statusLine: "Entrada às 16:30 · há 5 min",
-    tagLabel: "FATURAMENTO HOJE",
-    tagValue: CURRENCY_FORMATTER.format(730),
-    tagColor: ticketColors.accent,
-    tagTextColor: ticketColors.accentText,
-    rotate: "-3deg",
-    tagRotate: "-4deg",
-    offset: { top: 0, left: 10 },
-  },
-  {
-    spot: "B-14",
-    plate: "ABC1D23",
-    model: "Fiat Argo",
-    vehicleIcon: "car-sport-outline",
-    statusLine: "Saída às 09:54 · concluída",
-    tagLabel: "TICKET",
-    tagValue: "PAGO",
-    tagColor: ticketColors.green,
-    tagTextColor: ticketColors.accentText,
-    rotate: "5deg",
-    tagRotate: "8deg",
-    offset: { top: 190, left: 70 },
-  },
-  {
-    spot: "C-08",
-    plate: "JLK5G21",
-    model: "Honda CG 160",
-    vehicleIcon: "bicycle-outline",
-    statusLine: "Entrada às 11:20 · há 1h12",
-    tagLabel: "NO PÁTIO",
-    tagValue: "1h12",
-    tagColor: ticketColors.link,
-    tagTextColor: ticketColors.accentText,
-    rotate: "-7deg",
-    tagRotate: "-6deg",
-    offset: { top: 380, left: 0 },
-  },
-];
+const HERO_TITLE_SIZE: Record<HeroVariant, number> = { mobile: 28, tablet: 40, desktop: 48 };
+const HERO_TITLE_LINE_HEIGHT: Record<HeroVariant, number> = { mobile: 32, tablet: 44, desktop: 52 };
+const HERO_TICKET_SIZE: Record<HeroVariant, number> = { mobile: 108, tablet: 200, desktop: 240 };
 
-// Duração/atraso de cada card no "flutuar" (translateY sobe e desce em loop)
-// — valores variados pra não ficarem sincronizados, como no mockup original em CSS.
-const FLOAT_CONFIG = [
-  { duration: 3000, delay: 0 },
-  { duration: 3500, delay: 300 },
-  { duration: 3250, delay: 600 },
-];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Toque mínimo de 44x44 em linhas compactas (checkbox, "Esqueci a senha")
+// sem precisar reservar 44px de altura visual — a área de toque cresce via
+// hitSlop, a altura do layout fica no tamanho real do conteúdo.
+const COMPACT_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
-// Aproxima o "radial-gradient(1200px 700px at 78% 12%, #eef0ff 0%, #eef0f7 42%,
-// #e7e9f4 100%)" do mockup — RN não tem gradiente radial nativo, então usamos
-// um linear na mesma direção (do canto superior-direito, onde o radial é mais
-// claro, até o canto inferior-esquerdo).
-const AUTH_GRADIENT_COLORS = ["#EEF0FF", "#EEF0F7", "#E7E9F4"] as const;
-const AUTH_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
-const AUTH_GRADIENT_START = { x: 1, y: 0 };
-const AUTH_GRADIENT_END = { x: 0.15, y: 1 };
+interface TicketIllustrationProps {
+  size: number;
+  floatAnim: Animated.Value;
+}
 
-const HERO_DESCRIPTION =
-  "Registre entradas e saídas, gere tickets e cobranças na hora e acompanhe o faturamento do seu estacionamento em tempo real.";
-
-const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; description: string }[] = [
-  { icon: "exit-outline", title: "Entradas e saídas", description: "Registre cada veículo em poucos toques." },
-  { icon: "print-outline", title: "Tickets e cobranças", description: "Impressão e pagamento na saída, sem fila." },
-  {
-    icon: "bar-chart-outline",
-    title: "Faturamento em tempo real",
-    description: "Acompanhe o caixa do dia de qualquer lugar.",
-  },
-];
+/** Ticket de estacionamento ilustrado em SVG — decorativo, sem foto real. */
+function TicketIllustration({ size, floatAnim }: TicketIllustrationProps) {
+  const height = size * 0.62;
+  return (
+    <Animated.View
+      style={{
+        transform: [{ translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }],
+      }}
+    >
+      <Svg width={size} height={height} viewBox="0 0 200 124">
+        <Rect
+          x="2"
+          y="2"
+          width="196"
+          height="120"
+          rx="16"
+          fill={ticketColors.card}
+          stroke="rgba(0,0,0,0.08)"
+          strokeWidth={1.5}
+        />
+        <Circle cx="132" cy="2" r="8" fill={ticketColors.pageBackground} />
+        <Circle cx="132" cy="122" r="8" fill={ticketColors.pageBackground} />
+        <Line x1="132" y1="16" x2="132" y2="108" stroke="rgba(0,0,0,0.14)" strokeDasharray="4,5" strokeWidth={1.5} />
+        <Rect x="18" y="26" width="72" height="9" rx="4.5" fill={ticketColors.accentAlt} />
+        <Rect x="18" y="46" width="92" height="6" rx="3" fill="rgba(0,0,0,0.3)" />
+        <Rect x="18" y="60" width="64" height="6" rx="3" fill="rgba(0,0,0,0.16)" />
+        <Circle cx="32" cy="92" r="11" fill="none" stroke={ticketColors.textPrimary} strokeWidth={2} />
+        <Path d="M27 92l3.5 3.5 8-8" stroke={ticketColors.textPrimary} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Rect x="148" y="20" width="3" height="84" fill="rgba(0,0,0,0.14)" />
+        <Rect x="157" y="20" width="2" height="84" fill="rgba(0,0,0,0.1)" />
+        <Rect x="164" y="20" width="4" height="84" fill="rgba(0,0,0,0.14)" />
+        <Rect x="173" y="20" width="2" height="84" fill="rgba(0,0,0,0.1)" />
+      </Svg>
+    </Animated.View>
+  );
+}
 
 export function AuthScreen() {
   const { login, register, loginWithGoogle } = useAuth();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isWideWeb = Platform.OS === "web" && width >= WEB_NARROW_BREAKPOINT;
-  // Só cabe uma terceira coluna de tickets decorativos quando sobra espaço
-  // de verdade entre o texto e o card de login — abaixo disso, os dois já
-  // disputam a largura entre si.
-  const showDecorCollage = isWideWeb && width >= 1260;
+  const reducedMotion = useReducedMotion();
+
+  const isTablet = width >= TABLET_BREAKPOINT && width < DESKTOP_BREAKPOINT;
+  const isDesktop = width >= DESKTOP_BREAKPOINT;
+
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -137,37 +109,53 @@ export function AuthScreen() {
   const [rememberMe, setRememberMe] = useState(true);
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [focusedField, setFocusedField] = useState<"email" | "password" | "confirm" | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [generalError, setGeneralError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const floatAnims = useRef(DECORATIVE_TICKETS.map(() => new Animated.Value(0))).current;
+  const floatAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!showDecorCollage) return;
+    if (reducedMotion) {
+      floatAnim.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reducedMotion, floatAnim]);
 
-    const loops = floatAnims.map((anim, index) => {
-      const { duration, delay } = FLOAT_CONFIG[index];
-      return Animated.loop(
-        Animated.sequence([
-          Animated.delay(delay),
-          Animated.timing(anim, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(anim, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        ])
-      );
-    });
-    loops.forEach((loop) => loop.start());
-    return () => loops.forEach((loop) => loop.stop());
-  }, [showDecorCollage, floatAnims]);
+  useEffect(() => {
+    if (reducedMotion) {
+      pulseAnim.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reducedMotion, pulseAnim]);
 
   const handleGoogleSuccess = useCallback(
     async (googleIdToken: string) => {
-      setError(null);
+      setGeneralError(null);
       setGoogleSubmitting(true);
       try {
         await loginWithGoogle(googleIdToken);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Não foi possível continuar com o Google.");
+        setGeneralError(err instanceof Error ? err.message : "Não foi possível continuar com o Google.");
       } finally {
         setGoogleSubmitting(false);
       }
@@ -177,11 +165,13 @@ export function AuthScreen() {
 
   const handleGoogleError = useCallback((message: string) => {
     setGoogleSubmitting(false);
-    setError(message);
+    setGeneralError(message);
   }, []);
 
   const googleSignIn = useGoogleSignIn({ onSuccess: handleGoogleSuccess, onError: handleGoogleError });
 
+  // TODO: sem credenciais OAuth configuradas (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
+  // só avisa — a integração real já existe em useGoogleSignIn/AuthContext.
   async function handleGooglePress() {
     if (!googleSignIn.configured) {
       showAlert(
@@ -190,7 +180,7 @@ export function AuthScreen() {
       );
       return;
     }
-    setError(null);
+    setGeneralError(null);
     setGoogleSubmitting(true);
     const result = await googleSignIn.promptAsync();
     if (result.type !== "success") {
@@ -200,24 +190,44 @@ export function AuthScreen() {
 
   function switchMode(next: Mode) {
     setMode(next);
-    setError(null);
+    setGeneralError(null);
+    setEmailError(null);
+    setPasswordError(null);
     setConfirmPassword("");
     setAcceptedPolicy(false);
   }
 
-  async function handleSubmit() {
-    setError(null);
+  const submitDisabled = !email.trim() || !password || submitting;
 
-    if (!email.trim() || !password) {
-      setError("Preencha e-mail e senha para continuar.");
-      return;
+  async function handleSubmit() {
+    setGeneralError(null);
+    let hasFieldError = false;
+
+    if (!email.trim()) {
+      setEmailError("Informe seu e-mail.");
+      hasFieldError = true;
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      setEmailError("Informe um e-mail válido.");
+      hasFieldError = true;
+    } else {
+      setEmailError(null);
     }
+
+    if (!password) {
+      setPasswordError("Informe sua senha.");
+      hasFieldError = true;
+    } else {
+      setPasswordError(null);
+    }
+
+    if (hasFieldError) return;
+
     if (mode === "register" && password !== confirmPassword) {
-      setError("As senhas não coincidem.");
+      setGeneralError("As senhas não coincidem.");
       return;
     }
     if (mode === "register" && !acceptedPolicy) {
-      setError("Você precisa aceitar a Política de Privacidade para criar uma conta.");
+      setGeneralError("Você precisa aceitar a Política de Privacidade para criar uma conta.");
       return;
     }
 
@@ -229,337 +239,346 @@ export function AuthScreen() {
         await register(email, password);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível continuar. Tente novamente.");
+      setGeneralError(err instanceof Error ? err.message : "Não foi possível continuar. Tente novamente.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  const brandBlock = (
-    <View style={styles.brandRow}>
-      <BrandLogo size={34} />
-      <Text style={styles.wordmark}>
-        <Text style={styles.wordmarkGo}>Go </Text>
-        <Text style={styles.wordmarkTicket}>Ticket Park</Text>
-      </Text>
-    </View>
-  );
-
-  const footerBlock = (
-    <>
-      <Text style={styles.footerText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
-      <Pressable onPress={() => router.push("/privacy-policy")} hitSlop={8}>
-        <Text style={styles.privacyLink}>Política de Privacidade</Text>
-      </Pressable>
-    </>
-  );
-
-  const featureListBlock = (isNarrow: boolean) => (
-    <View style={isNarrow ? styles.heroFeatureList : styles.featureList}>
-      {FEATURES.map((feature) => (
-        <View key={feature.title} style={styles.featureRow}>
-          <View style={styles.featureIconBadge}>
-            <Ionicons name={feature.icon} size={18} color={ticketColors.accent} />
-          </View>
-          <View style={styles.featureTextGroup}>
-            <Text style={styles.featureTitle}>{feature.title}</Text>
-            <Text style={styles.featureDescription}>{feature.description}</Text>
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-
-  const cardBlock = (
-        <View style={styles.cardShadowWrap}>
-        <View style={styles.card}>
-          <View style={styles.cardTop}>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaText}>VAGA · A-27</Text>
-              <Text style={styles.metaText}>N° 0042·8817</Text>
-            </View>
-            <Text style={styles.title}>{mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</Text>
-            <Text style={styles.subtitle}>
-              {mode === "login" ? "Entre para encontrar e pagar sua vaga." : "Cadastre-se para encontrar e pagar sua vaga."}
-            </Text>
-          </View>
-
-          <View style={styles.perforationRow}>
-            <View style={styles.notchLeft} />
-            <View style={styles.dashedLine} />
-            <View style={styles.notchRight} />
-          </View>
-
-          <View style={styles.cardBottom}>
-            <View style={styles.tabsTrack}>
-              <Pressable
-                style={[styles.tab, mode === "login" && styles.tabActive]}
-                onPress={() => switchMode("login")}
-              >
-                <Text style={[styles.tabLabel, mode === "login" && styles.tabLabelActive]}>Entrar</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.tab, mode === "register" && styles.tabActive]}
-                onPress={() => switchMode("register")}
-              >
-                <Text style={[styles.tabLabel, mode === "register" && styles.tabLabelActive]}>Cadastrar</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>E-mail</Text>
-              <View style={[styles.inputWrapper, focusedField === "email" && styles.inputWrapperFocused]}>
-                <Ionicons name="mail-outline" size={18} color={ticketColors.textMuted} />
-                <TextInput
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="voce@email.com"
-                  placeholderTextColor={ticketColors.textFaint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="email-address"
-                  onFocus={() => setFocusedField("email")}
-                  onBlur={() => setFocusedField(null)}
-                  style={styles.input}
-                />
-              </View>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Senha</Text>
-              <View style={[styles.inputWrapper, focusedField === "password" && styles.inputWrapperFocused]}>
-                <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="••••••••"
-                  placeholderTextColor={ticketColors.textFaint}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  onFocus={() => setFocusedField("password")}
-                  onBlur={() => setFocusedField(null)}
-                  style={styles.input}
-                />
-                <Pressable onPress={() => setShowPassword((value) => !value)} hitSlop={8}>
-                  <Ionicons
-                    name={showPassword ? "eye-off-outline" : "eye-outline"}
-                    size={18}
-                    color={ticketColors.textMuted}
-                  />
-                </Pressable>
-              </View>
-            </View>
-
-            {mode === "register" && (
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Confirmar senha</Text>
-                <View style={[styles.inputWrapper, focusedField === "confirm" && styles.inputWrapperFocused]}>
-                  <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
-                  <TextInput
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    onFocus={() => setFocusedField("confirm")}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="••••••••"
-                    placeholderTextColor={ticketColors.textFaint}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    style={styles.input}
-                  />
-                </View>
-              </View>
-            )}
-
-            {mode === "login" && (
-              <View style={styles.rowLine}>
-                <Pressable style={styles.rememberRow} onPress={() => setRememberMe((value) => !value)} hitSlop={6}>
-                  <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-                    {rememberMe && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
-                  </View>
-                  <Text style={styles.rememberText}>Lembrar-me</Text>
-                </Pressable>
-                <Pressable onPress={() => router.push("/forgot-password")} hitSlop={6}>
-                  <Text style={styles.forgotText}>Esqueceu a senha?</Text>
-                </Pressable>
-              </View>
-            )}
-
-            {mode === "register" && (
-              <Pressable style={styles.policyRow} onPress={() => setAcceptedPolicy((value) => !value)} hitSlop={6}>
-                <View style={[styles.checkbox, acceptedPolicy && styles.checkboxChecked]}>
-                  {acceptedPolicy && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
-                </View>
-                <Text style={styles.policyText}>
-                  Li e aceito a{" "}
-                  <Text style={styles.policyLink} onPress={() => router.push("/privacy-policy")}>
-                    Política de Privacidade
-                  </Text>
-                </Text>
-              </Pressable>
-            )}
-
-            {error && <Text style={styles.errorText}>{error}</Text>}
-
-            <Pressable
-              style={({ pressed }) => [styles.submitButton, pressed && styles.submitButtonPressed]}
-              onPress={handleSubmit}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color={ticketColors.accentText} />
-              ) : (
-                <Text style={styles.submitLabel}>{mode === "login" ? "Entrar" : "Criar conta"}</Text>
-              )}
-            </Pressable>
-
-            <View style={styles.orRow}>
-              <View style={styles.orLine} />
-              <Text style={styles.orText}>ou</Text>
-              <View style={styles.orLine} />
-            </View>
-
-            <Pressable
-              style={[styles.googleButton, googleSubmitting && styles.googleButtonDisabled]}
-              onPress={handleGooglePress}
-              disabled={googleSubmitting}
-            >
-              {googleSubmitting ? (
-                <ActivityIndicator color={ticketColors.textPrimary} />
-              ) : (
-                <>
-                  <Ionicons name="logo-google" size={18} color="#4285F4" />
-                  <Text style={styles.googleLabel}>Continuar com o Google</Text>
-                </>
-              )}
-            </Pressable>
-
-            <View style={styles.trustRow}>
-              <Ionicons name="lock-closed-outline" size={14} color={ticketColors.textFaint} />
-              <Text style={styles.trustText}>Conexão segura e dados protegidos</Text>
-            </View>
-          </View>
-        </View>
-        </View>
-  );
-
-  if (isWideWeb) {
-    return (
-      <LinearGradient
-        colors={AUTH_GRADIENT_COLORS}
-        locations={AUTH_GRADIENT_LOCATIONS}
-        start={AUTH_GRADIENT_START}
-        end={AUTH_GRADIENT_END}
-        style={styles.page}
+  const topBar = (
+    <View style={[styles.topBar, { paddingTop: insets.top + 10 }]}>
+      <View style={styles.brandRow}>
+        <BrandLogo size={28} />
+        <Text style={styles.brandName}>Go Ticket Park</Text>
+      </View>
+      <Pressable
+        onPress={() => openSupportWhatsApp()}
+        hitSlop={COMPACT_HIT_SLOP}
+        accessibilityRole="link"
+        accessibilityLabel="Ajuda"
+        style={styles.helpButton}
       >
-      <KeyboardAvoidingView style={styles.flexFill} behavior={undefined}>
-        <View style={styles.wideRow}>
-          <View style={styles.leftPanel}>
-            {brandBlock}
+        <Ionicons name="help-circle-outline" size={18} color={ticketColors.textMuted} />
+        <Text style={styles.helpLabel}>Ajuda</Text>
+      </Pressable>
+    </View>
+  );
 
-            <View style={styles.leftContent}>
-              <Text style={styles.eyebrow}>PAINEL DO OPERADOR</Text>
-              <Text style={styles.headline}>
-                Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
-              </Text>
-              <Text style={styles.leftDescription}>{HERO_DESCRIPTION}</Text>
-
-              {featureListBlock(false)}
-            </View>
-
-            <Text style={styles.leftFooterText}>{APP_NAME.toUpperCase()} · SUA VAGA EM SEGUNDOS</Text>
-          </View>
-
-          {showDecorCollage && (
-            <View style={styles.decorCollage}>
-              {DECORATIVE_TICKETS.map((ticket, index) => (
-                <Animated.View
-                  key={ticket.plate}
-                  style={[
-                    styles.decorativeCard,
-                    {
-                      top: ticket.offset.top,
-                      left: ticket.offset.left,
-                      transform: [
-                        { rotate: ticket.rotate },
-                        {
-                          translateY: floatAnims[index].interpolate({ inputRange: [0, 1], outputRange: [0, -14] }),
-                        },
-                      ],
-                    },
-                  ]}
-                >
-                  <View style={styles.decorativeTopRow}>
-                    <Text style={styles.decorativeEyebrow}>VAGA</Text>
-                    <View style={styles.decorativeSpotBadge}>
-                      <Text style={styles.decorativeSpotText}>{ticket.spot}</Text>
-                    </View>
-                  </View>
-                  <View style={styles.decorativeVehicleRow}>
-                    <View style={styles.decorativeVehicleIcon}>
-                      <Ionicons name={ticket.vehicleIcon} size={20} color={ticketColors.textPrimary} />
-                    </View>
-                    <View>
-                      <Text style={styles.decorativePlate}>{ticket.plate}</Text>
-                      <Text style={styles.decorativeModel}>{ticket.model}</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.decorativeEntry}>{ticket.statusLine}</Text>
-
-                  <View
-                    style={[
-                      styles.decorativeTag,
-                      { backgroundColor: ticket.tagColor, transform: [{ rotate: ticket.tagRotate }] },
-                    ]}
-                  >
-                    <Text style={[styles.decorativeTagLabel, { color: ticket.tagTextColor }]}>{ticket.tagLabel}</Text>
-                    <Text style={[styles.decorativeTagValue, { color: ticket.tagTextColor }]}>{ticket.tagValue}</Text>
-                  </View>
-                </Animated.View>
-              ))}
-            </View>
-          )}
-
-          <ScrollView contentContainerStyle={styles.wideRightScroll} keyboardShouldPersistTaps="handled">
-            {cardBlock}
-            {footerBlock}
-          </ScrollView>
+  function heroBlock(variant: HeroVariant) {
+    const textGroup = (
+      <View style={styles.heroTextGroup}>
+        <Text style={styles.eyebrow}>ACESSO AO PÁTIO</Text>
+        <Text style={[styles.heroTitle, { fontSize: HERO_TITLE_SIZE[variant], lineHeight: HERO_TITLE_LINE_HEIGHT[variant] }]}>
+          Bem-vindo de volta
+        </Text>
+        <Text style={styles.heroSubtitle}>Entre para acompanhar entradas, pagamentos e faturamento em tempo real.</Text>
+        <View style={styles.statusBadge}>
+          <Animated.View
+            style={[
+              styles.statusDot,
+              {
+                opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+                transform: [{ scale: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }],
+              },
+            ]}
+          />
+          <Text style={styles.statusLabel}>PÁTIO OPERANDO</Text>
         </View>
-      </KeyboardAvoidingView>
-      </LinearGradient>
+      </View>
+    );
+    const ticket = <TicketIllustration size={HERO_TICKET_SIZE[variant]} floatAnim={floatAnim} />;
+
+    if (variant === "desktop") {
+      return (
+        <View style={styles.heroBlockDesktop}>
+          {textGroup}
+          <View style={styles.heroTicketDesktopWrap}>{ticket}</View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={variant === "tablet" ? styles.heroRowTablet : styles.heroRowMobile}>
+        {textGroup}
+        {ticket}
+      </View>
     );
   }
 
-  return (
-    <LinearGradient
-      colors={AUTH_GRADIENT_COLORS}
-      locations={AUTH_GRADIENT_LOCATIONS}
-      start={AUTH_GRADIENT_START}
-      end={AUTH_GRADIENT_END}
-      style={styles.page}
-    >
-    <KeyboardAvoidingView style={styles.flexFill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {brandBlock}
+  const formContent = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Continuar com o Google"
+        accessibilityState={{ disabled: googleSubmitting, busy: googleSubmitting }}
+        style={({ pressed }) => [styles.googleButton, pressed && styles.pressed]}
+        onPress={handleGooglePress}
+        disabled={googleSubmitting}
+      >
+        {googleSubmitting ? (
+          <ActivityIndicator color={ticketColors.textPrimary} />
+        ) : (
+          <>
+            <GoogleGlyph size={18} />
+            <Text style={styles.googleLabel}>Continuar com o Google</Text>
+          </>
+        )}
+      </Pressable>
 
-        <View style={styles.heroContent}>
-          <Text style={styles.heroEyebrow}>PAINEL DO OPERADOR</Text>
-          <Text style={styles.heroHeadline}>
-            Controle o pátio inteiro em <Text style={styles.headlineAccent}>segundos.</Text>
-          </Text>
-          <Text style={styles.heroDescription}>{HERO_DESCRIPTION}</Text>
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerLabel}>ou e-mail</Text>
+        <View style={styles.dividerLine} />
+      </View>
 
-          {featureListBlock(true)}
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>E-mail</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedField === "email" && styles.inputWrapperFocused,
+            emailError && styles.inputWrapperError,
+          ]}
+        >
+          <Ionicons name="mail-outline" size={18} color={ticketColors.textMuted} />
+          <TextInput
+            value={email}
+            onChangeText={(text) => {
+              setEmail(text);
+              setEmailError(null);
+            }}
+            placeholder="voce@seunegocio.com.br"
+            placeholderTextColor={ticketColors.textFaint}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            onFocus={() => setFocusedField("email")}
+            onBlur={() => setFocusedField(null)}
+            style={styles.input}
+            accessibilityLabel="E-mail"
+          />
         </View>
+        {emailError && (
+          <Text style={styles.fieldError} accessibilityLiveRegion="polite">
+            {emailError}
+          </Text>
+        )}
+      </View>
 
-        {cardBlock}
-        {footerBlock}
-      </ScrollView>
-    </KeyboardAvoidingView>
-    </LinearGradient>
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Senha</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedField === "password" && styles.inputWrapperFocused,
+            passwordError && styles.inputWrapperError,
+          ]}
+        >
+          <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
+          <TextInput
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              setPasswordError(null);
+            }}
+            placeholder="Digite sua senha"
+            placeholderTextColor={ticketColors.textFaint}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            onFocus={() => setFocusedField("password")}
+            onBlur={() => setFocusedField(null)}
+            style={styles.input}
+            accessibilityLabel="Senha"
+          />
+          <Pressable
+            onPress={() => setShowPassword((value) => !value)}
+            hitSlop={COMPACT_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "Ocultar senha" : "Mostrar senha"}
+          >
+            <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={18} color={ticketColors.textMuted} />
+          </Pressable>
+        </View>
+        {passwordError && (
+          <Text style={styles.fieldError} accessibilityLiveRegion="polite">
+            {passwordError}
+          </Text>
+        )}
+      </View>
+
+      {mode === "register" && (
+        <View style={styles.field}>
+          <Text style={styles.fieldLabel}>Confirmar senha</Text>
+          <View style={[styles.inputWrapper, focusedField === "confirm" && styles.inputWrapperFocused]}>
+            <Ionicons name="lock-closed-outline" size={18} color={ticketColors.textMuted} />
+            <TextInput
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Repita sua senha"
+              placeholderTextColor={ticketColors.textFaint}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              onFocus={() => setFocusedField("confirm")}
+              onBlur={() => setFocusedField(null)}
+              style={styles.input}
+              accessibilityLabel="Confirmar senha"
+            />
+          </View>
+        </View>
+      )}
+
+      {mode === "login" ? (
+        <View style={styles.rowLine}>
+          <Pressable
+            style={styles.rememberRow}
+            onPress={() => setRememberMe((value) => !value)}
+            hitSlop={COMPACT_HIT_SLOP}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: rememberMe }}
+            accessibilityLabel="Manter conectado"
+          >
+            <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+              {rememberMe && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
+            </View>
+            <Text style={styles.rememberLabel}>Manter conectado</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/forgot-password")} hitSlop={COMPACT_HIT_SLOP} accessibilityRole="link">
+            <Text style={styles.forgotLabel}>Esqueci a senha</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          style={styles.rememberRow}
+          onPress={() => setAcceptedPolicy((value) => !value)}
+          hitSlop={COMPACT_HIT_SLOP}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: acceptedPolicy }}
+        >
+          <View style={[styles.checkbox, acceptedPolicy && styles.checkboxChecked]}>
+            {acceptedPolicy && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
+          </View>
+          <Text style={styles.rememberLabel}>
+            Li e aceito a{" "}
+            <Text style={styles.policyLink} onPress={() => router.push("/privacy-policy")}>
+              Política de Privacidade
+            </Text>
+          </Text>
+        </Pressable>
+      )}
+
+      {generalError && (
+        <Text style={styles.generalError} accessibilityLiveRegion="assertive">
+          {generalError}
+        </Text>
+      )}
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.submitButtonWrap,
+          submitDisabled && styles.submitButtonDisabled,
+          pressed && !submitDisabled && styles.pressed,
+        ]}
+        onPress={handleSubmit}
+        disabled={submitDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={mode === "login" ? "Entrar" : "Criar conta"}
+        accessibilityState={{ disabled: submitDisabled, busy: submitting }}
+      >
+        <LinearGradient
+          colors={["#FFE9A8", ticketColors.accentAlt]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.submitButton}
+        >
+          {submitting ? (
+            <ActivityIndicator color={ticketColors.textPrimary} />
+          ) : (
+            <>
+              <Text style={styles.submitLabel}>{mode === "login" ? "Entrar" : "Criar conta"}</Text>
+              <Ionicons name="arrow-forward" size={18} color={ticketColors.textPrimary} />
+            </>
+          )}
+        </LinearGradient>
+      </Pressable>
+
+      <View style={styles.footer}>
+        {mode === "login" ? (
+          <Pressable onPress={() => switchMode("register")} hitSlop={COMPACT_HIT_SLOP} accessibilityRole="link">
+            <Text style={styles.footerLink}>
+              Novo por aqui? <Text style={styles.footerLinkAccent}>Criar conta</Text>
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => switchMode("login")} hitSlop={COMPACT_HIT_SLOP} accessibilityRole="link">
+            <Text style={styles.footerLink}>
+              Já tem conta? <Text style={styles.footerLinkAccent}>Entrar</Text>
+            </Text>
+          </Pressable>
+        )}
+        <Text style={styles.footerLegal}>
+          Ao continuar, você concorda com nossa{" "}
+          <Text style={styles.footerLegalLink} onPress={() => router.push("/privacy-policy")}>
+            Política de Privacidade
+          </Text>
+          .
+        </Text>
+      </View>
+    </>
+  );
+
+  const content = isDesktop ? (
+    <View style={styles.desktopContentWrap}>
+      <View style={styles.desktopLeft}>{heroBlock("desktop")}</View>
+      <View style={styles.desktopRight}>
+        <View style={[styles.desktopCard, cardShadow]}>
+          <ScrollView
+            contentContainerStyle={[styles.cardScroll, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {formContent}
+          </ScrollView>
+        </View>
+      </View>
+    </View>
+  ) : isTablet ? (
+    <View style={styles.tabletRoot}>
+      <View style={[styles.tabletCard, cardShadow]}>
+        <ScrollView
+          contentContainerStyle={[styles.cardScroll, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {heroBlock("tablet")}
+          {formContent}
+        </ScrollView>
+      </View>
+    </View>
+  ) : (
+    <View style={styles.mobileRoot}>
+      <View style={styles.mobileHero}>{heroBlock("mobile")}</View>
+      <View style={[styles.mobileCard, cardShadow]}>
+        <ScrollView
+          contentContainerStyle={[styles.cardScroll, styles.cardScrollMobile, { paddingBottom: Math.max(16, insets.bottom + 10) }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {formContent}
+        </ScrollView>
+      </View>
+    </View>
+  );
+
+  return (
+    <PageBackground style={styles.page}>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView style={styles.flexFill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {topBar}
+        {content}
+      </KeyboardAvoidingView>
+    </PageBackground>
   );
 }
-
-const NOTCH_SIZE = 28;
 
 const styles = StyleSheet.create({
   page: {
@@ -568,351 +587,218 @@ const styles = StyleSheet.create({
   flexFill: {
     flex: 1,
   },
-  scrollContent: {
-    flexGrow: 1,
+  pressed: {
+    opacity: 0.85,
+  },
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 40,
-    gap: 20,
-  },
-  wideRow: {
-    flex: 1,
-    flexDirection: "row",
-  },
-  decorCollage: {
-    width: 300,
-    height: 620,
-    alignSelf: "center",
-  },
-  leftPanel: {
-    flex: 1,
-    maxWidth: 640,
-    paddingHorizontal: 56,
-    paddingVertical: 48,
-    justifyContent: "center",
-    gap: 48,
-  },
-  leftContent: {
-    gap: 16,
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: ticketColors.link,
-  },
-  headline: {
-    fontSize: 44,
-    lineHeight: 50,
-    fontWeight: "800",
-    color: ticketColors.pageTitle,
-    maxWidth: 480,
-  },
-  headlineAccent: {
-    color: ticketColors.accent,
-  },
-  leftDescription: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: "500",
-    color: ticketColors.pageTitleMuted,
-    maxWidth: 440,
-  },
-  featureList: {
-    gap: 18,
-    marginTop: 8,
-  },
-  featureRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 14,
-  },
-  featureIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ticketColors.accentMuted,
-  },
-  featureTextGroup: {
-    flex: 1,
-    gap: 2,
-  },
-  featureTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: ticketColors.pageTitle,
-  },
-  featureDescription: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: ticketColors.pageTitleMuted,
-  },
-  decorativeCard: {
-    position: "absolute",
-    width: 260,
-    backgroundColor: ticketColors.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.6)",
-    padding: 16,
-    gap: 10,
-    shadowColor: "#141A3C",
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.16,
-    shadowRadius: 40,
-    elevation: 8,
-  },
-  decorativeTopRow: {
-    flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-  },
-  decorativeEyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-    color: ticketColors.textMuted,
-  },
-  decorativeSpotBadge: {
-    backgroundColor: ticketColors.cardAlt,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  decorativeSpotText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: ticketColors.textPrimary,
-  },
-  decorativeVehicleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  decorativeVehicleIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: ticketColors.cardAlt,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  decorativePlate: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: ticketColors.textPrimary,
-    letterSpacing: 0.5,
-  },
-  decorativeModel: {
-    fontSize: 12,
-    color: ticketColors.textMuted,
-  },
-  decorativeEntry: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: ticketColors.textMuted,
-    borderTopWidth: 1.5,
-    borderStyle: "dashed",
-    borderTopColor: ticketColors.inputBorder,
-    paddingTop: 8,
-  },
-  decorativeTag: {
-    position: "absolute",
-    top: -46,
-    right: -24,
-    backgroundColor: ticketColors.accent,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 2,
-    transform: [{ rotate: "4deg" }],
-  },
-  decorativeTagLabel: {
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    color: ticketColors.accentText,
-    opacity: 0.75,
-  },
-  decorativeTagValue: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: ticketColors.accentText,
-  },
-  leftFooterText: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-    color: ticketColors.pageTitleMuted,
-  },
-  wideRightScroll: {
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 40,
-    paddingVertical: 40,
-    gap: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 6,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 9,
   },
-  wordmark: {
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  wordmarkGo: {
-    color: ticketColors.accent,
-  },
-  wordmarkTicket: {
-    color: ticketColors.pageTitle,
-  },
-  heroContent: {
-    alignItems: "center",
-    gap: 14,
-    width: "100%",
-    maxWidth: 380,
-  },
-  heroEyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: ticketColors.link,
-    textAlign: "center",
-  },
-  heroHeadline: {
-    fontSize: 30,
-    lineHeight: 36,
+  brandName: {
+    fontSize: 14.5,
     fontWeight: "800",
-    color: ticketColors.pageTitle,
-    textAlign: "center",
-    maxWidth: 320,
+    color: ticketColors.textPrimary,
   },
-  heroDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: ticketColors.pageTitleMuted,
-    textAlign: "center",
-    maxWidth: 360,
-  },
-  heroFeatureList: {
-    gap: 18,
-    marginTop: 8,
-    width: "100%",
-    maxWidth: 320,
-  },
-  cardShadowWrap: {
-    width: "100%",
-    maxWidth: 380,
-    borderRadius: 28,
-    shadowColor: "#141A3C",
-    shadowOffset: { width: 0, height: 24 },
-    shadowOpacity: 0.14,
-    shadowRadius: 60,
-    elevation: 14,
-  },
-  card: {
-    backgroundColor: ticketColors.card,
-    borderRadius: 28,
-    overflow: "hidden",
-  },
-  cardTop: {
-    paddingHorizontal: 24,
-    paddingTop: 22,
-    paddingBottom: 18,
-    gap: 8,
-  },
-  metaRow: {
+  helpButton: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
-  metaText: {
+  helpLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: ticketColors.textMuted,
+  },
+  // --- hero (texto + ticket ilustrado) ---
+  heroTextGroup: {
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  eyebrow: {
     fontSize: 11,
     fontWeight: "700",
-    letterSpacing: 1,
-    color: ticketColors.textMuted,
+    letterSpacing: 2.5,
+    color: ticketColors.link,
   },
-  title: {
-    fontSize: 22,
+  heroTitle: {
     fontWeight: "800",
     color: ticketColors.textPrimary,
-    marginTop: 6,
   },
-  subtitle: {
-    fontSize: 14,
+  heroSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
     color: ticketColors.textMuted,
+    maxWidth: 320,
   },
-  perforationRow: {
-    height: NOTCH_SIZE,
-    justifyContent: "center",
-  },
-  dashedLine: {
-    borderBottomWidth: 2,
-    borderStyle: "dashed",
-    borderColor: ticketColors.inputBorder,
-    marginHorizontal: NOTCH_SIZE / 2 + 6,
-  },
-  notchLeft: {
-    position: "absolute",
-    left: -NOTCH_SIZE / 2,
-    width: NOTCH_SIZE,
-    height: NOTCH_SIZE,
-    borderRadius: NOTCH_SIZE / 2,
-    backgroundColor: ticketColors.notch,
-  },
-  notchRight: {
-    position: "absolute",
-    right: -NOTCH_SIZE / 2,
-    width: NOTCH_SIZE,
-    height: NOTCH_SIZE,
-    borderRadius: NOTCH_SIZE / 2,
-    backgroundColor: ticketColors.notch,
-  },
-  cardBottom: {
-    paddingHorizontal: 24,
-    paddingTop: 4,
-    paddingBottom: 26,
-    gap: 16,
-  },
-  tabsTrack: {
+  statusBadge: {
     flexDirection: "row",
-    backgroundColor: ticketColors.tabTrack,
-    borderRadius: 14,
-    padding: 4,
-    gap: 4,
-  },
-  tab: {
-    flex: 1,
-    borderRadius: 10,
-    paddingVertical: 10,
     alignItems: "center",
+    gap: 7,
+    alignSelf: "flex-start",
+    marginTop: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: ticketColors.greenBg,
+    borderWidth: 1,
+    borderColor: "rgba(22, 163, 74, 0.25)",
   },
-  tabActive: {
-    backgroundColor: ticketColors.inputBackground,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 1,
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: ticketColors.green,
   },
-  tabLabel: {
-    fontSize: 14,
+  statusLabel: {
+    fontSize: 10,
     fontWeight: "700",
-    color: ticketColors.textMuted,
+    letterSpacing: 1,
+    color: ticketColors.green,
   },
-  tabLabelActive: {
+  heroRowMobile: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 20,
+  },
+  heroRowTablet: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 20,
+    paddingHorizontal: 28,
+    paddingTop: 24,
+    paddingBottom: 20,
+  },
+  heroBlockDesktop: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 56,
+    gap: 22,
+  },
+  heroTicketDesktopWrap: {
+    marginTop: 4,
+  },
+  // --- cartão de login (todas as variantes) ---
+  mobileRoot: {
+    flex: 1,
+  },
+  mobileHero: {
+    paddingTop: 4,
+    paddingBottom: 14,
+  },
+  mobileCard: {
+    flex: 1,
+    backgroundColor: ticketColors.card,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
+  },
+  tabletRoot: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  tabletCard: {
+    width: "100%",
+    maxWidth: 480,
+    maxHeight: "100%",
+    backgroundColor: ticketColors.card,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
+    overflow: "hidden",
+  },
+  desktopContentWrap: {
+    flex: 1,
+    flexDirection: "row",
+    width: "100%",
+    maxWidth: ULTRAWIDE_MAX_WIDTH,
+    alignSelf: "center",
+  },
+  desktopLeft: {
+    flex: 1.1,
+  },
+  desktopRight: {
+    flex: 0.9,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+  },
+  desktopCard: {
+    width: "100%",
+    maxWidth: 420,
+    maxHeight: "100%",
+    backgroundColor: ticketColors.card,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
+    overflow: "hidden",
+  },
+  cardScroll: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    gap: 10,
+  },
+  cardScrollMobile: {
+    paddingTop: 16,
+  },
+  // --- botão Google ---
+  googleButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    height: 48,
+    minHeight: 44,
+    borderRadius: 14,
+    backgroundColor: ticketColors.card,
+    borderWidth: 1,
+    borderColor: ticketColors.inputBorder,
+  },
+  googleLabel: {
+    fontSize: 15,
+    fontWeight: "700",
     color: ticketColors.textPrimary,
   },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: ticketColors.inputBorder,
+  },
+  dividerLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: ticketColors.textFaint,
+  },
+  // --- campos ---
   field: {
-    gap: 6,
+    gap: 5,
   },
   fieldLabel: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "700",
     color: ticketColors.textPrimary,
   },
@@ -922,27 +808,36 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1.5,
-    borderColor: "transparent",
-    borderRadius: 12,
+    borderColor: ticketColors.inputBorder,
+    borderRadius: 14,
     paddingHorizontal: 14,
     height: 48,
+    minHeight: 44,
   },
   inputWrapperFocused: {
     backgroundColor: ticketColors.card,
-    borderColor: ticketColors.accent,
-    shadowColor: ticketColors.accent,
+    borderColor: ticketColors.accentAlt,
+    shadowColor: ticketColors.accentAlt,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  inputWrapperError: {
+    borderColor: ticketColors.danger,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     color: ticketColors.textPrimary,
-    // Remove o contorno de foco padrão do navegador — o "brilho" azul do
+    // Remove o contorno de foco padrão do navegador — o anel dourado de
     // inputWrapperFocused já indica o campo ativo, sem precisar dos dois.
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as unknown as TextStyle) : null),
+  },
+  fieldError: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ticketColors.danger,
   },
   rowLine: {
     flexDirection: "row",
@@ -955,8 +850,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   checkbox: {
-    width: 18,
-    height: 18,
+    width: 19,
+    height: 19,
     borderRadius: 6,
     borderWidth: 1.5,
     borderColor: ticketColors.inputBorder,
@@ -967,19 +862,9 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.accent,
     borderColor: ticketColors.accent,
   },
-  rememberText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: ticketColors.textMuted,
-  },
-  policyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  policyText: {
+  rememberLabel: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: "600",
     color: ticketColors.textMuted,
   },
@@ -987,89 +872,59 @@ const styles = StyleSheet.create({
     color: ticketColors.link,
     textDecorationLine: "underline",
   },
-  forgotText: {
+  forgotLabel: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
     color: ticketColors.link,
   },
-  trustRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    marginTop: 2,
-  },
-  trustText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: ticketColors.textFaint,
-  },
-  errorText: {
-    fontSize: 13,
+  generalError: {
+    fontSize: 12.5,
     fontWeight: "600",
     color: ticketColors.danger,
+    textAlign: "center",
+  },
+  submitButtonWrap: {
+    borderRadius: 14,
+    overflow: "hidden",
+    minHeight: 44,
   },
   submitButton: {
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: ticketColors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  submitButtonPressed: {
-    opacity: 0.85,
-  },
-  submitLabel: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: ticketColors.accentText,
-  },
-  orRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "center",
+    gap: 8,
+    height: 48,
   },
-  orLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: ticketColors.inputBorder,
+  submitButtonDisabled: {
+    opacity: 0.45,
   },
-  orText: {
-    fontSize: 12,
+  submitLabel: {
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: ticketColors.textPrimary,
+  },
+  footer: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  footerLink: {
+    fontSize: 13,
     fontWeight: "600",
     color: ticketColors.textMuted,
   },
-  googleButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    height: 50,
-    borderRadius: 14,
-    backgroundColor: ticketColors.inputBackground,
-    borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
-  },
-  googleButtonDisabled: {
-    opacity: 0.7,
-  },
-  googleLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: ticketColors.textPrimary,
-  },
-  footerText: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-    color: ticketColors.pageTitleMuted,
-  },
-  privacyLink: {
-    fontSize: 12,
-    fontWeight: "600",
+  footerLinkAccent: {
     color: ticketColors.link,
+    fontWeight: "800",
+  },
+  footerLegal: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: ticketColors.textFaint,
+    textAlign: "center",
+  },
+  footerLegalLink: {
     textDecorationLine: "underline",
-    marginTop: -8,
+    color: ticketColors.textFaint,
   },
 });

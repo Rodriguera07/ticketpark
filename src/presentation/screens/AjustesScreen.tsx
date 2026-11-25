@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import Constants from "expo-constants";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { AdditionalChargeUnit, BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
-import { FORM_MAX_WIDTH, ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
+import { FORM_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH, ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
+import { fontFamily } from "@/presentation/theme/fonts";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -548,12 +551,15 @@ export function AjustesScreen() {
         <Pressable onPress={() => router.push("/privacy-policy")}>
           <Text style={styles.footerLink}>Política de privacidade</Text>
         </Pressable>
-        <Text style={styles.footerVersion}>{APP_NAME} 1.0.0</Text>
+        <Text style={styles.footerVersion}>
+          {APP_NAME} {Constants.expoConfig?.version ?? ""}
+        </Text>
       </View>
     </>
   );
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
@@ -662,13 +668,13 @@ export function AjustesScreen() {
         onCancel={() => setDeleteAccountVisible(false)}
       />
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   flex: {
     flex: 1,
@@ -684,6 +690,9 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingBottom: 48,
     gap: 20,
+    width: "100%",
+    maxWidth: WIDE_CONTENT_MAX_WIDTH,
+    alignSelf: "center",
   },
   pageHeadRow: {
     flexDirection: "row",
@@ -693,7 +702,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
@@ -713,7 +722,7 @@ const styles = StyleSheet.create({
   },
   secondaryHeaderButtonLabel: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   tabsRow: {
@@ -734,32 +743,32 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 13.5,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   tabLabelActive: {
     color: ticketColors.accentText,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   captionCenter: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
     textAlign: "center",
   },
   counter: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textFaint,
     textAlign: "right",
     marginTop: -8,
@@ -776,7 +785,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   chipsRow: {
@@ -798,7 +807,7 @@ const styles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
   },
   chipLabelActive: {
@@ -826,12 +835,12 @@ const styles = StyleSheet.create({
   },
   trialTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   trialButton: {
@@ -842,32 +851,32 @@ const styles = StyleSheet.create({
   },
   trialButtonLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   heroGoldCard: {
-    backgroundColor: ticketColors.accent,
+    backgroundColor: ticketColors.accentAlt,
     borderRadius: 18,
     padding: 18,
     gap: 4,
   },
   heroEyebrow: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(255, 255, 255, 0.75)",
+    color: "rgba(0, 0, 0, 0.6)",
   },
   heroValue: {
     fontSize: 28,
-    fontWeight: "800",
-    color: ticketColors.accentText,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
     marginTop: 2,
   },
   heroSub: {
     fontSize: 12.5,
-    fontWeight: "600",
-    color: "rgba(255, 255, 255, 0.85)",
+    fontFamily: fontFamily("semibold"),
+    color: "rgba(0, 0, 0, 0.7)",
   },
   heroFootRow: {
     flexDirection: "row",
@@ -877,12 +886,12 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderStyle: "dashed",
-    borderTopColor: "rgba(255, 255, 255, 0.25)",
+    borderTopColor: "rgba(0, 0, 0, 0.18)",
   },
   heroFootText: {
     fontSize: 12.5,
-    fontWeight: "700",
-    color: ticketColors.accentText,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
   },
   statsGrid: {
     flexDirection: "row",
@@ -900,7 +909,7 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.card,
   },
   statCellGold: {
-    backgroundColor: ticketColors.accent,
+    backgroundColor: ticketColors.accentAlt,
   },
   statCellDark: {
     backgroundColor: ticketColors.navy,
@@ -913,14 +922,14 @@ const styles = StyleSheet.create({
   },
   statEyebrowLight: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
     color: ticketColors.textFaint,
   },
   statValueLight: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   statSubRow: {
@@ -936,25 +945,25 @@ const styles = StyleSheet.create({
   },
   statSubLight: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   statEyebrowGold: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(255, 255, 255, 0.75)",
+    color: "rgba(0, 0, 0, 0.6)",
   },
   statValueGold: {
     fontSize: 22,
-    fontWeight: "800",
-    color: ticketColors.accentText,
+    fontFamily: fontFamily("extrabold"),
+    color: ticketColors.textPrimary,
   },
   statSubGold: {
     fontSize: 12,
-    fontWeight: "600",
-    color: "rgba(255, 255, 255, 0.85)",
+    fontFamily: fontFamily("semibold"),
+    color: "rgba(0, 0, 0, 0.7)",
   },
   statDarkIcon: {
     width: 40,
@@ -971,12 +980,12 @@ const styles = StyleSheet.create({
   },
   statDarkTitle: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: "#FFFFFF",
   },
   statDarkSubtitle: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: "rgba(255, 255, 255, 0.55)",
   },
   statDarkButton: {
@@ -987,7 +996,7 @@ const styles = StyleSheet.create({
   },
   statDarkButtonLabel: {
     fontSize: 12.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   wideCols: {
@@ -1020,12 +1029,12 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   accountEmail: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   footerRow: {

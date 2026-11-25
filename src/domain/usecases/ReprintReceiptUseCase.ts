@@ -9,7 +9,9 @@ export class ReprintReceiptUseCase {
     if (!ticket) {
       throw new Error("Ticket não encontrado para reimpressão");
     }
-    // TODO: integrar com impressora térmica (ex: Bluetooth/ESC-POS) ao sair do modo mock.
+    // A impressão em si (impressora térmica Cielo Smart ou diálogo web) acontece
+    // na camada de PrintService, a partir do ticket retornado aqui — este usecase
+    // só busca os dados atualizados do ticket pra reimpressão.
     return ticket;
   }
 }

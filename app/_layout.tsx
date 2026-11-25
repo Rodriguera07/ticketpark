@@ -8,7 +8,8 @@ import { StatusBar } from "expo-status-bar";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { useAppFonts } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { APP_NAME, WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
+import { PageBackground } from "@/presentation/components/PageBackground";
+import { APP_NAME } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
 import { NotificationsProvider } from "@/presentation/contexts/NotificationsContext";
@@ -50,6 +51,11 @@ export default function RootLayout() {
   );
 }
 
+// A partir daqui a tela de auth assume seu próprio layout de 2 colunas
+// (painel de marca + card), então precisa escapar do "quadro" de celular de
+// 480px — mesmo valor do tier "desktop" usado dentro do AuthScreen.
+const AUTH_DESKTOP_BREAKPOINT = 1024;
+
 function RootNavigation() {
   const { loading: authLoading, isAuthenticated, needsConsent } = useAuth();
   const { loading: trialLoading, isBlocked } = useTrial();
@@ -58,16 +64,13 @@ function RootNavigation() {
   const { width } = useWindowDimensions();
 
   // Na web, o app roda dentro de um "quadro" de celular (para as telas de
-  // checkout/bloqueio/etc., desenhadas como um ticket de estacionamento).
-  // A área (tabs) é uma exceção total: no painel do pátio a web ganha um
-  // layout de dashboard com sidebar (acima do breakpoint), então ali o
-  // conteúdo deve ocupar a largura toda — a distinção sidebar/barra de abas
-  // é decidida dentro de app/(tabs)/_layout.tsx. A tela de auth é uma
-  // exceção parcial: acima do breakpoint vira um layout dividido (painel de
-  // marketing + card), mas abaixo dele mantém o "quadro" de celular normal
-  // (a própria AuthScreen decide isso internamente com o mesmo breakpoint).
+  // checkout/bloqueio/etc., desenhadas como um ticket de estacionamento). A
+  // área (tabs) sempre escapa dele (dashboard com sidebar ou barra de abas,
+  // decidido em app/(tabs)/_layout.tsx). A tela de auth escapa só a partir do
+  // tier desktop, quando ela própria vira um layout de 2 colunas — abaixo
+  // disso ela é só mais uma tela "em formato de ticket" dentro do quadro.
   const isTabsArea = segments[0] === "(tabs)";
-  const isWideAuthArea = segments[0] === "auth" && width >= WEB_NARROW_BREAKPOINT;
+  const isWideAuthArea = segments[0] === "auth" && width >= AUTH_DESKTOP_BREAKPOINT;
   const useWideFrame = Platform.OS === "web" && (isTabsArea || isWideAuthArea);
 
   useEffect(() => {
@@ -131,21 +134,27 @@ function RootNavigation() {
     );
   }
 
+  const stack = (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ticketColors.pageBackground } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="auth" />
+      <Stack.Screen name="blocked" />
+      <Stack.Screen name="checkout" />
+      <Stack.Screen name="privacy-policy" />
+      <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="accept-policy" />
+      <Stack.Screen name="request-deletion" />
+      <Stack.Screen name="response" />
+    </Stack>
+  );
+
   return (
     <View style={webBackdrop}>
-      <View style={getWebFrame(useWideFrame)}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ticketColors.pageBackground } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="auth" />
-          <Stack.Screen name="blocked" />
-          <Stack.Screen name="checkout" />
-          <Stack.Screen name="privacy-policy" />
-          <Stack.Screen name="forgot-password" />
-          <Stack.Screen name="accept-policy" />
-          <Stack.Screen name="request-deletion" />
-          <Stack.Screen name="response" />
-        </Stack>
-      </View>
+      {isTabsArea ? (
+        <View style={getWebFrame(useWideFrame)}>{stack}</View>
+      ) : (
+        <PageBackground style={getWebFrame(useWideFrame)}>{stack}</PageBackground>
+      )}
     </View>
   );
 }
@@ -185,7 +194,6 @@ function getWebFrame(wide: boolean): ViewStyle {
     flex: 1,
     width: "100%",
     maxWidth: 480,
-    backgroundColor: ticketColors.pageBackground,
     boxShadow: "0 20px 60px rgba(10, 15, 35, 0.35)",
   } as unknown as ViewStyle;
 }

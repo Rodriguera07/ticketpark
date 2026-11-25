@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { StyleSheet, Text, TextInput, TextInputProps, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
@@ -8,7 +9,13 @@ interface TicketTextFieldProps extends TextInputProps {
   prefix?: string;
 }
 
-export function TicketTextField({ label, icon, prefix, multiline, style, ...inputProps }: TicketTextFieldProps) {
+// forwardRef pra permitir chamadas imperativas (.focus()) de fora — usado em
+// telas de entrada rápida (ex: Entrada) pra encadear o avanço entre campos
+// via teclado sem precisar tocar na tela.
+export const TicketTextField = forwardRef<TextInput, TicketTextFieldProps>(function TicketTextField(
+  { label, icon, prefix, multiline, style, ...inputProps },
+  ref
+) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -16,6 +23,7 @@ export function TicketTextField({ label, icon, prefix, multiline, style, ...inpu
         {icon && <Ionicons name={icon} size={18} color={ticketColors.textMuted} />}
         {prefix && <Text style={styles.prefix}>{prefix}</Text>}
         <TextInput
+          ref={ref}
           placeholderTextColor={ticketColors.textFaint}
           multiline={multiline}
           style={[styles.input, multiline && styles.inputMultiline, style]}
@@ -24,7 +32,7 @@ export function TicketTextField({ label, icon, prefix, multiline, style, ...inpu
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   field: {

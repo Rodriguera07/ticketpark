@@ -5,7 +5,8 @@ import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/dat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PeriodReport } from "@/domain/entities/Report";
 import { PeriodReportPrintOptions, PrinterPaperWidth } from "@/data/services/PrintService";
-import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { FORM_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketSegmentedControl";
@@ -307,6 +308,7 @@ export function RelatoriosScreen() {
   );
 
   return (
+    <PageBackground>
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={isWideWeb ? styles.contentWide : styles.contentNarrow}>
         <View>
@@ -343,13 +345,13 @@ export function RelatoriosScreen() {
         />
       )}
     </SafeAreaView>
+    </PageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   contentNarrow: {
     padding: 16,
@@ -363,6 +365,9 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingBottom: 48,
     gap: 20,
+    width: "100%",
+    maxWidth: WIDE_CONTENT_MAX_WIDTH,
+    alignSelf: "center",
   },
   title: {
     fontSize: 28,

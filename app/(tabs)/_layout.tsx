@@ -1,7 +1,7 @@
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Tabs, Slot } from "expo-router";
-import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { WEB_NARROW_BREAKPOINT } from "@/shared/constants/app";
+import { PageBackground } from "@/presentation/components/PageBackground";
 import { Sidebar } from "@/presentation/components/dashboard/Sidebar";
 import { MobileTabBar, WebMobileTabBar } from "@/presentation/components/dashboard/MobileTabBar";
 import { ParkingConfigProvider } from "@/presentation/contexts/ParkingConfigContext";
@@ -33,9 +33,9 @@ function WebDashboardLayout({ isWideWeb }: { isWideWeb: boolean }) {
     return (
       <View style={styles.webRow}>
         <Sidebar />
-        <View style={styles.webContent}>
+        <PageBackground style={styles.webContent}>
           <Slot />
-        </View>
+        </PageBackground>
       </View>
     );
   }
@@ -45,12 +45,12 @@ function WebDashboardLayout({ isWideWeb }: { isWideWeb: boolean }) {
   // do sidebar/hamburguer da web larga), então quem abre o site pelo celular
   // vê exatamente a mesma tela do app.
   return (
-    <View style={styles.narrowContainer}>
+    <PageBackground style={styles.narrowContainer}>
       <View style={styles.narrowContent}>
         <Slot />
       </View>
       <WebMobileTabBar />
-    </View>
+    </PageBackground>
   );
 }
 
@@ -76,11 +76,9 @@ const styles = StyleSheet.create({
   },
   webContent: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   narrowContainer: {
     flex: 1,
-    backgroundColor: ticketColors.pageBackground,
   },
   narrowContent: {
     flex: 1,
