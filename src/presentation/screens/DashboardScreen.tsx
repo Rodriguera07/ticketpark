@@ -43,6 +43,7 @@ import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
 import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
+import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
 
 export function DashboardScreen() {
@@ -65,12 +66,14 @@ export function DashboardScreen() {
     reprintReceipt,
     printEntryReceipt,
     getPeriodReport,
+    refresh: refreshTickets,
   } = useTickets();
   const { config } = useParkingConfig();
-  const { reservations, printReservationReceipt } = useReservations();
+  const { reservations, printReservationReceipt, refresh: refreshReservations } = useReservations();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const [query, setQuery] = useState("");
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [mobileRefreshing, setMobileRefreshing] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
   const [paymentSheetTicket, setPaymentSheetTicket] = useState<Ticket | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
@@ -79,6 +82,7 @@ export function DashboardScreen() {
   const [bulkConfirmVisible, setBulkConfirmVisible] = useState(false);
   const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
   const { isWideWeb } = useResponsiveLayout();
+  const { showToast } = useToast();
   const { width: windowWidth } = useWindowDimensions();
   // Na faixa de tablet (sidebar já ativa, mas sem largura de desktop de
   // verdade), a coluna lateral de 340px ao lado da principal deixa pouco
@@ -240,7 +244,7 @@ export function DashboardScreen() {
     try {
       const current = await reprintReceipt(ticket.id);
       const result = await printEntryReceipt(current);
-      showAlert("Comprovante", result.message);
+      showToast(result.message, result.success ? "success" : "error");
     } catch (error) {
       showAlert("Não foi possível reimprimir", error instanceof Error ? error.message : "Tente novamente.");
     }
@@ -248,7 +252,21 @@ export function DashboardScreen() {
 
   const handlePrintReservation = async (reservation: Reservation) => {
     const result = await printReservationReceipt(reservation);
-    showAlert("Comprovante", result.message);
+    showToast(result.message, result.success ? "success" : "error");
+  };
+
+  const handleManualRefresh = async () => {
+    await Promise.all([refreshTickets(), refreshReservations()]);
+  };
+
+  const handleMobileRefreshPress = async () => {
+    if (mobileRefreshing) return;
+    setMobileRefreshing(true);
+    try {
+      await handleManualRefresh();
+    } finally {
+      setMobileRefreshing(false);
+    }
   };
 
   if (isWideWeb) {
@@ -260,6 +278,7 @@ export function DashboardScreen() {
           onSearchChange={setQuery}
           unreadCount={unreadCount}
           onPressNotifications={() => setNotificationsVisible(true)}
+          onRefresh={handleManualRefresh}
           primaryAction={{ label: "Novo check-in", icon: "add", onPress: () => router.push("/(tabs)/entrada") }}
         />
 
@@ -438,6 +457,13 @@ export function DashboardScreen() {
               </View>
 
               <View style={styles.mobileActionsRow}>
+                <Pressable hitSlop={8} onPress={handleMobileRefreshPress} disabled={mobileRefreshing} accessibilityLabel="Atualizar">
+                  {mobileRefreshing ? (
+                    <ActivityIndicator size="small" color={ticketColors.pageTitleMuted} />
+                  ) : (
+                    <Ionicons name="refresh-outline" size={22} color={ticketColors.pageTitleMuted} />
+                  )}
+                </Pressable>
                 <Pressable hitSlop={8} onPress={handleToggleSelectionMode}>
                   <Ionicons
                     name={selectionMode ? "close-circle-outline" : "checkbox-outline"}

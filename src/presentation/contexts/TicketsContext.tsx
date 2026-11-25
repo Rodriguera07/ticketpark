@@ -46,6 +46,14 @@ function delay(ms: number): Promise<void> {
 const FINALIZE_PERSIST_RETRIES = 3;
 const FINALIZE_PERSIST_RETRY_DELAY_MS = 1500;
 
+// Não há realtime (WebSocket/push) no backend — um operador no celular e
+// outro na web (ex: dono + esposa em dispositivos diferentes, mesma conta)
+// só se enxergam através desse poll. 5s é rápido o bastante pra parecer
+// instantâneo sem gerar carga real num app de estacionamento de porte
+// pequeno (mesmo padrão do NotificationsContext, intervalo mais curto aqui
+// porque entradas/saídas são o dado mais sensível a atraso).
+const TICKETS_POLL_INTERVAL_MS = 5000;
+
 /**
  * Reexecuta só o registro da saída (nunca a cobrança) quando o pagamento já foi
  * confirmado na maquininha antes de chamar essa função — nesse ponto o dinheiro já
@@ -192,6 +200,18 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     });
     return () => subscription.remove();
   }, [refresh]);
+
+  // Poll em segundo plano — garante que uma entrada/saída dada em outro
+  // dispositivo apareça aqui sem precisar trazer o app pro primeiro plano
+  // (o listener de AppState acima não ajuda quando as duas telas já estão
+  // ativas ao mesmo tempo, ex: celular e navegador lado a lado).
+  useEffect(() => {
+    if (!useCases) return;
+    const interval = setInterval(() => {
+      refresh().catch(() => {});
+    }, TICKETS_POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [useCases, refresh]);
 
   const registerEntry = useCallback(
     async (input: NewTicketInput) => {

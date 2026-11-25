@@ -23,7 +23,7 @@ import {
   startOfDay,
   vehicleTypeLabel,
 } from "@/shared/utils/formatters";
-import { showAlert } from "@/shared/utils/alert";
+import { useToast } from "@/presentation/contexts/ToastContext";
 
 function toDateOnly(date: Date): string {
   const year = date.getFullYear();
@@ -86,6 +86,7 @@ export function ReservasScreen() {
   const { reservations, loading, creating, cancelingId, createReservation, cancelReservation, printReservationReceipt } =
     useReservations();
   const { isWideWeb } = useResponsiveLayout();
+  const { showToast } = useToast();
 
   const [formVisible, setFormVisible] = useState(false);
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
@@ -154,7 +155,7 @@ export function ReservasScreen() {
 
   const handlePrint = async (reservation: Reservation) => {
     const result = await printReservationReceipt(reservation);
-    showAlert("Comprovante", result.message);
+    showToast(result.message, result.success ? "success" : "error");
   };
 
   const handlePickDate = (event: DateTimePickerEvent, selected?: Date) => {

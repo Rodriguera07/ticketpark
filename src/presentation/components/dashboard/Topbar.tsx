@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
 import { fontFamily } from "@/presentation/theme/fonts";
@@ -17,6 +17,10 @@ interface TopbarProps {
   searchPlaceholder?: string;
   unreadCount: number;
   onPressNotifications: () => void;
+  // Atualização automática em segundo plano já existe (poll de alguns
+  // segundos no TicketsContext/ReservationsContext), mas o operador pode
+  // querer forçar na hora em vez de esperar o próximo ciclo.
+  onRefresh?: () => Promise<void> | void;
   primaryAction?: TopbarPrimaryAction;
   extra?: ReactNode;
 }
@@ -36,12 +40,25 @@ export function Topbar({
   searchPlaceholder = "Buscar por placa, modelo ou vaga...",
   unreadCount,
   onPressNotifications,
+  onRefresh,
   primaryAction,
   extra,
 }: TopbarProps) {
   const showSearch = onSearchChange != null;
   const [bellHovered, setBellHovered] = useState(false);
   const [primaryHovered, setPrimaryHovered] = useState(false);
+  const [refreshHovered, setRefreshHovered] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefreshPress() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh?.();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   return (
     <View style={styles.bar}>
@@ -69,6 +86,24 @@ export function Topbar({
         </View>
 
         {extra}
+
+        {onRefresh && (
+          <Pressable
+            style={[styles.iconButton, refreshHovered && styles.iconButtonHovered]}
+            onPress={handleRefreshPress}
+            onHoverIn={() => setRefreshHovered(true)}
+            onHoverOut={() => setRefreshHovered(false)}
+            disabled={refreshing}
+            accessibilityRole="button"
+            accessibilityLabel="Atualizar"
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={ticketColors.textMuted} />
+            ) : (
+              <Ionicons name="refresh-outline" size={19} color={ticketColors.textMuted} />
+            )}
+          </Pressable>
+        )}
 
         <Pressable
           style={[styles.iconButton, bellHovered && styles.iconButtonHovered]}

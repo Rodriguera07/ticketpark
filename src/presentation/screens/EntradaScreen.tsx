@@ -9,11 +9,13 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
+import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
 import { isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
 
 export function EntradaScreen() {
   const { registerEntry, printEntryReceipt, registering } = useTickets();
+  const { showToast } = useToast();
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
@@ -45,11 +47,11 @@ export function EntradaScreen() {
     printEntryReceipt(ticket)
       .then((result) => {
         if (!result.success) {
-          showAlert("Comprovante", result.message);
+          showToast(result.message, "error");
         }
       })
       .catch(() => {
-        showAlert("Comprovante", "Não foi possível imprimir o comprovante desta entrada.");
+        showToast("Não foi possível imprimir o comprovante desta entrada.", "error");
       });
 
     setVehicleType("car");

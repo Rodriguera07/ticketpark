@@ -187,8 +187,6 @@ const styles = StyleSheet.create({
   mark: {
     width: 40,
     height: 40,
-    borderRadius: radius.sm,
-    backgroundColor: ticketColors.accent,
     alignItems: "center",
     justifyContent: "center",
   },

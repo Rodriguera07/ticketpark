@@ -12,6 +12,10 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 
 const printService = createPrintService();
 
+// Reservas mudam com bem menos frequência que entradas/saídas — poll mais
+// espaçado que o de TicketsContext (5s) é suficiente aqui.
+const RESERVATIONS_POLL_INTERVAL_MS = 20000;
+
 function buildUseCases(accountId: string) {
   const reservationRepository = new ReservationRepositoryImpl(new ReservationApiDataSource(accountId));
   return {
@@ -66,6 +70,21 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
       }
       setLoading(false);
     })();
+  }, [useCases]);
+
+  // Poll em segundo plano — pega reservas criadas/canceladas em outro
+  // dispositivo sem precisar de F5. Só a lista de reservas, sem cascatear
+  // pro refreshTickets a cada ciclo (TicketsContext já faz o próprio poll,
+  // mais curto, de forma independente).
+  useEffect(() => {
+    if (!useCases) return;
+    const interval = setInterval(() => {
+      useCases.listReservationsUseCase
+        .execute()
+        .then(setReservations)
+        .catch(() => {});
+    }, RESERVATIONS_POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
   }, [useCases]);
 
   const createReservation = useCallback(

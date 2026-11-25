@@ -13,6 +13,7 @@ import { APP_NAME } from "@/shared/constants/app";
 import { TrialProvider, useTrial } from "@/presentation/contexts/TrialContext";
 import { AuthProvider, useAuth } from "@/presentation/contexts/AuthContext";
 import { NotificationsProvider } from "@/presentation/contexts/NotificationsContext";
+import { ToastProvider } from "@/presentation/contexts/ToastContext";
 
 export default function RootLayout() {
   const [fontsLoaded] = useAppFonts();
@@ -38,11 +39,13 @@ export default function RootLayout() {
         <AuthProvider>
           <TrialProvider>
             <NotificationsProvider>
-              <Head>
-                <title>{APP_NAME}</title>
-              </Head>
-              <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
-              <RootNavigation />
+              <ToastProvider>
+                <Head>
+                  <title>{APP_NAME}</title>
+                </Head>
+                <StatusBar style="dark" backgroundColor={ticketColors.pageBackground} />
+                <RootNavigation />
+              </ToastProvider>
             </NotificationsProvider>
           </TrialProvider>
         </AuthProvider>
