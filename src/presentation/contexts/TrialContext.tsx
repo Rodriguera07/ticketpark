@@ -37,12 +37,23 @@ export function TrialProvider({ children }: PropsWithChildren) {
   }, [accountId, user?.createdAt]);
 
   useEffect(() => {
+    // Sem conta (ainda não logou, ou acabou de deslogar) não há trial pra
+    // checar — resolve na hora sem passar por `loading`, que senão reacende
+    // a tela de loading cheia bem no meio de um logout (accountId cai pra
+    // null, o efeito reroda, e o app fica "Verificando sua sessão..." de
+    // novo por cima do que já era pra ser só uma transição de saída).
+    if (!accountId) {
+      setTrialStatus(null);
+      setLoading(false);
+      return;
+    }
+
     (async () => {
       setLoading(true);
       await refresh();
       setLoading(false);
     })();
-  }, [refresh]);
+  }, [accountId, refresh]);
 
   // Sem isso, um trial que vence ou uma assinatura que expira com o app
   // aberto/em segundo plano só era detectado num próximo cold start — o
