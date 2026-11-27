@@ -11,9 +11,28 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content="#F6F6F4" />
         <title>{APP_NAME}</title>
 
+        {/* Sem isso o navegador não tinha nenhum manifest pra avaliar os
+            critérios de instalação (ícones, display:standalone, start_url) —
+            o botão "Instalar app" simplesmente não aparecia, com ou sem
+            qualquer UI própria pedindo pra instalar. */}
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" href="/icons/icon-512.png" sizes="512x512" type="image/png" />
+        {/* iOS Safari ignora o manifest pra ícone/modo "standalone" — precisa
+            desses meta/link específicos da Apple pra "Adicionar à Tela de
+            Início" abrir sem a barra do navegador e com o ícone certo. */}
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content={APP_NAME} />
+
         <ScrollViewStyleReset />
 
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
+        {/* Chrome historicamente só oferece "Instalar app" com um service
+            worker registrado (com handler de fetch) além do manifest — sem
+            cache nenhum de propósito (ver public/sw.js), só pra cumprir esse
+            critério sem arriscar servir um bundle velho depois de um deploy. */}
+        <script dangerouslySetInnerHTML={{ __html: registerServiceWorker }} />
       </head>
       <body>{children}</body>
     </html>
@@ -31,5 +50,13 @@ const responsiveBackground = `
   html, body, #root {
     height: 100%;
     background-color: #F6F6F4;
+  }
+`;
+
+const registerServiceWorker = `
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
   }
 `;
