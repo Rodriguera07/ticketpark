@@ -56,7 +56,7 @@ export interface PrintResult {
 export interface IPrinterAdapter {
   isConnected(): Promise<boolean>;
   /** Payload bruto (ex: comandos ESC/POS) — ponto de extensão para um SDK de impressora térmica real. */
-  printRaw(payload: string): Promise<PrintResult>;
+  printRaw(payload: string, width?: PrinterPaperWidth): Promise<PrintResult>;
   /** Comprovante já renderizado como HTML estilizado (ticket com borda, negrito, centralizado). */
   printHtml(html: string): Promise<PrintResult>;
   /**
@@ -64,10 +64,12 @@ export interface IPrinterAdapter {
    * buildExitReceiptText/etc.), antes de qualquer formatação — ponto de
    * entrada usado por PrintService.print*Receipt. Adaptadores que só sabem
    * imprimir HTML (Web/Native) o envolvem com renderReceiptHtml() aqui
-   * dentro; adaptadores que falam a API nativa da maquininha (ex:
-   * CieloSmartPrintAdapter) mandam o texto direto, sem HTML.
+   * dentro — `width` precisa ser o mesmo usado para montar `text` (número de
+   * colunas), senão o HTML gerado não bate com o texto e a centralização
+   * quebra; adaptadores que falam a API nativa da maquininha (ex:
+   * CieloSmartPrintAdapter) mandam o texto direto, sem HTML, e ignoram `width`.
    */
-  printReceipt(text: string): Promise<PrintResult>;
+  printReceipt(text: string, width?: PrinterPaperWidth): Promise<PrintResult>;
   /**
    * Gera um PDF de verdade a partir do HTML do comprovante. No nativo isso é
    * um arquivo real (expo-print + expo-sharing); no web o Expo Print não
@@ -99,6 +101,12 @@ function escapeHtml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
+/** Tamanho de fonte por largura de bobina — calibrado para a bobina física (58mm/80mm) e não para uma folha A4/Letter. */
+const HTML_RECEIPT_FONT_SIZE_BY_WIDTH: Record<PrinterPaperWidth, string> = {
+  "58mm": "9px",
+  "80mm": "11px",
+};
+
 /**
  * Envolve o texto puro do comprovante (já alinhado em colunas por
  * buildEntryReceiptText/buildExitReceiptText/buildPeriodReportText) em negrito
@@ -108,18 +116,36 @@ function escapeHtml(text: string): string {
  * sai cortada nas laterais em impressoras de 58mm. Compartilhado por
  * WebPrintAdapter e NativePrintAdapter para o comprovante impresso ser
  * idêntico nas duas plataformas.
+ *
+ * `width` tem que ser EXATAMENTE a mesma largura usada para montar `bodyText`
+ * (buildXReceiptText também recebe `width` e escolhe o nº de colunas) — as
+ * linhas de cabeçalho (nome/endereço/CNPJ) chegam aqui já com espaços à
+ * esquerda calculados por centerLine() para centralizar dentro de `columns`
+ * caracteres; isso só fica visualmente centralizado se o container também
+ * tiver exatamente `columns` caracteres de largura. Antes o container tinha
+ * uma largura fixa em px (340px) que não correspondia a nenhuma largura real
+ * de bobina nem ao nº de colunas do texto — o cabeçalho saía desalinhado e,
+ * como nenhum @page.size era informado, o motor de impressão do
+ * Android/iOS/navegador assumia o tamanho de página padrão (A4/Letter) e
+ * redimensionava o comprovante pra um tamanho bem maior que a bobina térmica
+ * real. Usar `ch` (largura de um caractere na fonte monoespaçada atual) e
+ * declarar `@page { size }` com a largura física da bobina resolve os dois
+ * problemas de uma vez.
  */
-function renderReceiptHtml(bodyText: string): string {
+function renderReceiptHtml(bodyText: string, width: PrinterPaperWidth = "58mm"): string {
+  const columns = COLUMNS_BY_WIDTH[width];
+  const fontSize = HTML_RECEIPT_FONT_SIZE_BY_WIDTH[width];
+
   return (
     `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Comprovante</title><style>` +
-    `@page { margin: 6mm; } ` +
+    `@page { size: ${width} auto; margin: 2mm; } ` +
     `* { box-sizing: border-box; } ` +
     `html, body { margin: 0; padding: 0; background: #ffffff; color-scheme: light; } ` +
-    `body { display: flex; justify-content: center; padding: 10px; } ` +
-    `.ticket { width: 100%; max-width: 340px; ` +
-    `padding: 8px 4px; background: #ffffff; color: #000000; ` +
-    `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: 14px; ` +
-    `line-height: 1.6; white-space: pre-wrap; text-align: left; }` +
+    `body { display: flex; justify-content: center; } ` +
+    `.ticket { width: ${columns}ch; max-width: ${columns}ch; ` +
+    `background: #ffffff; color: #000000; ` +
+    `font-family: "Courier New", Courier, monospace; font-weight: 700; font-size: ${fontSize}; ` +
+    `line-height: 1.25; white-space: pre-wrap; text-align: left; }` +
     `</style></head><body><div class="ticket">${escapeHtml(bodyText)}</div></body></html>`
   );
 }
@@ -136,13 +162,13 @@ export class WebPrintAdapter implements IPrinterAdapter {
     return typeof window !== "undefined" && typeof window.print === "function";
   }
 
-  async printRaw(payload: string): Promise<PrintResult> {
+  async printRaw(payload: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
     const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
-    return this.printReceipt(text);
+    return this.printReceipt(text, width);
   }
 
-  async printReceipt(text: string): Promise<PrintResult> {
-    return this.printHtml(renderReceiptHtml(text));
+  async printReceipt(text: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+    return this.printHtml(renderReceiptHtml(text, width));
   }
 
   async printHtml(html: string): Promise<PrintResult> {
@@ -207,13 +233,13 @@ export class NativePrintAdapter implements IPrinterAdapter {
     return true;
   }
 
-  async printRaw(payload: string): Promise<PrintResult> {
+  async printRaw(payload: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
     const text = payload.replace(ESC_POS_CONTROL_CODES, "").trim();
-    return this.printReceipt(text);
+    return this.printReceipt(text, width);
   }
 
-  async printReceipt(text: string): Promise<PrintResult> {
-    return this.printHtml(renderReceiptHtml(text));
+  async printReceipt(text: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+    return this.printHtml(renderReceiptHtml(text, width));
   }
 
   async printHtml(html: string): Promise<PrintResult> {
@@ -266,19 +292,19 @@ export class CieloSmartPrintAdapter implements IPrinterAdapter {
     return this.fallback.isConnected();
   }
 
-  printRaw(payload: string): Promise<PrintResult> {
-    return this.fallback.printRaw(payload);
+  printRaw(payload: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
+    return this.fallback.printRaw(payload, width);
   }
 
   printHtml(html: string): Promise<PrintResult> {
     return this.fallback.printHtml(html);
   }
 
-  async printReceipt(text: string): Promise<PrintResult> {
+  async printReceipt(text: string, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
     const result = await printCieloSmartReceiptNative(text);
     if (result.success) return result;
 
-    return this.fallback.printReceipt(text);
+    return this.fallback.printReceipt(text, width);
   }
 
   exportPdf(html: string): Promise<PrintResult> {
@@ -659,7 +685,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    return this.adapter.printReceipt(buildEntryReceiptText(data, width));
+    return this.adapter.printReceipt(buildEntryReceiptText(data, width), width);
   }
 
   async printReservationReceipt(data: ReservationReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -668,7 +694,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    return this.adapter.printReceipt(buildReservationReceiptText(data, width));
+    return this.adapter.printReceipt(buildReservationReceiptText(data, width), width);
   }
 
   async printExitReceipt(data: ExitReceiptData, width: PrinterPaperWidth = "58mm"): Promise<PrintResult> {
@@ -677,7 +703,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    return this.adapter.printReceipt(buildExitReceiptText(data, width));
+    return this.adapter.printReceipt(buildExitReceiptText(data, width), width);
   }
 
   async printPeriodReport(
@@ -690,7 +716,7 @@ export class PrintService {
       return { success: false, message: "Impressora não conectada." };
     }
 
-    return this.adapter.printReceipt(buildPeriodReportText(data, width, options));
+    return this.adapter.printReceipt(buildPeriodReportText(data, width, options), width);
   }
 
   async exportPeriodReportPdf(
@@ -698,7 +724,7 @@ export class PrintService {
     width: PrinterPaperWidth = "58mm",
     options?: PeriodReportPrintOptions
   ): Promise<PrintResult> {
-    const html = renderReceiptHtml(buildPeriodReportText(data, width, options));
+    const html = renderReceiptHtml(buildPeriodReportText(data, width, options), width);
     return this.adapter.exportPdf(html);
   }
 }
