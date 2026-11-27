@@ -29,6 +29,11 @@ const passwordResetApiClient = new PasswordResetApiClient();
 
 interface AuthContextValue {
   loading: boolean;
+  // true só durante a transição de logout (entre o clique em "Sair da
+  // conta" e o app_layout.tsx terminar de navegar pra /auth) — usada só pra
+  // escolher a legenda certa na tela de loading cheia (ver AppLoadingScreen
+  // em app/_layout.tsx), não pra gatear nada sozinha.
+  loggingOut: boolean;
   user: User | null;
   isAuthenticated: boolean;
   register: (email: string, password: string) => Promise<void>;
@@ -53,6 +58,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [needsConsent, setNeedsConsent] = useState(false);
   const appState = useRef(AppState.currentState);
@@ -131,10 +137,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const logout = useCallback(async () => {
+    // `setLoading(true)` prende o app na tela de loading cheia (ver
+    // AppLoadingScreen/_layout.tsx) enquanto desloga — sem isso o corte de
+    // painel pra tela de login acontecia no mesmo frame (o trabalho de
+    // verdade, limpar AsyncStorage/SecureStore, é só local e rápido demais
+    // pra sequer pintar algo). O piso mínimo de tempo que garante essa tela
+    // ficar visível por tempo suficiente pra não parecer um flash fica
+    // centralizado no _layout.tsx (useMinVisibleDuration), não aqui.
+    setLoggingOut(true);
+    setLoading(true);
     await logoutUserUseCase.execute();
     setUser(null);
     setNeedsConsent(false);
     consentCheckedForUserId.current = null;
+    setLoading(false);
+    setLoggingOut(false);
   }, []);
 
   const acceptPrivacyPolicy = useCallback(async () => {
@@ -170,6 +187,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const value = useMemo<AuthContextValue>(
     () => ({
       loading,
+      loggingOut,
       user,
       isAuthenticated: user !== null,
       register,
@@ -184,6 +202,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }),
     [
       loading,
+      loggingOut,
       user,
       register,
       login,
