@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Constants from "expo-constants";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -120,7 +120,15 @@ export function AjustesScreen() {
     setMonthlyRevenueGoal(formatCurrencyInput(source.monthlyRevenueGoal));
   };
 
+  // Config agora sincroniza entre dispositivos em segundo plano (ver
+  // ParkingConfigContext) — sem essa trava, uma config nova chegando via poll
+  // bem no meio de uma edição em andamento apagaria o que o usuário ainda
+  // não salvou. `isDirtyRef` (atualizado logo abaixo de `isDirty`) existe só
+  // pra esse efeito poder checar o valor mais recente sem precisar depender
+  // dele (senão cada tecla digitada reconfigurava o próprio comparador).
+  const isDirtyRef = useRef(false);
   useEffect(() => {
+    if (isDirtyRef.current) return;
     resetFromConfig(config);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
@@ -172,6 +180,9 @@ export function AjustesScreen() {
     [draftConfig, config]
   );
   const isDirty = changedFieldCount > 0;
+  useEffect(() => {
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
 
   const handleSave = async () => {
     await updateConfig(draftConfig);

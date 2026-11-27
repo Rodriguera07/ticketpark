@@ -1,9 +1,9 @@
 import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { IParkingConfigRepository } from "@/domain/repositories/IParkingConfigRepository";
-import { ParkingConfigLocalDataSource } from "@/data/datasources/ParkingConfigLocalDataSource";
+import { ParkingConfigApiDataSource } from "@/data/datasources/ParkingConfigApiDataSource";
 
 export class ParkingConfigRepositoryImpl implements IParkingConfigRepository {
-  constructor(private readonly dataSource: ParkingConfigLocalDataSource) {}
+  constructor(private readonly dataSource: ParkingConfigApiDataSource) {}
 
   getConfig(): Promise<ParkingConfig> {
     return this.dataSource.getConfig();

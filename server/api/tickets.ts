@@ -5,8 +5,52 @@ import { checkEntitlement } from "../lib/entitlement";
 import { getTickets, saveTickets, TicketValidationError } from "../lib/ticketStore";
 import { getReservations, saveReservations } from "../lib/reservationStore";
 import { activateDueReservations } from "../lib/reservationActivation";
+import { getParkingConfig, saveParkingConfig } from "../lib/parkingConfigStore";
 
 const BLOCKED_MESSAGE = "Período gratuito encerrado. Assine para continuar usando o Go Ticket Park.";
+
+// Configuração do pátio (nome, CNPJ, tarifas etc. — server/lib/parkingConfigStore)
+// também é atendida aqui (?resource=parking-config), pelo mesmo motivo do
+// resource=reservations logo abaixo: o plano Hobby da Vercel limita a 12
+// funções serverless por deployment e este projeto já estava no limite. Sem
+// checkEntitlement de propósito — são só configurações, não dá pra abusar do
+// trial gratuito mexendo nelas, e travar o acesso quando o trial vence
+// impediria até de ver as próprias tarifas já configuradas.
+async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
+  if (req.method === "GET") {
+    const claimed = req.query.accountId;
+    const accountId = requireAuth(req, res, typeof claimed === "string" ? claimed : null);
+    if (!accountId) return;
+
+    try {
+      const config = await getParkingConfig(accountId);
+      res.status(200).json({ config });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as configurações" });
+    }
+    return;
+  }
+
+  if (req.method === "POST") {
+    const { accountId: claimed, config } = (req.body ?? {}) as { accountId?: string; config?: unknown };
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+      res.status(400).json({ error: "Parâmetro 'config' é obrigatório" });
+      return;
+    }
+    const accountId = requireAuth(req, res, claimed ?? null);
+    if (!accountId) return;
+
+    try {
+      await saveParkingConfig(accountId, config as Record<string, unknown>);
+      res.status(200).json({ config });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as configurações" });
+    }
+    return;
+  }
+
+  res.status(405).json({ error: "Método não permitido" });
+}
 
 // Reservas de vaga (server/lib/reservationStore) são atendidas pela mesma
 // função serverless que tickets (?resource=reservations), em vez de um
@@ -67,6 +111,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const resource = req.method === "GET" ? req.query.resource : (req.body ?? {}).resource;
   if (resource === "reservations") {
     await handleReservations(req, res);
+    return;
+  }
+  if (resource === "parking-config") {
+    await handleParkingConfig(req, res);
     return;
   }
 

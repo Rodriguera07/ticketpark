@@ -1,14 +1,26 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
+import { AppState, AppStateStatus } from "react-native";
 import { DEFAULT_PARKING_CONFIG, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { GetParkingConfigUseCase } from "@/domain/usecases/GetParkingConfigUseCase";
 import { UpdateParkingConfigUseCase } from "@/domain/usecases/UpdateParkingConfigUseCase";
-import { ParkingConfigLocalDataSource } from "@/data/datasources/ParkingConfigLocalDataSource";
+import { ParkingConfigApiDataSource } from "@/data/datasources/ParkingConfigApiDataSource";
 import { ParkingConfigRepositoryImpl } from "@/data/repositories/ParkingConfigRepositoryImpl";
+import { useAuth } from "@/presentation/contexts/AuthContext";
 
-// Composition root simples (sem container de DI, escopo do app não justifica).
-const parkingConfigRepository = new ParkingConfigRepositoryImpl(new ParkingConfigLocalDataSource());
-const getParkingConfigUseCase = new GetParkingConfigUseCase(parkingConfigRepository);
-const updateParkingConfigUseCase = new UpdateParkingConfigUseCase(parkingConfigRepository);
+// Reconsulta em segundo plano bem mais espaçada que tickets (5s) ou reservas
+// (20s) — ao contrário deles, configuração do pátio é editada manualmente em
+// Ajustes, não várias vezes por minuto, então não precisa do mesmo
+// imediatismo; só o suficiente pra um nome/tarifa trocado num dispositivo
+// aparecer no outro sem precisar fechar e abrir o app.
+const PARKING_CONFIG_POLL_INTERVAL_MS = 30000;
+
+function buildUseCases(accountId: string) {
+  const parkingConfigRepository = new ParkingConfigRepositoryImpl(new ParkingConfigApiDataSource(accountId));
+  return {
+    getParkingConfigUseCase: new GetParkingConfigUseCase(parkingConfigRepository),
+    updateParkingConfigUseCase: new UpdateParkingConfigUseCase(parkingConfigRepository),
+  };
+}
 
 interface ParkingConfigContextValue {
   config: ParkingConfig;
@@ -20,28 +32,70 @@ interface ParkingConfigContextValue {
 const ParkingConfigContext = createContext<ParkingConfigContextValue | undefined>(undefined);
 
 export function ParkingConfigProvider({ children }: PropsWithChildren) {
+  const { user } = useAuth();
+  const accountId = user?.id ?? null;
+  const appState = useRef(AppState.currentState);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<ParkingConfig>(DEFAULT_PARKING_CONFIG);
 
+  // O provider só é montado dentro da área "(tabs)", já protegida por login
+  // (ver app/_layout.tsx), então accountId está presente na prática — o null
+  // só cobre o instante entre logout e o redirecionamento para /auth.
+  const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
+
+  const refresh = useCallback(async () => {
+    if (!useCases) return;
+    const stored = await useCases.getParkingConfigUseCase.execute();
+    setConfig(stored);
+  }, [useCases]);
+
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const stored = await getParkingConfigUseCase.execute();
-      setConfig(stored);
+      await refresh();
       setLoading(false);
     })();
-  }, []);
+  }, [refresh]);
 
-  const updateConfig = useCallback(async (next: ParkingConfig) => {
-    setSaving(true);
-    try {
-      const saved = await updateParkingConfigUseCase.execute(next);
-      setConfig(saved);
-    } finally {
-      setSaving(false);
-    }
-  }, []);
+  // Reconsulta quando o app volta pro primeiro plano, pra trazer uma mudança
+  // feita em outro dispositivo/aba logado na mesma conta enquanto este estava
+  // em segundo plano (o backend é compartilhado, mas não há realtime).
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
+      appState.current = nextState;
+      if (cameToForeground) {
+        refresh().catch(() => {});
+      }
+    });
+    return () => subscription.remove();
+  }, [refresh]);
+
+  // Poll em segundo plano — cobre o caso de duas telas já ativas ao mesmo
+  // tempo (ex: celular e navegador lado a lado), onde o listener de AppState
+  // acima nunca dispara em nenhum dos dois.
+  useEffect(() => {
+    if (!useCases) return;
+    const interval = setInterval(() => {
+      refresh().catch(() => {});
+    }, PARKING_CONFIG_POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [useCases, refresh]);
+
+  const updateConfig = useCallback(
+    async (next: ParkingConfig) => {
+      if (!useCases) return;
+      setSaving(true);
+      try {
+        const saved = await useCases.updateParkingConfigUseCase.execute(next);
+        setConfig(saved);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [useCases]
+  );
 
   const value = useMemo<ParkingConfigContextValue>(
     () => ({ config, loading, saving, updateConfig }),
