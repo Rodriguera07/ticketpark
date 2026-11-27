@@ -2,6 +2,7 @@ import { forwardRef } from "react";
 import { StyleSheet, Text, TextInput, TextInputProps, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface TicketTextFieldProps extends TextInputProps {
   label: string;
@@ -40,7 +41,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   inputWrapper: {
@@ -71,6 +72,6 @@ const styles = StyleSheet.create({
   prefix: {
     color: ticketColors.textMuted,
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
   },
 });

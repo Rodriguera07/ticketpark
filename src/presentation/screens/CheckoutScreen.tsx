@@ -15,6 +15,7 @@ import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { CheckoutMethod } from "@/shared/constants/payments";
 import { isValidCpfCnpj, maskCpfCnpj } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 const BENEFITS = [
   "Check-in e check-out ilimitados",
@@ -190,28 +191,28 @@ const styles = StyleSheet.create({
   },
   backLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -8,
   },
   sectionLabel: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   sectionLabelOnDark: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.pageTitle,
   },
   planCard: {
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
   },
   planOptionLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
   },
   planOptionLabelActive: {
@@ -243,12 +244,12 @@ const styles = StyleSheet.create({
   },
   planOptionPrice: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   planOptionSuffix: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   planOptionSuffixActive: {
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   },
   savingsBadgeText: {
     fontSize: 9,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   planHeader: {
@@ -276,12 +277,12 @@ const styles = StyleSheet.create({
   },
   planPrice: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   planPriceSuffix: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   benefitRow: {
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textPrimary,
     flexShrink: 1,
   },
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
   },
   methodLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
   },
   methodLabelActive: {
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
   },
   hintText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -8,
   },

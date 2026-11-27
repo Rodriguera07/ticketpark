@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface ReportActionBarProps {
   onPrint: () => void;
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   },
   ghostLabel: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textPrimary,
   },
   primaryButton: {
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   },
   primaryLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
 });

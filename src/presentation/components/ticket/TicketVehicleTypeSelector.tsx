@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface TicketVehicleTypeSelectorProps {
   value: VehicleType;
@@ -58,7 +59,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
   },
   labelActive: {

@@ -29,6 +29,7 @@ import { PageBackground } from "@/presentation/components/PageBackground";
 import { ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
 import { showAlert } from "@/shared/utils/alert";
 import { openSupportWhatsApp } from "@/shared/utils/support";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 type Mode = "login" | "register";
 type HeroVariant = "mobile" | "tablet" | "desktop";
@@ -604,7 +605,7 @@ const styles = StyleSheet.create({
   },
   brandName: {
     fontSize: 14.5,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   helpButton: {
@@ -616,7 +617,7 @@ const styles = StyleSheet.create({
   },
   helpLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textMuted,
   },
   // --- hero (texto + ticket ilustrado) ---
@@ -627,18 +628,18 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 2.5,
     color: ticketColors.link,
   },
   heroTitle: {
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   heroSubtitle: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
     maxWidth: 320,
   },
@@ -663,7 +664,7 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.green,
   },
@@ -774,7 +775,7 @@ const styles = StyleSheet.create({
   },
   googleLabel: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   dividerRow: {
@@ -789,7 +790,7 @@ const styles = StyleSheet.create({
   },
   dividerLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1.5,
     color: ticketColors.textFaint,
   },
@@ -799,7 +800,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   inputWrapper: {
@@ -836,7 +837,7 @@ const styles = StyleSheet.create({
   },
   fieldError: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.danger,
   },
   rowLine: {
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
   rememberLabel: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   policyLink: {
@@ -874,12 +875,12 @@ const styles = StyleSheet.create({
   },
   forgotLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.link,
   },
   generalError: {
     fontSize: 12.5,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.danger,
     textAlign: "center",
   },
@@ -900,7 +901,7 @@ const styles = StyleSheet.create({
   },
   submitLabel: {
     fontSize: 15.5,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   footer: {
@@ -910,16 +911,16 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   footerLinkAccent: {
     color: ticketColors.link,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
   },
   footerLegal: {
     fontSize: 11,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textFaint,
     textAlign: "center",
   },

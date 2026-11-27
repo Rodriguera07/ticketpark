@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface DeleteAccountDialogProps {
   visible: boolean;
@@ -110,12 +111,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   message: {
     fontSize: 13.5,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
     lineHeight: 20,
   },
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   input: {
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.danger,
   },
   actions: {
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   },
   cancelLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   confirmButton: {
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   },
   confirmLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: "#FFFFFF",
   },
   buttonPressed: {

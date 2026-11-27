@@ -1,5 +1,6 @@
 import { Switch, StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface TicketSwitchRowProps {
   label: string;
@@ -45,12 +46,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textPrimary,
   },
   description: {
     fontSize: 12,
-    fontWeight: "400",
+    fontFamily: fontFamily("regular"),
     color: ticketColors.textMuted,
   },
 });

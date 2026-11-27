@@ -10,6 +10,7 @@ import { TicketTextField } from "@/presentation/components/ticket/TicketTextFiel
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { APP_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { openSupportWhatsApp } from "@/shared/utils/support";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface ApiErrorBody {
   error?: string;
@@ -163,17 +164,17 @@ const styles = StyleSheet.create({
   },
   backLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -6,
     marginBottom: 4,
@@ -181,18 +182,18 @@ const styles = StyleSheet.create({
   paragraph: {
     fontSize: 13.5,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   caption: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textFaint,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.danger,
   },
   doneRow: {
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
   doneText: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   supportLink: {
@@ -215,12 +216,12 @@ const styles = StyleSheet.create({
   },
   supportLinkText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.pageTitle,
   },
   supportEmail: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     textAlign: "center",
     marginBottom: 20,

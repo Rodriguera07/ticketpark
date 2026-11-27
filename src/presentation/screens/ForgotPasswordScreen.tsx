@@ -14,6 +14,7 @@ import { PASSWORD_MIN_LENGTH } from "@/shared/constants/auth";
 import { APP_NAME } from "@/shared/constants/app";
 import { showAlert } from "@/shared/utils/alert";
 import { openSupportWhatsApp } from "@/shared/utils/support";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 type Step = "email" | "reset";
 
@@ -191,40 +192,40 @@ const styles = StyleSheet.create({
   },
   backLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -6,
     marginBottom: 4,
   },
   sectionLabel: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   body: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.danger,
   },
   resendText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
     textAlign: "center",
   },

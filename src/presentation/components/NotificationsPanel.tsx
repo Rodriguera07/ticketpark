@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { AppNotification, NotificationType } from "@/data/services/NotificationApiClient";
 import { formatDateTime } from "@/shared/utils/formatters";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface NotificationsPanelProps {
   visible: boolean;
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   markAllRow: {
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   },
   markAllText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
   },
   list: {
@@ -145,18 +146,18 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   itemMessage: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
     lineHeight: 18,
   },
   itemDate: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textFaint,
     marginTop: 2,
   },
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textFaint,
   },
 });

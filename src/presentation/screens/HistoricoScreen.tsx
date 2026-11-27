@@ -11,6 +11,7 @@ import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { endOfDay, formatDateTimeShort, formatDurationBadge, formatPlate, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 type PeriodFilter = "today" | "7d" | "30d" | "all";
 type VehicleFilter = "all" | VehicleType;
@@ -521,12 +522,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
@@ -602,13 +603,13 @@ const styles = StyleSheet.create({
   },
   groupHeaderLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 0.5,
     color: ticketColors.pageTitleMuted,
   },
   groupHeaderTotal: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.pageTitle,
   },
   wideGroupCard: {
@@ -633,7 +634,7 @@ const styles = StyleSheet.create({
   tableHeaderVehicle: {
     flex: 1.3,
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -653,12 +654,12 @@ const styles = StyleSheet.create({
   },
   tableHeaderLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.pageTitleMuted,
   },
   tableHeaderLabelActive: {
     color: ticketColors.accent,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
   },
   loadingState: {
     alignItems: "center",
@@ -709,14 +710,14 @@ const statBarStyles = StyleSheet.create({
   },
   cellLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.textFaint,
     textTransform: "uppercase",
   },
   cellValue: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   cellValueCompact: {
@@ -741,7 +742,7 @@ const chipStyles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.pageTitleMuted,
   },
   chipLabelActive: {
@@ -776,7 +777,7 @@ const wideRowStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -793,7 +794,7 @@ const wideRowStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -809,7 +810,7 @@ const wideRowStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -822,7 +823,7 @@ const wideRowStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -838,7 +839,7 @@ const wideRowStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
 });
@@ -870,7 +871,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -885,7 +886,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -901,7 +902,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   divider: {
@@ -916,7 +917,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -933,7 +934,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -950,7 +951,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   warningText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.danger,
     flex: 1,
   },

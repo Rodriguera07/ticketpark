@@ -24,6 +24,7 @@ import {
   vehicleTypeLabel,
 } from "@/shared/utils/formatters";
 import { useToast } from "@/presentation/contexts/ToastContext";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 function toDateOnly(date: Date): string {
   const year = date.getFullYear();
@@ -336,12 +337,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
@@ -357,17 +358,17 @@ const styles = StyleSheet.create({
   },
   newButtonLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.accentText,
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   field: {
@@ -375,7 +376,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   dateField: {
@@ -391,12 +392,12 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   dateValue: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   formActions: {
@@ -421,12 +422,12 @@ const styles = StyleSheet.create({
   },
   reminderTitle: {
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   reminderSubtitle: {
     fontSize: 12.5,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   list: {
@@ -464,7 +465,7 @@ const rowStyles = StyleSheet.create({
   },
   positionBadgeText: {
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textMuted,
   },
   dateBadge: {
@@ -476,7 +477,7 @@ const rowStyles = StyleSheet.create({
   },
   dateBadgeText: {
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
@@ -494,7 +495,7 @@ const rowStyles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },

@@ -7,6 +7,7 @@ import { PageBackground } from "@/presentation/components/PageBackground";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { APP_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
 import { openSupportWhatsApp } from "@/shared/utils/support";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 interface Section {
   title: string;
@@ -151,30 +152,30 @@ const styles = StyleSheet.create({
   },
   backLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.link,
   },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -6,
     marginBottom: 4,
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   paragraph: {
     fontSize: 13.5,
     lineHeight: 20,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.textMuted,
   },
   supportLink: {
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   },
   supportLinkText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.pageTitle,
   },
 });

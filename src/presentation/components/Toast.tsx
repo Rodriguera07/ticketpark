@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
 import { useReducedMotion } from "@/presentation/hooks/useReducedMotion";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 export type ToastTone = "success" | "error";
 
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: "#FFFFFF",
   },
 });

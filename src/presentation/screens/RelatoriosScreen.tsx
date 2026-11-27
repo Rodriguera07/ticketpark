@@ -19,6 +19,7 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { endOfDay, formatDateShort, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 type QuickFilterKey = "daily" | "weekly" | "monthly";
 type ActivePicker = "start" | "end" | null;
@@ -371,23 +372,23 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   dividerLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textFaint,
     textAlign: "center",
     marginVertical: 4,
@@ -410,12 +411,12 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
   },
   dateValue: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
   actionsRow: {
@@ -450,7 +451,7 @@ const styles = StyleSheet.create({
   },
   previewEyebrow: {
     fontSize: 10.5,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -468,13 +469,13 @@ const styles = StyleSheet.create({
   },
   liveLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     letterSpacing: 1,
     color: ticketColors.green,
   },
   previewLoading: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     textAlign: "center",
     paddingVertical: 40,

@@ -12,6 +12,7 @@ import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
 import { isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
+import { fontFamily } from "@/presentation/theme/fonts";
 
 export function EntradaScreen() {
   const { registerEntry, printEntryReceipt, registering } = useTickets();
@@ -146,12 +147,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fontFamily("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -8,
   },
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
   },
 });
