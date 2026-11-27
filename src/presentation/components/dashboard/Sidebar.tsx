@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useSegments } from "expo-router";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
@@ -26,6 +26,14 @@ interface NavGroup {
   items: NavItem[];
 }
 
+// RN não tem conceito de transição de CSS — isso aqui só existe de verdade na
+// web (react-native-web passa essas chaves direto pro style do navegador).
+// Sem isso, hover/active mudavam de cor num corte seco; com, a sidebar
+// inteira passa a sensação de resposta "viva" ao mouse em vez de estática.
+const webTransition = (Platform.OS === "web"
+  ? { transitionProperty: "background-color, color, transform, box-shadow", transitionDuration: "140ms", transitionTimingFunction: "ease-out" }
+  : {}) as unknown as ViewStyle;
+
 export function Sidebar() {
   const segments = useSegments();
   const activeSegment = segments[segments.length - 1] ?? "index";
@@ -39,6 +47,8 @@ export function Sidebar() {
   // item — os itens nascem de um .map(), e chamar hooks dentro dele violaria
   // as regras dos hooks quando a lista mudar de tamanho.
   const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
+  const [logoutHovered, setLogoutHovered] = useState(false);
+  const [trialHovered, setTrialHovered] = useState(false);
 
   const groups: NavGroup[] = [
     {
@@ -89,10 +99,29 @@ export function Sidebar() {
                   onPress={() => router.push(item.href)}
                   onHoverIn={() => setHoveredSegment(item.segment)}
                   onHoverOut={() => setHoveredSegment(null)}
-                  style={[styles.navItem, isActive && styles.navItemActive, isHovered && styles.navItemHovered]}
+                  style={({ pressed }) => [
+                    styles.navItem,
+                    webTransition,
+                    isActive && styles.navItemActive,
+                    isHovered && styles.navItemHovered,
+                    pressed && styles.navItemPressed,
+                  ]}
                 >
-                  <Ionicons name={item.icon} size={19} color={isActive ? "#FFFFFF" : ticketColors.textMuted} />
-                  <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>{item.label}</Text>
+                  {isActive && <View style={styles.navItemAccent} />}
+                  <Ionicons
+                    name={item.icon}
+                    size={19}
+                    color={isActive ? "#FFFFFF" : isHovered ? ticketColors.textPrimary : ticketColors.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.navLabel,
+                      isActive && styles.navLabelActive,
+                      isHovered && styles.navLabelHovered,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
                   {item.badge != null && item.badge > 0 && (
                     <View style={[styles.navBadge, isActive && styles.navBadgeActive]}>
                       <Text style={[styles.navBadgeText, isActive && styles.navBadgeTextActive]}>{item.badge}</Text>
@@ -110,7 +139,14 @@ export function Sidebar() {
       {isOnTrial && (
         <Pressable
           onPress={() => router.push("/checkout")}
-          style={({ pressed }) => [styles.trialWidget, pressed && styles.trialWidgetPressed]}
+          onHoverIn={() => setTrialHovered(true)}
+          onHoverOut={() => setTrialHovered(false)}
+          style={({ pressed }) => [
+            styles.trialWidget,
+            webTransition,
+            trialHovered && styles.trialWidgetHovered,
+            pressed && styles.trialWidgetPressed,
+          ]}
         >
           <Text style={styles.trialLabel}>PERÍODO GRATUITO</Text>
           <Text style={styles.trialDays}>{daysRemaining} dia(s) restantes</Text>
@@ -119,6 +155,7 @@ export function Sidebar() {
             <View
               style={[
                 styles.progressFill,
+                webTransition,
                 { width: `${Math.max(0, Math.min(1, daysRemaining / TRIAL_DURATION_DAYS)) * 100}%` },
               ]}
             />
@@ -145,10 +182,17 @@ export function Sidebar() {
 
         <Pressable
           onPress={() => setLogoutConfirmVisible(true)}
-          style={({ pressed }) => [styles.logoutRow, pressed && styles.logoutRowPressed]}
+          onHoverIn={() => setLogoutHovered(true)}
+          onHoverOut={() => setLogoutHovered(false)}
+          style={({ pressed }) => [
+            styles.logoutRow,
+            webTransition,
+            logoutHovered && styles.logoutRowHovered,
+            pressed && styles.logoutRowPressed,
+          ]}
         >
-          <Ionicons name="log-out-outline" size={16} color={ticketColors.danger} />
-          <Text style={styles.logoutLabel}>Sair da conta</Text>
+          <Ionicons name="log-out-outline" size={16} color={logoutHovered ? "#FFFFFF" : ticketColors.danger} />
+          <Text style={[styles.logoutLabel, logoutHovered && styles.logoutLabelHovered]}>Sair da conta</Text>
         </Pressable>
       </View>
 
@@ -182,7 +226,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 11,
     paddingHorizontal: 6,
-    marginBottom: 20,
+    paddingBottom: 18,
+    marginBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: ticketColors.line,
   },
   mark: {
     width: 40,
@@ -225,18 +272,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderRadius: radius.sm,
+    position: "relative",
+    overflow: "hidden",
   },
   navItemActive: {
     backgroundColor: ticketColors.navy,
+    shadowColor: ticketColors.navy,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   navItemHovered: {
     backgroundColor: ticketColors.grayBg,
+  },
+  navItemPressed: {
+    transform: [{ scale: 0.98 }],
+  },
+  // Trilho fino na borda esquerda do item ativo — um pouco mais de hierarquia
+  // visual que só a cor de fundo, sem exigir medir/animar a posição entre
+  // itens (ver webTransition acima pro resto da "vida" da sidebar).
+  navItemAccent: {
+    position: "absolute",
+    left: 0,
+    top: 6,
+    bottom: 6,
+    width: 3,
+    borderRadius: radius.full,
+    backgroundColor: ticketColors.accentAlt,
   },
   navLabel: {
     flex: 1,
     fontSize: 14,
     fontFamily: fontFamily("semibold"),
     color: ticketColors.textMuted,
+  },
+  navLabelHovered: {
+    color: ticketColors.textPrimary,
   },
   navLabelActive: {
     color: "#FFFFFF",
@@ -267,6 +339,12 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  trialWidgetHovered: {
+    borderColor: ticketColors.accentAlt,
+    transform: [{ translateY: -1 }],
   },
   trialLabel: {
     fontSize: 10,
@@ -357,6 +435,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: ticketColors.dangerBg,
   },
+  logoutRowHovered: {
+    backgroundColor: ticketColors.danger,
+  },
   logoutRowPressed: {
     opacity: 0.7,
   },
@@ -364,5 +445,8 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontFamily: fontFamily("bold"),
     color: ticketColors.danger,
+  },
+  logoutLabelHovered: {
+    color: "#FFFFFF",
   },
 });
