@@ -3,7 +3,7 @@ import { AppState, AppStateStatus } from "react-native";
 import { DEFAULT_PARKING_CONFIG, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { GetParkingConfigUseCase } from "@/domain/usecases/GetParkingConfigUseCase";
 import { UpdateParkingConfigUseCase } from "@/domain/usecases/UpdateParkingConfigUseCase";
-import { ParkingConfigApiDataSource } from "@/data/datasources/ParkingConfigApiDataSource";
+import { ParkingConfigApiDataSource, ParkingConfigSyncError } from "@/data/datasources/ParkingConfigApiDataSource";
 import { ParkingConfigRepositoryImpl } from "@/data/repositories/ParkingConfigRepositoryImpl";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 
@@ -90,6 +90,11 @@ export function ParkingConfigProvider({ children }: PropsWithChildren) {
       try {
         const saved = await useCases.updateParkingConfigUseCase.execute(next);
         setConfig(saved);
+      } catch (error) {
+        // Salvo no aparelho, só o envio ao servidor falhou: mantém o valor novo
+        // em uso (sem "voltar" ao antigo) e deixa a tela avisar.
+        if (error instanceof ParkingConfigSyncError) setConfig(next);
+        throw error;
       } finally {
         setSaving(false);
       }

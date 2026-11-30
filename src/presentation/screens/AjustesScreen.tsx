@@ -1,3 +1,4 @@
+import { showAlert } from "@/shared/utils/alert";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Constants from "expo-constants";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -185,9 +186,16 @@ export function AjustesScreen() {
   }, [isDirty]);
 
   const handleSave = async () => {
-    await updateConfig(draftConfig);
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2200);
+    try {
+      await updateConfig(draftConfig);
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 2200);
+    } catch (error) {
+      showAlert(
+        "Salvo só neste aparelho",
+        `${error instanceof Error ? error.message : "Falha ao sincronizar."} As alterações continuam valendo aqui e serão reenviadas ao servidor automaticamente.`
+      );
+    }
   };
 
   const handleDiscard = () => resetFromConfig(config);
