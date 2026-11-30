@@ -518,12 +518,58 @@ export function buildReservationReceiptEscPos(data: ReservationReceiptData, widt
 export interface ExitReceiptData {
   parking: Pick<
     ParkingConfig,
-    "name" | "cnpj" | "address" | "footerMessage" | "showCnpjOnReceipt" | "showAddressOnReceipt" | "showBreakdownOnReceipt"
+    | "name"
+    | "cnpj"
+    | "address"
+    | "footerMessage"
+    | "showCnpjOnReceipt"
+    | "showAddressOnReceipt"
+    | "showBreakdownOnReceipt"
+    | "carAdditionalRate"
+    | "motorcycleAdditionalRate"
+    | "additionalChargeUnit"
   >;
   ticket: Pick<
     Ticket,
     "plate" | "vehicleModel" | "vehicleType" | "entryTime" | "exitTime" | "billingMode" | "baseAmount" | "additionalAmount" | "amount"
   >;
+}
+
+/**
+ * Detalhamento do valor na saída. No modo por hora mostra as horas cobradas
+ * (1ª hora + excedente) e o excedente como "N h x R$ valor"; no modo por período
+ * mostra base + adicional. A quantidade de unidades é deduzida do valor adicional
+ * dividido pela tarifa — só é exibida quando a divisão é exata (numa reimpressão
+ * após mudança de tarifa, mostra apenas o valor, sem inventar quantidade).
+ */
+function buildExitBreakdownLines(
+  parking: Pick<ParkingConfig, "carAdditionalRate" | "motorcycleAdditionalRate" | "additionalChargeUnit">,
+  ticket: Pick<Ticket, "vehicleType" | "billingMode" | "baseAmount" | "additionalAmount">,
+  columns: number
+): string[] {
+  const isHourly = ticket.billingMode === "hourly";
+  const base = ticket.baseAmount ?? 0;
+  const additional = ticket.additionalAmount ?? 0;
+  const rate = ticket.vehicleType === "car" ? parking.carAdditionalRate : parking.motorcycleAdditionalRate;
+  const rawUnits = rate > 0 ? additional / rate : 0;
+  const units = Number.isInteger(rawUnits) ? rawUnits : null;
+  const perHour = parking.additionalChargeUnit === "hour";
+  const unitLabel = perHour ? "h" : "min";
+
+  const lines: string[] = [];
+  if (isHourly && (additional === 0 || (units !== null && perHour))) {
+    lines.push(rowAligned("Horas cobradas", `${1 + (units ?? 0)} h`, columns));
+  }
+  lines.push(rowAligned(isHourly ? "1ª hora" : "Valor base", CURRENCY_FORMATTER.format(base), columns));
+  if (additional > 0) {
+    lines.push(
+      rowAligned(units !== null ? `Adic. ${units} ${unitLabel}` : "Adicional", CURRENCY_FORMATTER.format(additional), columns)
+    );
+    if (units !== null) {
+      lines.push(centerLine(`${units} x ${CURRENCY_FORMATTER.format(rate)} por ${perHour ? "hora" : "min"}`, columns));
+    }
+  }
+  return lines;
 }
 
 /**
@@ -548,14 +594,7 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
     rowAligned("Entrada", shortDateTime(ticket.entryTime), columns),
     rowAligned("Saída", ticket.exitTime ? shortDateTime(ticket.exitTime) : "-", columns),
     rowAligned("Permanência", formatDurationMinutes(billedMinutes), columns),
-    ...(parking.showBreakdownOnReceipt
-      ? [
-          rowAligned("Valor base", CURRENCY_FORMATTER.format(ticket.baseAmount ?? 0), columns),
-          ...(ticket.additionalAmount && ticket.additionalAmount > 0
-            ? [rowAligned("Adicional", CURRENCY_FORMATTER.format(ticket.additionalAmount), columns)]
-            : []),
-        ]
-      : []),
+    ...(parking.showBreakdownOnReceipt ? buildExitBreakdownLines(parking, ticket, columns) : []),
     divider(columns),
     rowAligned("TOTAL", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
     divider(columns),
