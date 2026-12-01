@@ -14,6 +14,7 @@ export async function deleteAccountData(accountId: string, email: string): Promi
     `ticketpark:subscription:${accountId}`,
     `ticketpark:notifications:${accountId}`,
     `ticketpark:consent:${accountId}`,
+    `ticketpark:parking-config:${accountId}`,
     `ticketpark:account-id:${accountId}`,
     `ticketpark:account:${email.trim().toLowerCase()}`
   );
