@@ -77,6 +77,8 @@ export function AjustesScreen() {
 
   const [activeTab, setActiveTab] = useState<AjustesTab>("tarifa");
   const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState("Alterações salvas");
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
   const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
 
@@ -185,7 +187,14 @@ export function AjustesScreen() {
   }, [isDirty]);
 
   const handleSave = async () => {
-    await updateConfig(draftConfig);
+    try {
+      await updateConfig(draftConfig);
+      setToastMessage("Alterações salvas");
+      setToastTone("success");
+    } catch (error) {
+      setToastMessage(error instanceof Error ? error.message : "Não foi possível salvar as alterações.");
+      setToastTone("error");
+    }
     setToastVisible(true);
     setTimeout(() => setToastVisible(false), 2200);
   };
@@ -655,7 +664,7 @@ export function AjustesScreen() {
         )}
       </KeyboardAvoidingView>
 
-      <Toast visible={toastVisible} message="Alterações salvas" />
+      <Toast visible={toastVisible} message={toastMessage} tone={toastTone} />
 
       <ConfirmDialog
         visible={logoutConfirmVisible}
