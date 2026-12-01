@@ -17,6 +17,7 @@ import { TicketSwitchRow } from "@/presentation/components/ticket/TicketSwitchRo
 import { PermanenceSimulatorCard } from "@/presentation/components/dashboard/PermanenceSimulatorCard";
 import { UnsavedChangesBar } from "@/presentation/components/ajustes/UnsavedChangesBar";
 import { DeleteAccountDialog } from "@/presentation/components/ajustes/DeleteAccountDialog";
+import { ComprovantePreviewCard } from "@/presentation/components/ajustes/ComprovantePreviewCard";
 import { Toast } from "@/presentation/components/Toast";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useTrial } from "@/presentation/contexts/TrialContext";
@@ -473,43 +474,49 @@ export function AjustesScreen() {
   );
 
   const comprovanteCards = (
-    <TicketFormCard>
-      <Text style={styles.sectionLabel}>Rodapé e detalhes</Text>
-      <Text style={styles.caption}>O que o cliente leva na mão.</Text>
+    <>
+      <TicketFormCard>
+        <Text style={styles.sectionLabel}>Rodapé e detalhes</Text>
+        <Text style={styles.caption}>O que o cliente leva na mão.</Text>
 
-      <View style={styles.field}>
-        <TicketTextField
-          label="Mensagem do rodapé"
-          value={footerMessage}
-          onChangeText={(text) => setFooterMessage(text.slice(0, 120))}
-          placeholder="Obrigado pela preferência! Volte sempre."
-          multiline
-          numberOfLines={3}
-          maxLength={120}
+        <View style={styles.field}>
+          <TicketTextField
+            label="Mensagem do rodapé"
+            value={footerMessage}
+            onChangeText={(text) => setFooterMessage(text.slice(0, 120))}
+            placeholder="Obrigado pela preferência! Volte sempre."
+            multiline
+            numberOfLines={3}
+            maxLength={120}
+          />
+          <Text style={styles.counter}>{footerMessage.length}/120</Text>
+        </View>
+
+        <TicketSwitchRow
+          label="Mostrar CNPJ"
+          description="Necessário para comprovante fiscal."
+          value={showCnpjOnReceipt}
+          onValueChange={setShowCnpjOnReceipt}
         />
-        <Text style={styles.counter}>{footerMessage.length}/120</Text>
-      </View>
+        <TicketSwitchRow
+          label="Mostrar endereço"
+          description="Sai abaixo do nome do estacionamento."
+          value={showAddressOnReceipt}
+          onValueChange={setShowAddressOnReceipt}
+        />
+        <TicketSwitchRow
+          label="Detalhar o cálculo"
+          description="Mostra base, excedente e permanência."
+          value={showBreakdownOnReceipt}
+          onValueChange={setShowBreakdownOnReceipt}
+          bordered={false}
+        />
+      </TicketFormCard>
 
-      <TicketSwitchRow
-        label="Mostrar CNPJ"
-        description="Necessário para comprovante fiscal."
-        value={showCnpjOnReceipt}
-        onValueChange={setShowCnpjOnReceipt}
-      />
-      <TicketSwitchRow
-        label="Mostrar endereço"
-        description="Sai abaixo do nome do estacionamento."
-        value={showAddressOnReceipt}
-        onValueChange={setShowAddressOnReceipt}
-      />
-      <TicketSwitchRow
-        label="Detalhar o cálculo"
-        description="Mostra base, excedente e permanência."
-        value={showBreakdownOnReceipt}
-        onValueChange={setShowBreakdownOnReceipt}
-        bordered={false}
-      />
-    </TicketFormCard>
+      <TicketFormCard>
+        <ComprovantePreviewCard config={draftConfig} />
+      </TicketFormCard>
+    </>
   );
 
   const contaCards = (
