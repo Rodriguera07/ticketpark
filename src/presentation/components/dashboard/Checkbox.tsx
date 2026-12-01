@@ -19,6 +19,8 @@ export function Checkbox({ checked, onPress, disabled, accessibilityLabel }: Che
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={accessibilityLabel}
+      role="checkbox"
+      aria-checked={checked}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
         {checked && <Ionicons name="checkmark" size={12} color={ticketColors.accentText} />}

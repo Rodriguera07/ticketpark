@@ -437,6 +437,8 @@ export function AuthScreen() {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: rememberMe }}
             accessibilityLabel="Manter conectado"
+            role="checkbox"
+            aria-checked={rememberMe}
           >
             <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
               {rememberMe && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
@@ -454,6 +456,8 @@ export function AuthScreen() {
           hitSlop={COMPACT_HIT_SLOP}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: acceptedPolicy }}
+          role="checkbox"
+          aria-checked={acceptedPolicy}
         >
           <View style={[styles.checkbox, acceptedPolicy && styles.checkboxChecked]}>
             {acceptedPolicy && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
@@ -666,7 +670,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: fontFamily("bold"),
     letterSpacing: 1,
-    color: ticketColors.green,
+    color: ticketColors.greenStrong,
   },
   heroRowMobile: {
     flexDirection: "row",

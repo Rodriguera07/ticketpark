@@ -31,9 +31,17 @@ export const ticketColors = {
   navy: "#000000",
   navyText: "#FFFFFF",
 
+  // green/amber na forma "vivo" só servem pra uso gráfico sem texto (pontinho
+  // de status, ícone, borda) — nenhum dos dois, no tom original, chega em
+  // 4.5:1 de contraste com texto branco OU com o próprio *Bg (ver auditoria
+  // Lighthouse de 2026-12), então qualquer <Text>/ícone-com-significado some
+  // de cima deles tem que usar greenStrong/amberStrong (tons 11/12 da escala
+  // Radix Colors, pensados exatamente pra isso) em vez do tom vivo.
   green: "#16A34A",
+  greenStrong: "#193B2D",
   greenBg: "#E7F6EE",
   amber: "#F59E0B",
+  amberStrong: "#4F3422",
   amberBg: "#FDF2DD",
   violet: "#7C3AED",
   violetBg: "#F1ECFE",
@@ -43,13 +51,20 @@ export const ticketColors = {
 
   textPrimary: "#000000",
   textMuted: "#4A4A47",
-  textFaint: "#8C8C86",
+  // Radix sand11 — o tom original (#8C8C86) ficava em 3.38:1 contra branco
+  // (texto real, não só placeholder/decoração), abaixo do mínimo AA de 4.5:1
+  // (ver auditoria Lighthouse de 2026-12). Usado em 50+ lugares como legenda/
+  // texto secundário, então o ajuste aqui já corrige todos de uma vez.
+  textFaint: "#63635E",
 
   inputBackground: "#F1F1EB",
   inputBorder: "#E3E3DB",
   tabTrack: "#EFEFE8",
   link: "#8A6A12",
-  danger: "#DC2626",
+  // Radix red11 — o tom original (#DC2626) cumpria 4.5:1 contra branco, mas
+  // ficava em 4.23 contra dangerBg (texto/borda dentro do próprio chip),
+  // abaixo do mínimo AA.
+  danger: "#CE2C31",
   dangerBg: "#FDECEC",
   footerText: "#5C5C58",
 } as const;

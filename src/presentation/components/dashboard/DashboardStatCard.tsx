@@ -63,9 +63,9 @@ export function DashboardStatCard({ icon, label, value, caption, tone = "blue", 
           <Ionicons
             name={trend.direction === "up" ? "arrow-up" : "arrow-down"}
             size={11}
-            color={trend.direction === "up" ? ticketColors.green : ticketColors.danger}
+            color={trend.direction === "up" ? ticketColors.greenStrong : ticketColors.danger}
           />
-          <Text style={[styles.trendChipText, { color: trend.direction === "up" ? ticketColors.green : ticketColors.danger }]}>
+          <Text style={[styles.trendChipText, { color: trend.direction === "up" ? ticketColors.greenStrong : ticketColors.danger }]}>
             {trend.label}
           </Text>
         </View>

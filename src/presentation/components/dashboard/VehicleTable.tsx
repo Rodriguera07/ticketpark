@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
   spotPillText: {
     fontSize: 11,
     fontFamily: fontFamily("bold"),
-    color: ticketColors.green,
+    color: ticketColors.greenStrong,
   },
   actionsCell: {
     flexDirection: "row",

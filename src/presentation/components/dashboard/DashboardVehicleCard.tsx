@@ -116,6 +116,8 @@ export function DashboardVehicleCard({
         style={[styles.card, selected && styles.cardSelected]}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
+        role="checkbox"
+        aria-checked={selected}
       >
         {cardContent}
       </Pressable>

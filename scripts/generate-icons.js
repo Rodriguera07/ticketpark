@@ -68,8 +68,11 @@ async function run() {
     .png()
     .toFile(path.join(ASSETS_DIR, "splash.png"));
 
-  // Ícone usado dentro do próprio app (BrandLogo) — mesmo badge, tamanho de origem preservado.
-  await sharp(BADGE_SRC).png().toFile(path.join(ASSETS_DIR, "brand-icon.png"));
+  // Ícone usado dentro do próprio app (BrandLogo) — maior uso real é 40px
+  // (AppLoadingScreen); 160px dá margem de sobra até @4x sem carregar o PNG
+  // de 512x512 inteiro (a Lighthouse flagrou isso como ~19KB desperdiçados
+  // na tela de login, que usa o tamanho menor de 28px).
+  await sharp(BADGE_SRC).resize(160, 160).png().toFile(path.join(ASSETS_DIR, "brand-icon.png"));
 
   console.log("Assets gerados em", ASSETS_DIR);
 }

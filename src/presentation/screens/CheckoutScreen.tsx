@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   savingsBadge: {
     position: "absolute",
     top: -10,
-    backgroundColor: ticketColors.green,
+    backgroundColor: ticketColors.greenStrong,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,

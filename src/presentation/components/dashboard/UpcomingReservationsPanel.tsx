@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     color: ticketColors.accentText,
   },
   dateBadgeTextSoon: {
-    color: ticketColors.amber,
+    color: ticketColors.amberStrong,
   },
   printButton: {
     width: 26,

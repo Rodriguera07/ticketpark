@@ -9,6 +9,10 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="theme-color" content="#F6F6F4" />
+        <meta
+          name="description"
+          content="Gestão de estacionamento: controle de entrada e saída de veículos, tarifas por hora ou período, comprovantes, relatórios e pagamento na maquininha."
+        />
         <title>{APP_NAME}</title>
 
         {/* Sem isso o navegador não tinha nenhum manifest pra avaliar os

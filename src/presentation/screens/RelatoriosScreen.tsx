@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: fontFamily("bold"),
     letterSpacing: 1,
-    color: ticketColors.green,
+    color: ticketColors.greenStrong,
   },
   previewLoading: {
     fontSize: 13,

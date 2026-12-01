@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: ticketColors.greenBg,
     borderWidth: 1,
-    borderColor: ticketColors.green,
+    borderColor: ticketColors.greenStrong,
     borderRadius: 4,
     transform: [{ rotate: "28deg" }],
   },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: fontFamily("extrabold"),
     letterSpacing: 1,
-    color: ticketColors.green,
+    color: ticketColors.greenStrong,
   },
   rowTop: {
     gap: 2,
