@@ -1,3 +1,4 @@
+import { showAlert } from "@/shared/utils/alert";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Constants from "expo-constants";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -78,8 +79,6 @@ export function AjustesScreen() {
 
   const [activeTab, setActiveTab] = useState<AjustesTab>("tarifa");
   const [toastVisible, setToastVisible] = useState(false);
-  const [toastMessage, setToastMessage] = useState("Alterações salvas");
-  const [toastTone, setToastTone] = useState<"success" | "error">("success");
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
   const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
 
@@ -190,14 +189,14 @@ export function AjustesScreen() {
   const handleSave = async () => {
     try {
       await updateConfig(draftConfig);
-      setToastMessage("Alterações salvas");
-      setToastTone("success");
+      setToastVisible(true);
+      setTimeout(() => setToastVisible(false), 2200);
     } catch (error) {
-      setToastMessage(error instanceof Error ? error.message : "Não foi possível salvar as alterações.");
-      setToastTone("error");
+      showAlert(
+        "Salvo só neste aparelho",
+        `${error instanceof Error ? error.message : "Falha ao sincronizar."} As alterações continuam valendo aqui e serão reenviadas ao servidor automaticamente.`
+      );
     }
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2200);
   };
 
   const handleDiscard = () => resetFromConfig(config);
@@ -671,7 +670,7 @@ export function AjustesScreen() {
         )}
       </KeyboardAvoidingView>
 
-      <Toast visible={toastVisible} message={toastMessage} tone={toastTone} />
+      <Toast visible={toastVisible} message="Alterações salvas" />
 
       <ConfirmDialog
         visible={logoutConfirmVisible}
