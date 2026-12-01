@@ -107,7 +107,6 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [focusedField, setFocusedField] = useState<"email" | "password" | "confirm" | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -429,22 +428,7 @@ export function AuthScreen() {
       )}
 
       {mode === "login" ? (
-        <View style={styles.rowLine}>
-          <Pressable
-            style={styles.rememberRow}
-            onPress={() => setRememberMe((value) => !value)}
-            hitSlop={COMPACT_HIT_SLOP}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: rememberMe }}
-            accessibilityLabel="Manter conectado"
-            role="checkbox"
-            aria-checked={rememberMe}
-          >
-            <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-              {rememberMe && <Ionicons name="checkmark" size={13} color={ticketColors.accentText} />}
-            </View>
-            <Text style={styles.rememberLabel}>Manter conectado</Text>
-          </Pressable>
+        <View style={[styles.rowLine, styles.rowLineEnd]}>
           <Pressable onPress={() => router.push("/forgot-password")} hitSlop={COMPACT_HIT_SLOP} accessibilityRole="link">
             <Text style={styles.forgotLabel}>Esqueci a senha</Text>
           </Pressable>
@@ -848,6 +832,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  rowLineEnd: {
+    justifyContent: "flex-end",
   },
   rememberRow: {
     flexDirection: "row",
