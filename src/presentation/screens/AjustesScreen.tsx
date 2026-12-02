@@ -44,6 +44,8 @@ const CONFIG_FIELDS: (keyof ParkingConfig)[] = [
   "billingMode",
   "carRate",
   "motorcycleRate",
+  "carPeriodRate",
+  "motorcyclePeriodRate",
   "periodDurationMinutes",
   "toleranceMinutes",
   "carAdditionalRate",
@@ -88,6 +90,8 @@ export function AjustesScreen() {
   const [billingMode, setBillingMode] = useState<BillingMode>(config.billingMode);
   const [carRate, setCarRate] = useState(formatCurrencyInput(config.carRate));
   const [motorcycleRate, setMotorcycleRate] = useState(formatCurrencyInput(config.motorcycleRate));
+  const [carPeriodRate, setCarPeriodRate] = useState(formatCurrencyInput(config.carPeriodRate));
+  const [motorcyclePeriodRate, setMotorcyclePeriodRate] = useState(formatCurrencyInput(config.motorcyclePeriodRate));
   const [periodDurationMinutes, setPeriodDurationMinutes] = useState(String(config.periodDurationMinutes));
   const [toleranceMinutes, setToleranceMinutes] = useState(String(config.toleranceMinutes));
   const [carAdditionalRate, setCarAdditionalRate] = useState(formatCurrencyInput(config.carAdditionalRate));
@@ -109,6 +113,8 @@ export function AjustesScreen() {
     setBillingMode(source.billingMode);
     setCarRate(formatCurrencyInput(source.carRate));
     setMotorcycleRate(formatCurrencyInput(source.motorcycleRate));
+    setCarPeriodRate(formatCurrencyInput(source.carPeriodRate));
+    setMotorcyclePeriodRate(formatCurrencyInput(source.motorcyclePeriodRate));
     setPeriodDurationMinutes(String(source.periodDurationMinutes));
     setToleranceMinutes(String(source.toleranceMinutes));
     setCarAdditionalRate(formatCurrencyInput(source.carAdditionalRate));
@@ -143,6 +149,8 @@ export function AjustesScreen() {
       billingMode,
       carRate: parseCurrencyInput(carRate),
       motorcycleRate: parseCurrencyInput(motorcycleRate),
+      carPeriodRate: parseCurrencyInput(carPeriodRate),
+      motorcyclePeriodRate: parseCurrencyInput(motorcyclePeriodRate),
       periodDurationMinutes: parseInt(periodDurationMinutes, 10) || config.periodDurationMinutes,
       toleranceMinutes: parseInt(toleranceMinutes, 10) || 0,
       carAdditionalRate: parseCurrencyInput(carAdditionalRate),
@@ -162,6 +170,8 @@ export function AjustesScreen() {
       billingMode,
       carRate,
       motorcycleRate,
+      carPeriodRate,
+      motorcyclePeriodRate,
       periodDurationMinutes,
       toleranceMinutes,
       carAdditionalRate,
@@ -211,9 +221,13 @@ export function AjustesScreen() {
   const showContaSection = isWideWeb || activeTab === "conta";
 
   const currentToleranceMinutes = parseInt(toleranceMinutes, 10) || 0;
-  const currentCarRate = parseCurrencyInput(carRate);
+  // Reflete a tarifa do modo PADRÃO (billingMode) — cada veículo pode escolher
+  // o outro modo na entrada e usar a tarifa correspondente, mas esses
+  // cards só ilustram o que vale por padrão para uma entrada nova.
+  const currentCarRate = billingMode === "hourly" ? parseCurrencyInput(carRate) : parseCurrencyInput(carPeriodRate);
   const currentCarAdditionalRate = parseCurrencyInput(carAdditionalRate);
-  const currentMotorcycleRate = parseCurrencyInput(motorcycleRate);
+  const currentMotorcycleRate =
+    billingMode === "hourly" ? parseCurrencyInput(motorcycleRate) : parseCurrencyInput(motorcyclePeriodRate);
 
   const heroCard = isWideWeb ? (
     <View style={styles.statsGrid}>
@@ -330,7 +344,10 @@ export function AjustesScreen() {
     <>
       <TicketFormCard>
         <Text style={styles.sectionLabel}>Modelo de cobrança</Text>
-        <Text style={styles.caption}>Escolha como o {APP_NAME} calcula o valor de cada veículo.</Text>
+        <Text style={styles.caption}>
+          Cada veículo escolhe "Por Hora" ou "Por Período" na própria entrada — os dois podem coexistir no pátio. Aqui
+          embaixo é só o padrão sugerido para uma entrada nova e as tarifas de cada modelo (independentes entre si).
+        </Text>
 
         <TicketSegmentedControl
           value={billingMode}
@@ -341,45 +358,70 @@ export function AjustesScreen() {
           ]}
         />
 
-        {billingMode === "period" && (
-          <View style={styles.field}>
-            <Text style={styles.fieldLabel}>Duração do período</Text>
-            <View style={styles.chipsRow}>
-              {PERIOD_PRESETS.map((preset) => {
-                const isPresetActive = periodDurationMinutes === String(preset.minutes);
-                return (
-                  <Pressable
-                    key={preset.label}
-                    onPress={() => setPeriodDurationMinutes(String(preset.minutes))}
-                    style={[styles.chip, isPresetActive && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipLabel, isPresetActive && styles.chipLabelActive]}>{preset.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        <View style={styles.field}>
+          <Text style={styles.fieldLabel}>Duração do período</Text>
+          <View style={styles.chipsRow}>
+            {PERIOD_PRESETS.map((preset) => {
+              const isPresetActive = periodDurationMinutes === String(preset.minutes);
+              return (
+                <Pressable
+                  key={preset.label}
+                  onPress={() => setPeriodDurationMinutes(String(preset.minutes))}
+                  style={[styles.chip, isPresetActive && styles.chipActive]}
+                >
+                  <Text style={[styles.chipLabel, isPresetActive && styles.chipLabelActive]}>{preset.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-        )}
+        </View>
 
+        <Text style={styles.fieldLabel}>Tarifa — Por Hora (1ª hora)</Text>
         <View style={styles.rateRow}>
           <View style={styles.rateField}>
             <TicketTextField
-              label={billingMode === "hourly" ? "Carro — 1ª hora" : "Carro — período"}
+              label="Carro — 1ª hora"
               icon="car-outline"
               prefix="R$"
               value={carRate}
               onChangeText={(text) => setCarRate(sanitizeCurrencyInput(text))}
+              placeholder="10,00"
+              keyboardType="decimal-pad"
+            />
+          </View>
+          <View style={styles.rateField}>
+            <TicketTextField
+              label="Moto — 1ª hora"
+              icon="bicycle-outline"
+              prefix="R$"
+              value={motorcycleRate}
+              onChangeText={(text) => setMotorcycleRate(sanitizeCurrencyInput(text))}
+              placeholder="6,00"
+              keyboardType="decimal-pad"
+            />
+          </View>
+        </View>
+
+        <Text style={styles.fieldLabel}>Tarifa — Por Período</Text>
+        <View style={styles.rateRow}>
+          <View style={styles.rateField}>
+            <TicketTextField
+              label="Carro — período"
+              icon="car-outline"
+              prefix="R$"
+              value={carPeriodRate}
+              onChangeText={(text) => setCarPeriodRate(sanitizeCurrencyInput(text))}
               placeholder="70,00"
               keyboardType="decimal-pad"
             />
           </View>
           <View style={styles.rateField}>
             <TicketTextField
-              label={billingMode === "hourly" ? "Moto — 1ª hora" : "Moto — período"}
+              label="Moto — período"
               icon="bicycle-outline"
               prefix="R$"
-              value={motorcycleRate}
-              onChangeText={(text) => setMotorcycleRate(sanitizeCurrencyInput(text))}
+              value={motorcyclePeriodRate}
+              onChangeText={(text) => setMotorcyclePeriodRate(sanitizeCurrencyInput(text))}
               placeholder="40,00"
               keyboardType="decimal-pad"
             />
@@ -395,7 +437,7 @@ export function AjustesScreen() {
           keyboardType="number-pad"
         />
         <Text style={styles.caption}>
-          Minutos após o fim d{billingMode === "hourly" ? "a 1ª hora" : "o período"} antes de começar a cobrar o excedente.
+          Minutos após o fim da base (1ª hora ou período, conforme o veículo) antes de começar a cobrar o excedente.
         </Text>
 
         <View style={styles.dash} />
@@ -637,8 +679,8 @@ export function AjustesScreen() {
               </View>
               <View style={styles.widePreviewCol}>
                 <PermanenceSimulatorCard
-                  carRate={draftConfig.carRate}
-                  motorcycleRate={draftConfig.motorcycleRate}
+                  carPeriodRate={draftConfig.carPeriodRate}
+                  motorcyclePeriodRate={draftConfig.motorcyclePeriodRate}
                   periodDurationMinutes={draftConfig.periodDurationMinutes}
                 />
               </View>
@@ -650,8 +692,8 @@ export function AjustesScreen() {
               {showComprovanteSection && comprovanteCards}
               {showComprovanteSection && (
                 <PermanenceSimulatorCard
-                  carRate={draftConfig.carRate}
-                  motorcycleRate={draftConfig.motorcycleRate}
+                  carPeriodRate={draftConfig.carPeriodRate}
+                  motorcyclePeriodRate={draftConfig.motorcyclePeriodRate}
                   periodDurationMinutes={draftConfig.periodDurationMinutes}
                 />
               )}

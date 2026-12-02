@@ -15,8 +15,8 @@ function sanitizeIntInput(text: string): string {
 }
 
 interface PermanenceSimulatorCardProps {
-  carRate: number;
-  motorcycleRate: number;
+  carPeriodRate: number;
+  motorcyclePeriodRate: number;
   periodDurationMinutes: number;
 }
 
@@ -24,16 +24,21 @@ interface PermanenceSimulatorCardProps {
  * Calculadora de orçamento no Painel — não usa o billingMode ativo em
  * Ajustes, porque o operador precisa cotar as duas formas (diária fechada
  * e hora/minuto avulsos) independente de qual modelo está configurado hoje.
- * Por período reaproveita a tarifa já cadastrada; por hora/minuto o valor é
- * digitado na hora, já que esse modelo pode não ter tarifa salva.
+ * Por período reaproveita a tarifa de período já cadastrada (carPeriodRate/
+ * motorcyclePeriodRate, independente da tarifa por hora); por hora/minuto o
+ * valor é digitado na hora, já que esse modelo pode não ter tarifa salva.
  */
-export function PermanenceSimulatorCard({ carRate, motorcycleRate, periodDurationMinutes }: PermanenceSimulatorCardProps) {
+export function PermanenceSimulatorCard({
+  carPeriodRate,
+  motorcyclePeriodRate,
+  periodDurationMinutes,
+}: PermanenceSimulatorCardProps) {
   const [mode, setMode] = useState<SimulationMode>("period");
 
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   const [periodsInput, setPeriodsInput] = useState("1");
   const periods = Math.max(0, parseInt(periodsInput, 10) || 0);
-  const periodRate = vehicleType === "car" ? carRate : motorcycleRate;
+  const periodRate = vehicleType === "car" ? carPeriodRate : motorcyclePeriodRate;
   const periodTotal = periodRate * periods;
   const periodLabel = formatDurationMinutes(periodDurationMinutes);
 

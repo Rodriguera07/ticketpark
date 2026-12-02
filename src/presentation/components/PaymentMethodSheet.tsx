@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { PaymentMethod } from "@/domain/entities/Ticket";
@@ -9,16 +10,22 @@ import { fontFamily } from "@/presentation/theme/fonts";
 interface PaymentMethodSheetProps {
   visible: boolean;
   plate: string | null;
-  onSelect: (method: PaymentMethod) => void;
+  onSelect: (method: PaymentMethod, useCieloTerminal: boolean) => void;
+  onSkip: () => void;
   onClose: () => void;
 }
 
 /**
- * Modal de confirmação de saída — pede a forma de pagamento antes de
- * finalizar o ticket, para o histórico guardar como o veículo pagou
- * (Dinheiro/Pix/Crédito/Débito), não só o valor.
+ * Modal de confirmação de saída — a forma de pagamento aqui é só informativa
+ * (cobrança em dinheiro/Pix/cartão acontece fora do app, numa maquininha
+ * separada), por isso dá pra pular sem escolher nada. A chave "maquininha
+ * Cielo Smart" só liga a cobrança eletrônica de verdade via
+ * CieloSmartPaymentService — uso raro, de emergência, quando não há outra
+ * maquininha à mão.
  */
-export function PaymentMethodSheet({ visible, plate, onSelect, onClose }: PaymentMethodSheetProps) {
+export function PaymentMethodSheet({ visible, plate, onSelect, onSkip, onClose }: PaymentMethodSheetProps) {
+  const [useCieloTerminal, setUseCieloTerminal] = useState(false);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -26,7 +33,7 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onClose }: Paymen
           <View style={styles.header}>
             <View>
               <Text style={styles.title}>Confirmar saída</Text>
-              {plate && <Text style={styles.subtitle}>{formatPlate(plate)} · Como foi pago?</Text>}
+              {plate && <Text style={styles.subtitle}>{formatPlate(plate)} · Como foi pago? (opcional)</Text>}
             </View>
             <Pressable onPress={onClose} hitSlop={8}>
               <Ionicons name="close" size={22} color={ticketColors.textMuted} />
@@ -37,7 +44,7 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onClose }: Paymen
             {PAYMENT_METHOD_ORDER.map((method) => (
               <Pressable
                 key={method}
-                onPress={() => onSelect(method)}
+                onPress={() => onSelect(method, useCieloTerminal)}
                 style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
               >
                 <View style={styles.optionIcon}>
@@ -47,6 +54,18 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onClose }: Paymen
                 <Ionicons name="chevron-forward" size={18} color={ticketColors.textFaint} />
               </Pressable>
             ))}
+          </View>
+
+          <Pressable onPress={onSkip} style={({ pressed }) => [styles.skipButton, pressed && styles.optionPressed]}>
+            <Text style={styles.skipLabel}>Confirmar saída sem informar</Text>
+          </Pressable>
+
+          <View style={styles.cieloRow}>
+            <View style={styles.cieloTextGroup}>
+              <Text style={styles.cieloLabel}>Cobrar na maquininha Cielo Smart</Text>
+              <Text style={styles.cieloHint}>Só pra emergência — Pix/Crédito/Débito normalmente são cobrados em outra maquininha.</Text>
+            </View>
+            <Switch value={useCieloTerminal} onValueChange={setUseCieloTerminal} />
           </View>
         </Pressable>
       </Pressable>
@@ -116,5 +135,37 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: fontFamily("bold"),
     color: ticketColors.textPrimary,
+  },
+  skipButton: {
+    alignItems: "center",
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  skipLabel: {
+    fontSize: 14,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.link,
+  },
+  cieloRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: ticketColors.inputBorder,
+    paddingTop: 14,
+  },
+  cieloTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  cieloLabel: {
+    fontSize: 13,
+    fontFamily: fontFamily("bold"),
+    color: ticketColors.textPrimary,
+  },
+  cieloHint: {
+    fontSize: 11,
+    fontFamily: fontFamily("medium"),
+    color: ticketColors.textMuted,
   },
 });

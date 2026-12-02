@@ -20,9 +20,11 @@ export interface Ticket {
   exitTime: string | null;
   status: TicketStatus;
   amount: number | null;
-  // Snapshot do modelo de cobrança aplicado na saída — grava o resultado do
-  // cálculo (não só o total) para o comprovante e o histórico continuarem
-  // corretos mesmo que o operador altere as tarifas depois.
+  // Modo de cobrança escolhido na entrada (NewTicketInput.billingMode) — usado
+  // no cálculo da saída em vez do padrão global, pra permitir "por hora" e
+  // "por período" coexistindo no mesmo pátio. Null só em tickets registrados
+  // antes dessa escolha existir (ver calculateTicketAmount, que cai no padrão
+  // global de ParkingConfig.billingMode nesse caso).
   billingMode: BillingMode | null;
   baseAmount: number | null;
   additionalAmount: number | null;
@@ -64,4 +66,9 @@ export interface NewTicketInput {
   vehicleModel?: string;
   vehicleType: VehicleType;
   spot?: string;
+  // Modo de cobrança escolhido pelo operador para ESTE veículo, ao dar entrada
+  // — sobrescreve o padrão global (ParkingConfig.billingMode) só para este
+  // ticket, pra permitir atender um carro "por hora" e outro "por período" no
+  // mesmo pátio. Ver calculateTicketAmount (PricingCalculator.ts).
+  billingMode: BillingMode;
 }

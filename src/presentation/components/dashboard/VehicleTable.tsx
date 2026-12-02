@@ -30,7 +30,13 @@ interface VehicleTableProps {
 // usada na saída, simulando o fechamento agora mesmo. É uma estimativa: só
 // vira valor definitivo quando o operador de fato der o check-out.
 function estimateCurrentAmount(config: ParkingConfig, ticket: Ticket): number {
-  return calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, new Date().toISOString()).totalAmount;
+  return calculateTicketAmount(
+    config,
+    ticket.vehicleType,
+    ticket.entryTime,
+    new Date().toISOString(),
+    ticket.billingMode ?? undefined
+  ).totalAmount;
 }
 
 const MIN_TABLE_WIDTH = 730;

@@ -167,18 +167,30 @@ export function DashboardScreen() {
     setPaymentSheetTicket(ticket);
   };
 
-  const handleSelectPaymentMethod = async (method: PaymentMethod) => {
+  const handleSelectPaymentMethod = async (method: PaymentMethod, useCieloTerminal: boolean) => {
     const ticket = paymentSheetTicket;
     setPaymentSheetTicket(null);
     if (!ticket) return;
 
     try {
-      await finalizeTicket(ticket.id, method);
+      await finalizeTicket(ticket.id, method, useCieloTerminal);
     } catch (error) {
       showAlert(
         error instanceof TicketFinalizePersistError ? "Atenção: pagamento já cobrado" : "Pagamento não concluído",
         error instanceof Error ? error.message : "Não foi possível confirmar o pagamento na maquininha."
       );
+    }
+  };
+
+  const handleSkipPaymentMethod = async () => {
+    const ticket = paymentSheetTicket;
+    setPaymentSheetTicket(null);
+    if (!ticket) return;
+
+    try {
+      await finalizeTicket(ticket.id, null);
+    } catch (error) {
+      showAlert("Não foi possível dar saída", error instanceof Error ? error.message : "Tente novamente.");
     }
   };
 
@@ -356,8 +368,8 @@ export function DashboardScreen() {
             <View style={[styles.splitRail, isTabletWidth && styles.splitRailFull]}>
               <OccupancyRing occupied={tickets.length} totalSpots={config.totalSpots} />
               <PermanenceSimulatorCard
-                carRate={config.carRate}
-                motorcycleRate={config.motorcycleRate}
+                carPeriodRate={config.carPeriodRate}
+                motorcyclePeriodRate={config.motorcyclePeriodRate}
                 periodDurationMinutes={config.periodDurationMinutes}
               />
             </View>
@@ -417,6 +429,7 @@ export function DashboardScreen() {
           visible={paymentSheetTicket != null}
           plate={paymentSheetTicket?.plate ?? null}
           onSelect={handleSelectPaymentMethod}
+          onSkip={handleSkipPaymentMethod}
           onClose={() => setPaymentSheetTicket(null)}
         />
       </SafeAreaView>
@@ -589,6 +602,7 @@ export function DashboardScreen() {
         visible={paymentSheetTicket != null}
         plate={paymentSheetTicket?.plate ?? null}
         onSelect={handleSelectPaymentMethod}
+        onSkip={handleSkipPaymentMethod}
         onClose={() => setPaymentSheetTicket(null)}
       />
 

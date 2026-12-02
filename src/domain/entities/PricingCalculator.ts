@@ -1,4 +1,4 @@
-import { ParkingConfig } from "@/domain/entities/ParkingConfig";
+import { BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { VehicleType } from "@/domain/entities/Ticket";
 
 export type PricingConfigInput = Pick<
@@ -6,6 +6,8 @@ export type PricingConfigInput = Pick<
   | "billingMode"
   | "carRate"
   | "motorcycleRate"
+  | "carPeriodRate"
+  | "motorcyclePeriodRate"
   | "periodDurationMinutes"
   | "toleranceMinutes"
   | "carAdditionalRate"
@@ -36,10 +38,15 @@ export function calculateTicketAmount(
   config: PricingConfigInput,
   vehicleType: VehicleType,
   entryTime: string,
-  exitTime: string
+  exitTime: string,
+  // Modo de cobrança escolhido na entrada deste veículo (Ticket.billingMode) —
+  // sobrescreve config.billingMode para permitir "por hora" e "por período"
+  // coexistindo no mesmo pátio. Undefined (tickets antigos, sem escolha
+  // registrada) cai no padrão global.
+  billingModeOverride?: BillingMode
 ): PricingBreakdown {
-  const baseDurationMinutes =
-    config.billingMode === "hourly" ? HOURLY_BASE_DURATION_MINUTES : config.periodDurationMinutes;
+  const billingMode = billingModeOverride ?? config.billingMode;
+  const baseDurationMinutes = billingMode === "hourly" ? HOURLY_BASE_DURATION_MINUTES : config.periodDurationMinutes;
 
   const elapsedMs = new Date(exitTime).getTime() - new Date(entryTime).getTime();
   const billedMinutes = Math.max(0, Math.ceil(elapsedMs / 60000));
@@ -52,12 +59,19 @@ export function calculateTicketAmount(
         ? Math.ceil(excessMinutes / 60)
         : excessMinutes;
 
-  const baseAmount = vehicleType === "car" ? config.carRate : config.motorcycleRate;
+  const baseAmount =
+    billingMode === "hourly"
+      ? vehicleType === "car"
+        ? config.carRate
+        : config.motorcycleRate
+      : vehicleType === "car"
+        ? config.carPeriodRate
+        : config.motorcyclePeriodRate;
   const additionalRate = vehicleType === "car" ? config.carAdditionalRate : config.motorcycleAdditionalRate;
   const additionalAmount = additionalUnits * additionalRate;
 
   return {
-    billingMode: config.billingMode,
+    billingMode,
     baseAmount,
     additionalAmount,
     totalAmount: baseAmount + additionalAmount,

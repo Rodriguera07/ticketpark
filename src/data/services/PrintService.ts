@@ -362,15 +362,26 @@ export function createPrintService(): PrintService {
 
 export interface EntryReceiptData {
   parking: ParkingConfig;
-  ticket: Pick<Ticket, "plate" | "vehicleModel" | "vehicleType" | "entryTime">;
+  ticket: Pick<Ticket, "plate" | "vehicleModel" | "vehicleType" | "entryTime" | "billingMode">;
 }
 
 function billingModeLabel(mode: BillingMode): string {
   return mode === "hourly" ? "Por Hora" : "Por Período";
 }
 
-function baseRateForVehicle(parking: Pick<ParkingConfig, "carRate" | "motorcycleRate">, vehicleType: VehicleType): number {
-  return vehicleType === "car" ? parking.carRate : parking.motorcycleRate;
+// billingMode aqui é o escolhido para ESTE veículo na entrada (Ticket.billingMode)
+// — cai no padrão do pátio (parking.billingMode) só pra tickets antigos, sem essa
+// escolha registrada.
+function baseRateForVehicle(
+  parking: Pick<ParkingConfig, "billingMode" | "carRate" | "motorcycleRate" | "carPeriodRate" | "motorcyclePeriodRate">,
+  vehicleType: VehicleType,
+  billingMode: BillingMode | null
+): number {
+  const mode = billingMode ?? parking.billingMode;
+  if (mode === "hourly") {
+    return vehicleType === "car" ? parking.carRate : parking.motorcycleRate;
+  }
+  return vehicleType === "car" ? parking.carPeriodRate : parking.motorcyclePeriodRate;
 }
 
 /**
@@ -461,7 +472,11 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
     ...(ticket.vehicleModel?.trim() ? [rowAligned("Modelo", ticket.vehicleModel.trim(), columns)] : []),
     rowAligned("Tipo", vehicleTypeLabel(ticket.vehicleType), columns),
     // O valor final só é conhecido na saída; aqui mostramos a tarifa base contratada.
-    rowAligned("Tarifa", CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType)), columns),
+    rowAligned(
+      "Tarifa",
+      CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType, ticket.billingMode)),
+      columns
+    ),
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];

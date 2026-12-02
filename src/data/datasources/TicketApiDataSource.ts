@@ -113,7 +113,7 @@ export class TicketApiDataSource {
       exitTime: null,
       status: "active",
       amount: null,
-      billingMode: null,
+      billingMode: input.billingMode,
       baseAmount: null,
       additionalAmount: null,
       paymentMethod: null,
@@ -145,7 +145,13 @@ export class TicketApiDataSource {
       throw new Error("Este veículo já teve a saída registrada.");
     }
 
-    const breakdown = calculateTicketAmount(pricingConfig, ticket.vehicleType, ticket.entryTime, exitTime);
+    const breakdown = calculateTicketAmount(
+      pricingConfig,
+      ticket.vehicleType,
+      ticket.entryTime,
+      exitTime,
+      ticket.billingMode ?? undefined
+    );
 
     ticket.status = "closed";
     ticket.exitTime = exitTime;
@@ -184,7 +190,13 @@ export class TicketApiDataSource {
     for (const ticket of tickets) {
       if (!idSet.has(ticket.id) || ticket.status !== "active") continue;
 
-      const breakdown = calculateTicketAmount(pricingConfig, ticket.vehicleType, ticket.entryTime, exitTime);
+      const breakdown = calculateTicketAmount(
+        pricingConfig,
+        ticket.vehicleType,
+        ticket.entryTime,
+        exitTime,
+        ticket.billingMode ?? undefined
+      );
       ticket.status = "closed";
       ticket.exitTime = exitTime;
       ticket.amount = breakdown.totalAmount;

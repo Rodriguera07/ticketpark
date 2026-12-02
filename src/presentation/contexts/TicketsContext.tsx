@@ -66,7 +66,7 @@ async function finalizePersistWithRetry(
   finalizeTicketUseCase: FinalizeTicketUseCase,
   id: string,
   config: PricingConfigInput,
-  paymentMethod: PaymentMethod,
+  paymentMethod: PaymentMethod | null,
   exitTime: string,
   cieloProof?: CieloPaymentProof
 ): Promise<Ticket> {
@@ -116,7 +116,7 @@ interface TicketsContextValue {
   cancelingEntryId: string | null;
   registering: boolean;
   registerEntry: (input: NewTicketInput) => Promise<Ticket>;
-  finalizeTicket: (id: string, paymentMethod: PaymentMethod) => Promise<Ticket>;
+  finalizeTicket: (id: string, paymentMethod: PaymentMethod | null, useCieloTerminal?: boolean) => Promise<Ticket>;
   finalizeTickets: (ids: string[]) => Promise<Ticket[]>;
   cancelEntry: (id: string) => Promise<void>;
   reprintReceipt: (id: string) => Promise<Ticket>;
@@ -236,7 +236,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   );
 
   const finalizeTicket = useCallback(
-    async (id: string, paymentMethod: PaymentMethod) => {
+    async (id: string, paymentMethod: PaymentMethod | null, useCieloTerminal: boolean = false) => {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
@@ -256,25 +256,29 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // usar o mesmo exitTime/breakdown tanto pra cobrança quanto pro registro.
         const exitTime = new Date().toISOString();
 
-        // Dinheiro físico não passa pela maquininha (não há transação eletrônica pra
-        // confirmar). Pix/crédito/débito só liberam o veículo depois que a Cielo
-        // confirma o pagamento de verdade — se chargeCieloSmartPayment rejeitar
-        // (recusa, cancelamento, timeout, sem credenciais), o finalize abaixo nunca
-        // roda e o ticket continua ativo.
+        // Forma de pagamento aqui é informativa — a cobrança de verdade normalmente
+        // acontece fora do app, em outra maquininha. Só passa pela Cielo Smart
+        // (cobrança eletrônica real, bloqueante) quando o operador liga explicitamente
+        // "useCieloTerminal" no PaymentMethodSheet, pro caso raro de emergência sem a
+        // outra maquininha à mão — se chargeCieloSmartPayment rejeitar (recusa,
+        // cancelamento, timeout, sem credenciais), o finalize abaixo nunca roda e o
+        // ticket continua ativo.
         let charged = false;
         let cieloProof: CieloPaymentProof | undefined;
-        if (paymentMethod !== "cash") {
+        if (useCieloTerminal && paymentMethod && paymentMethod !== "cash") {
           const ticket = tickets.find((item) => item.id === id);
           if (!ticket) {
             throw new Error("Veículo não encontrado no pátio.");
           }
-          const breakdown = calculateTicketAmount(config, ticket.vehicleType, ticket.entryTime, exitTime);
+          const breakdown = calculateTicketAmount(
+            config,
+            ticket.vehicleType,
+            ticket.entryTime,
+            exitTime,
+            ticket.billingMode ?? undefined
+          );
           // Tarifa zerada (ex: vaga cortesia) — nada a cobrar na maquininha, finaliza direto.
           if (breakdown.totalAmount > 0) {
-            // authCode/cieloCode voltam pro servidor junto do finalize (ver
-            // finalizePersistWithRetry abaixo) — server/api/tickets.ts exige os dois
-            // preenchidos pra aceitar uma saída fechada em Pix/crédito/débito, então sem
-            // eles o registro falharia mesmo com o pagamento já confirmado aqui.
             const result = await chargeCieloSmartPayment(id, breakdown.totalAmount, paymentMethod);
             cieloProof = { authCode: result.authCode, transactionCode: result.cieloCode };
             charged = true;
