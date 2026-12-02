@@ -3,7 +3,9 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  GestureResponderEvent,
   KeyboardAvoidingView,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -16,7 +18,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import { BlurView } from "expo-blur";
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,10 +28,12 @@ import { useReducedMotion } from "@/presentation/hooks/useReducedMotion";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { GoogleGlyph } from "@/presentation/components/GoogleGlyph";
 import { PageBackground } from "@/presentation/components/PageBackground";
-import { ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
+import { LotMap3D, LotSpot } from "@/presentation/components/ui/LotMap3D";
+import { ThermalReceipt } from "@/presentation/components/ui/ThermalReceipt";
+import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { showAlert } from "@/shared/utils/alert";
 import { openSupportWhatsApp } from "@/shared/utils/support";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 
 type Mode = "login" | "register";
 type HeroVariant = "mobile" | "tablet" | "desktop";
@@ -39,11 +43,10 @@ type HeroVariant = "mobile" | "tablet" | "desktop";
 // a web larga).
 const TABLET_BREAKPOINT = 640;
 const DESKTOP_BREAKPOINT = 1024;
-const ULTRAWIDE_MAX_WIDTH = 1200;
+const ULTRAWIDE_MAX_WIDTH = 1280;
 
-const HERO_TITLE_SIZE: Record<HeroVariant, number> = { mobile: 28, tablet: 40, desktop: 48 };
-const HERO_TITLE_LINE_HEIGHT: Record<HeroVariant, number> = { mobile: 32, tablet: 44, desktop: 52 };
-const HERO_TICKET_SIZE: Record<HeroVariant, number> = { mobile: 108, tablet: 200, desktop: 240 };
+const HERO_TITLE_SIZE: Record<HeroVariant, number> = { mobile: 28, tablet: 38, desktop: 44 };
+const HERO_TITLE_LINE_HEIGHT: Record<HeroVariant, number> = { mobile: 32, tablet: 42, desktop: 48 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Toque mínimo de 44x44 em linhas compactas (checkbox, "Esqueci a senha")
@@ -51,45 +54,31 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // hitSlop, a altura do layout fica no tamanho real do conteúdo.
 const COMPACT_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
-interface TicketIllustrationProps {
-  size: number;
-  floatAnim: Animated.Value;
-}
+// Padrão decorativo fixo (não são dados reais) só pra ilustrar o hero —
+// mesma ideia da referência: ocupação de exemplo, sem ligar em nenhum ticket
+// de verdade.
+const DEMO_SPOTS: LotSpot[] = Array.from({ length: 32 }, (_, index) => {
+  const occupiedIndexes = new Set([1, 2, 5, 8, 9, 13, 14, 15, 18, 22, 25, 26]);
+  const motoIndexes = new Set([5, 15, 25]);
+  const newIndex = 18;
+  return {
+    key: index,
+    occupied: occupiedIndexes.has(index),
+    vehicleType: motoIndexes.has(index) ? "motorcycle" : "car",
+    isNew: index === newIndex,
+  };
+});
 
-/** Ticket de estacionamento ilustrado em SVG — decorativo, sem foto real. */
-function TicketIllustration({ size, floatAnim }: TicketIllustrationProps) {
-  const height = size * 0.62;
+/** Mini-ticket flutuante (comprovante de exemplo) — decorativo, sem dado real. */
+function FloatingReceipt() {
   return (
-    <Animated.View
-      style={{
-        transform: [{ translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }],
-      }}
-    >
-      <Svg width={size} height={height} viewBox="0 0 200 124">
-        <Rect
-          x="2"
-          y="2"
-          width="196"
-          height="120"
-          rx="16"
-          fill={ticketColors.card}
-          stroke="rgba(0,0,0,0.08)"
-          strokeWidth={1.5}
-        />
-        <Circle cx="132" cy="2" r="8" fill={ticketColors.pageBackground} />
-        <Circle cx="132" cy="122" r="8" fill={ticketColors.pageBackground} />
-        <Line x1="132" y1="16" x2="132" y2="108" stroke="rgba(0,0,0,0.14)" strokeDasharray="4,5" strokeWidth={1.5} />
-        <Rect x="18" y="26" width="72" height="9" rx="4.5" fill={ticketColors.accentAlt} />
-        <Rect x="18" y="46" width="92" height="6" rx="3" fill="rgba(0,0,0,0.3)" />
-        <Rect x="18" y="60" width="64" height="6" rx="3" fill="rgba(0,0,0,0.16)" />
-        <Circle cx="32" cy="92" r="11" fill="none" stroke={ticketColors.textPrimary} strokeWidth={2} />
-        <Path d="M27 92l3.5 3.5 8-8" stroke={ticketColors.textPrimary} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Rect x="148" y="20" width="3" height="84" fill="rgba(0,0,0,0.14)" />
-        <Rect x="157" y="20" width="2" height="84" fill="rgba(0,0,0,0.1)" />
-        <Rect x="164" y="20" width="4" height="84" fill="rgba(0,0,0,0.14)" />
-        <Rect x="173" y="20" width="2" height="84" fill="rgba(0,0,0,0.1)" />
-      </Svg>
-    </Animated.View>
+    <ThermalReceipt width={168} height={108} style={styles.floatingReceiptShadow}>
+      <View style={styles.floatingReceiptContent}>
+        <Text style={styles.floatingReceiptPlate}>GTP2D26</Text>
+        <Text style={styles.floatingReceiptLine}>VAGA B-07</Text>
+        <Text style={styles.floatingReceiptMeta}>Carro · comprovante impresso</Text>
+      </View>
+    </ThermalReceipt>
   );
 }
 
@@ -117,6 +106,12 @@ export function AuthScreen() {
 
   const floatAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(0)).current;
+  // Parallax do mouse (só web/desktop) — não usa setState porque dispararia
+  // em cada pixel de movimento; .setValue() em Animated não re-renderiza o
+  // componente React, só atualiza o driver nativo/CSS do transform.
+  const parallaxX = useRef(new Animated.Value(0)).current;
+  const parallaxY = useRef(new Animated.Value(0)).current;
+  const heroSize = useRef({ width: 0, height: 0 });
 
   useEffect(() => {
     if (reducedMotion) {
@@ -147,6 +142,34 @@ export function AuthScreen() {
     loop.start();
     return () => loop.stop();
   }, [reducedMotion, pulseAnim]);
+
+  // Parallax é só enhancement de web (mouse) — em native não existe "hover",
+  // os handlers abaixo nunca disparam lá, então o hero native fica estático.
+  const handleHeroLayout = useCallback((event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+    heroSize.current = { width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height };
+  }, []);
+
+  const handleHeroMouseMove = useCallback(
+    (event: NativeSyntheticEvent<{ pageX: number; pageY: number; locationX?: number; locationY?: number }> & GestureResponderEvent) => {
+      if (reducedMotion || Platform.OS !== "web") return;
+      const { width: w, height: h } = heroSize.current;
+      if (!w || !h) return;
+      const x = (event.nativeEvent as unknown as { offsetX?: number; locationX?: number }).offsetX ?? event.nativeEvent.locationX ?? 0;
+      const y = (event.nativeEvent as unknown as { offsetY?: number; locationY?: number }).offsetY ?? event.nativeEvent.locationY ?? 0;
+      const nx = x / w - 0.5;
+      const ny = y / h - 0.5;
+      parallaxX.setValue(Math.max(-5, Math.min(5, nx * 10)));
+      parallaxY.setValue(Math.max(-4, Math.min(4, ny * -8)));
+    },
+    [reducedMotion, parallaxX, parallaxY]
+  );
+
+  const handleHeroMouseLeave = useCallback(() => {
+    Animated.parallel([
+      Animated.timing(parallaxX, { toValue: 0, duration: 400, useNativeDriver: true }),
+      Animated.timing(parallaxY, { toValue: 0, duration: 400, useNativeDriver: true }),
+    ]).start();
+  }, [parallaxX, parallaxY]);
 
   const handleGoogleSuccess = useCallback(
     async (googleIdToken: string) => {
@@ -286,21 +309,67 @@ export function AuthScreen() {
         </View>
       </View>
     );
-    const ticket = <TicketIllustration size={HERO_TICKET_SIZE[variant]} floatAnim={floatAnim} />;
 
-    if (variant === "desktop") {
+    if (variant !== "desktop") {
       return (
-        <View style={styles.heroBlockDesktop}>
+        <View style={variant === "tablet" ? styles.heroRowTablet : styles.heroRowMobile}>
           {textGroup}
-          <View style={styles.heroTicketDesktopWrap}>{ticket}</View>
         </View>
       );
     }
 
     return (
-      <View style={variant === "tablet" ? styles.heroRowTablet : styles.heroRowMobile}>
+      <View
+        style={styles.heroBlockDesktop}
+        onLayout={handleHeroLayout}
+        // @ts-expect-error — evento de mouse só existe na build web (react-native-web repassa pro DOM).
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+      >
         {textGroup}
-        {ticket}
+
+        <Animated.View
+          style={[
+            styles.sceneWrap,
+            {
+              transform: [
+                { perspective: 1300 },
+                { rotateX: parallaxY.interpolate({ inputRange: [-4, 4], outputRange: ["4deg", "-4deg"] }) },
+                { rotateZ: parallaxX.interpolate({ inputRange: [-5, 5], outputRange: ["-4deg", "4deg"] }) },
+              ],
+            },
+          ]}
+        >
+          <LotMap3D columns={8} spots={DEMO_SPOTS} tilt={{ rotateXDeg: 56, rotateZDeg: -36 }} />
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.floatingReceiptWrap,
+            {
+              transform: [
+                { translateX: Animated.multiply(parallaxX, -1.8) },
+                { translateY: Animated.multiply(parallaxY, 1.8) },
+                {
+                  translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+                },
+              ],
+            },
+          ]}
+        >
+          <FloatingReceipt />
+        </Animated.View>
+
+        <View style={styles.glassChip}>
+          <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFillObject} />
+          <View style={styles.glassChipIcon}>
+            <Ionicons name="print-outline" size={16} color={ticketColors.accentAlt} />
+          </View>
+          <View style={styles.flexShrink}>
+            <Text style={styles.glassChipTitle}>Comprovante na hora</Text>
+            <Text style={styles.glassChipSubtitle}>Impresso na bobina térmica ao dar entrada</Text>
+          </View>
+        </View>
       </View>
     );
   }
@@ -474,17 +543,17 @@ export function AuthScreen() {
         accessibilityState={{ disabled: submitDisabled, busy: submitting }}
       >
         <LinearGradient
-          colors={["#FFE9A8", ticketColors.accentAlt]}
+          colors={[ticketColors.accentGradientStart, ticketColors.accentGradientMid, ticketColors.accentGradientEnd]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.submitButton}
         >
           {submitting ? (
-            <ActivityIndicator color={ticketColors.textPrimary} />
+            <ActivityIndicator color={ticketColors.accentText} />
           ) : (
             <>
-              <Text style={styles.submitLabel}>{mode === "login" ? "Entrar" : "Criar conta"}</Text>
-              <Ionicons name="arrow-forward" size={18} color={ticketColors.textPrimary} />
+              <Text style={styles.submitLabel}>{mode === "login" ? "Entrar no painel" : "Criar conta"}</Text>
+              <Ionicons name="arrow-forward" size={18} color={ticketColors.accentText} />
             </>
           )}
         </LinearGradient>
@@ -515,52 +584,71 @@ export function AuthScreen() {
     </>
   );
 
+  // No mobile/tablet o hero já mostra "ACESSO AO PÁTIO"/"Bem-vindo de volta"
+  // acima do card (empilhados na mesma coluna) — repetir o mesmo título
+  // dentro do card logo em seguida seria redundante. No desktop as duas
+  // colunas ficam lado a lado, então o card precisa do seu próprio título.
+  const loginCard = (extraStyle: object, showHeader: boolean) => (
+    <View style={[styles.glassCardWrap, extraStyle]}>
+      <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFillObject} />
+      <View style={styles.glassCardTint} />
+      {showHeader && (
+        <>
+          {mode === "login" && (
+            <View style={styles.cardEyebrowRow}>
+              <Text style={styles.cardEyebrow}>ACESSO AO PÁTIO</Text>
+            </View>
+          )}
+          <Text style={styles.cardTitle}>Bem-vindo de volta</Text>
+        </>
+      )}
+      <Text style={styles.cardSubtitle}>
+        {mode === "login" ? "Entre com sua conta pra continuar." : "Crie sua conta pra começar a usar o painel."}
+      </Text>
+      {formContent}
+    </View>
+  );
+
   const content = isDesktop ? (
     <View style={styles.desktopContentWrap}>
       <View style={styles.desktopLeft}>{heroBlock("desktop")}</View>
       <View style={styles.desktopRight}>
-        <View style={[styles.desktopCard, cardShadow]}>
-          <ScrollView
-            contentContainerStyle={[styles.cardScroll, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {formContent}
-          </ScrollView>
-        </View>
+        <ScrollView
+          contentContainerStyle={[styles.cardScrollOuter, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {loginCard(styles.desktopCard, true)}
+        </ScrollView>
       </View>
     </View>
   ) : isTablet ? (
     <View style={styles.tabletRoot}>
-      <View style={[styles.tabletCard, cardShadow]}>
-        <ScrollView
-          contentContainerStyle={[styles.cardScroll, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {heroBlock("tablet")}
-          {formContent}
-        </ScrollView>
-      </View>
+      <ScrollView
+        contentContainerStyle={[styles.cardScrollOuter, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {heroBlock("tablet")}
+        {loginCard(styles.tabletCard, false)}
+      </ScrollView>
     </View>
   ) : (
     <View style={styles.mobileRoot}>
       <View style={styles.mobileHero}>{heroBlock("mobile")}</View>
-      <View style={[styles.mobileCard, cardShadow]}>
-        <ScrollView
-          contentContainerStyle={[styles.cardScroll, styles.cardScrollMobile, { paddingBottom: Math.max(16, insets.bottom + 10) }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {formContent}
-        </ScrollView>
-      </View>
+      <ScrollView
+        contentContainerStyle={[styles.cardScrollOuter, styles.cardScrollMobile, { paddingBottom: Math.max(16, insets.bottom + 10) }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {loginCard(styles.mobileCard, false)}
+      </ScrollView>
     </View>
   );
 
   return (
     <PageBackground style={styles.page}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <KeyboardAvoidingView style={styles.flexFill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {topBar}
         {content}
@@ -575,6 +663,10 @@ const styles = StyleSheet.create({
   },
   flexFill: {
     flex: 1,
+  },
+  flexShrink: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   pressed: {
     opacity: 0.85,
@@ -592,8 +684,8 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   brandName: {
-    fontSize: 14.5,
-    fontFamily: fontFamily("extrabold"),
+    fontSize: 15,
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   helpButton: {
@@ -605,44 +697,45 @@ const styles = StyleSheet.create({
   },
   helpLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textMuted,
   },
-  // --- hero (texto + ticket ilustrado) ---
+  // --- hero (texto + cena do pátio) ---
   heroTextGroup: {
-    gap: 6,
+    gap: 8,
     flexShrink: 1,
     minWidth: 0,
   },
   eyebrow: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 2.5,
-    color: ticketColors.link,
+    color: ticketColors.accentAlt,
   },
   heroTitle: {
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
+    letterSpacing: -0.5,
   },
   heroSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: fontFamily("medium"),
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
-    maxWidth: 320,
+    maxWidth: 360,
   },
   statusBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
     alignSelf: "flex-start",
-    marginTop: 2,
+    marginTop: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
     backgroundColor: ticketColors.greenBg,
     borderWidth: 1,
-    borderColor: "rgba(22, 163, 74, 0.25)",
+    borderColor: "#34D3993F",
   },
   statusDot: {
     width: 6,
@@ -652,22 +745,14 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontSize: 10,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.greenStrong,
   },
   heroRowMobile: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
     paddingHorizontal: 20,
   },
   heroRowTablet: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 20,
     paddingHorizontal: 28,
     paddingTop: 24,
     paddingBottom: 20,
@@ -676,10 +761,77 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: 56,
-    gap: 22,
+    gap: 24,
+    position: "relative",
   },
-  heroTicketDesktopWrap: {
-    marginTop: 4,
+  sceneWrap: {
+    marginTop: 8,
+    maxWidth: 480,
+  },
+  floatingReceiptWrap: {
+    position: "absolute",
+    right: 24,
+    top: 24,
+  },
+  floatingReceiptShadow: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+  floatingReceiptContent: {
+    paddingTop: 14,
+    paddingHorizontal: 14,
+    gap: 3,
+  },
+  floatingReceiptPlate: {
+    fontSize: 17,
+    fontFamily: monoFont("semibold"),
+    color: "#0B0F17",
+    letterSpacing: 1,
+  },
+  floatingReceiptLine: {
+    fontSize: 11,
+    fontFamily: monoFont("medium"),
+    color: "#4A5568",
+  },
+  floatingReceiptMeta: {
+    fontSize: 10,
+    fontFamily: bodyFont("medium"),
+    color: "#7A869A",
+  },
+  glassChip: {
+    position: "absolute",
+    left: 0,
+    bottom: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    maxWidth: 260,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
+    overflow: "hidden",
+  },
+  glassChipIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.accentMuted,
+  },
+  glassChipTitle: {
+    fontSize: 13,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.textPrimary,
+  },
+  glassChipSubtitle: {
+    fontSize: 11,
+    fontFamily: bodyFont("medium"),
+    color: ticketColors.textMuted,
   },
   // --- cartão de login (todas as variantes) ---
   mobileRoot: {
@@ -690,28 +842,17 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   mobileCard: {
-    flex: 1,
-    backgroundColor: ticketColors.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    borderWidth: 1,
-    borderColor: ticketColors.line,
   },
   tabletRoot: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
   },
   tabletCard: {
     width: "100%",
     maxWidth: 480,
-    maxHeight: "100%",
-    backgroundColor: ticketColors.card,
+    alignSelf: "center",
     borderRadius: 28,
-    borderWidth: 1,
-    borderColor: ticketColors.line,
-    overflow: "hidden",
   },
   desktopContentWrap: {
     flex: 1,
@@ -721,32 +862,57 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   desktopLeft: {
-    flex: 1.1,
+    flex: 1.15,
   },
   desktopRight: {
-    flex: 0.9,
+    flex: 0.85,
     alignItems: "center",
     justifyContent: "center",
     padding: 32,
   },
   desktopCard: {
     width: "100%",
-    maxWidth: 420,
-    maxHeight: "100%",
-    backgroundColor: ticketColors.card,
+    maxWidth: 440,
     borderRadius: 28,
-    borderWidth: 1,
-    borderColor: ticketColors.line,
-    overflow: "hidden",
   },
-  cardScroll: {
+  cardScrollOuter: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 22,
-    gap: 10,
+    justifyContent: "center",
   },
   cardScrollMobile: {
-    paddingTop: 16,
+    paddingTop: 0,
+  },
+  glassCardWrap: {
+    padding: 28,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
+    overflow: "hidden",
+  },
+  glassCardTint: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#141B2A99",
+  },
+  cardEyebrowRow: {
+    flexDirection: "row",
+  },
+  cardEyebrow: {
+    fontSize: 11,
+    fontFamily: monoFont("semibold"),
+    letterSpacing: 2.5,
+    color: ticketColors.accentAlt,
+  },
+  cardTitle: {
+    fontSize: 24,
+    fontFamily: titleFont("extrabold"),
+    color: ticketColors.textPrimary,
+    marginTop: -2,
+  },
+  cardSubtitle: {
+    fontSize: 13,
+    fontFamily: bodyFont("medium"),
+    color: ticketColors.textMuted,
+    marginBottom: 6,
   },
   // --- botão Google ---
   googleButton: {
@@ -757,13 +923,13 @@ const styles = StyleSheet.create({
     height: 48,
     minHeight: 44,
     borderRadius: 14,
-    backgroundColor: ticketColors.card,
+    backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
     borderColor: ticketColors.inputBorder,
   },
   googleLabel: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   dividerRow: {
@@ -778,7 +944,7 @@ const styles = StyleSheet.create({
   },
   dividerLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("medium"),
     letterSpacing: 1.5,
     color: ticketColors.textFaint,
   },
@@ -788,7 +954,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   inputWrapper: {
@@ -798,13 +964,12 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1.5,
     borderColor: ticketColors.inputBorder,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
     minHeight: 44,
   },
   inputWrapperFocused: {
-    backgroundColor: ticketColors.card,
     borderColor: ticketColors.accentAlt,
     shadowColor: ticketColors.accentAlt,
     shadowOffset: { width: 0, height: 0 },
@@ -817,7 +982,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 17,
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textPrimary,
     // Remove o contorno de foco padrão do navegador — o anel dourado de
     // inputWrapperFocused já indica o campo ativo, sem precisar dos dois.
@@ -825,7 +991,7 @@ const styles = StyleSheet.create({
   },
   fieldError: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.danger,
   },
   rowLine: {
@@ -857,7 +1023,7 @@ const styles = StyleSheet.create({
   rememberLabel: {
     flex: 1,
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   policyLink: {
@@ -866,12 +1032,12 @@ const styles = StyleSheet.create({
   },
   forgotLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.link,
   },
   generalError: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.danger,
     textAlign: "center",
   },
@@ -879,6 +1045,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
     minHeight: 44,
+    shadowColor: "#FF8A3D",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 4,
   },
   submitButton: {
     flexDirection: "row",
@@ -892,8 +1063,8 @@ const styles = StyleSheet.create({
   },
   submitLabel: {
     fontSize: 15.5,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    fontFamily: titleFont("bold"),
+    color: ticketColors.accentText,
   },
   footer: {
     alignItems: "center",
@@ -902,16 +1073,16 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   footerLinkAccent: {
     color: ticketColors.link,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("bold"),
   },
   footerLegal: {
     fontSize: 11,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     textAlign: "center",
   },
