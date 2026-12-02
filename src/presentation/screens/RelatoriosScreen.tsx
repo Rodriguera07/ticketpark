@@ -19,7 +19,7 @@ import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { endOfDay, formatDateShort, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 
 type QuickFilterKey = "daily" | "weekly" | "monthly";
 type ActivePicker = "start" | "end" | null;
@@ -290,6 +290,12 @@ export function RelatoriosScreen() {
         </View>
       </View>
 
+      <View style={styles.printerMouth}>
+        <View style={[styles.printerLed, printLoading && styles.printerLedActive]} />
+        <Text style={styles.printerLabel}>GO·PRINT {paperWidth.toUpperCase()}</Text>
+      </View>
+      <View style={styles.printerGap} />
+
       {report ? (
         <ReportReceiptPreview
           report={report}
@@ -372,23 +378,23 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
   sectionLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   dividerLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
     textAlign: "center",
     marginVertical: 4,
@@ -411,12 +417,12 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   dateValue: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
   },
   actionsRow: {
@@ -451,7 +457,7 @@ const styles = StyleSheet.create({
   },
   previewEyebrow: {
     fontSize: 10.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -469,13 +475,44 @@ const styles = StyleSheet.create({
   },
   liveLabel: {
     fontSize: 10,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.greenStrong,
   },
+  // "Boca" da impressora — faixa escura decorativa de onde o recibo parece
+  // sair; o LED muda de verde (ocioso) pra âmbar enquanto `printLoading`.
+  printerMouth: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: ticketColors.navy,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 34,
+  },
+  printerLed: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: ticketColors.green,
+  },
+  printerLedActive: {
+    backgroundColor: ticketColors.amber,
+  },
+  printerLabel: {
+    fontSize: 10,
+    fontFamily: monoFont("medium"),
+    letterSpacing: 1,
+    color: "#C7CFDE",
+  },
+  printerGap: {
+    height: 3,
+    backgroundColor: "#05070C",
+    borderRadius: 2,
+  },
   previewLoading: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.pageTitleMuted,
     textAlign: "center",
     paddingVertical: 40,
