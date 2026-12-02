@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
 import { useReducedMotion } from "@/presentation/hooks/useReducedMotion";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont } from "@/presentation/theme/fonts";
 
 export type ToastTone = "success" | "error";
 
@@ -79,12 +79,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     maxWidth: 420,
-    backgroundColor: ticketColors.textPrimary,
+    backgroundColor: ticketColors.navy,
     borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     paddingHorizontal: 16,
     paddingVertical: 13,
     shadowColor: "#000000",
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.5,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     fontSize: 13.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: "#FFFFFF",
   },
 });

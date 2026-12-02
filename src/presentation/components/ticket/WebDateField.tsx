@@ -1,7 +1,7 @@
 import type { ComponentType, CSSProperties, InputHTMLAttributes } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont } from "@/presentation/theme/fonts";
 
 // @react-native-community/datetimepicker não tem implementação web (o
 // arquivo genérico do pacote só faz console.warn e retorna null nessa
@@ -65,6 +65,10 @@ const inputStyle: CSSProperties = {
   color: ticketColors.textPrimary,
   width: "100%",
   cursor: "pointer",
+  // Sem isso o ícone nativo do seletor de data (desenhado pelo navegador,
+  // fora do nosso controle de CSS) renderiza escuro — quase invisível em
+  // cima do fundo escuro do redesign.
+  colorScheme: "dark",
 };
 
 const styles = StyleSheet.create({
@@ -73,7 +77,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
 });

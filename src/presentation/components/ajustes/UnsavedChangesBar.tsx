@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 interface UnsavedChangesBarProps {
   changeCount: number;
@@ -39,10 +39,12 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     paddingHorizontal: 18,
     paddingVertical: 14,
     shadowColor: "#000",
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.5,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: -6 },
     elevation: 12,
@@ -53,12 +55,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 11.5,
-    fontFamily: fontFamily("regular"),
+    fontFamily: bodyFont("regular"),
     color: ticketColors.textMuted,
   },
   actions: {
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
   },
   discardLabel: {
     fontSize: 13.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textPrimary,
   },
   saveButton: {
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   },
   saveLabel: {
     fontSize: 13.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
 });

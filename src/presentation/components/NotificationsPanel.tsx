@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { AppNotification, NotificationType } from "@/data/services/NotificationApiClient";
 import { formatDateTime } from "@/shared/utils/formatters";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 interface NotificationsPanelProps {
   visible: boolean;
@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     maxHeight: "80%",
     backgroundColor: ticketColors.card,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     paddingTop: 18,
     paddingBottom: 8,
     overflow: "hidden",
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   markAllRow: {
@@ -111,7 +113,7 @@ const styles = StyleSheet.create({
   },
   markAllText: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.link,
   },
   list: {
@@ -146,18 +148,18 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   itemMessage: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     lineHeight: 18,
   },
   itemDate: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
     marginTop: 2,
   },
@@ -176,7 +178,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
   },
 });

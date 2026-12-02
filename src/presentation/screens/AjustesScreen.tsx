@@ -7,9 +7,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { AdditionalChargeUnit, BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
-import { FORM_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH, ticketColors, cardShadow } from "@/presentation/theme/ticketPalette";
+import { LinearGradient } from "expo-linear-gradient";
+import { FORM_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH, ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
 import { PageBackground } from "@/presentation/components/PageBackground";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
@@ -242,14 +243,19 @@ export function AjustesScreen() {
         </View>
       </View>
 
-      <View style={[styles.statCell, styles.statCellGold]}>
+      <LinearGradient
+        colors={[ticketColors.accentGradientStart, ticketColors.accentGradientMid, ticketColors.accentGradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.statCell, styles.statCellGold]}
+      >
         <Text style={styles.statEyebrowGold}>Carro · {billingMode === "hourly" ? "1ª hora" : "período"}</Text>
         <Text style={styles.statValueGold}>{CURRENCY_FORMATTER.format(currentCarRate)}</Text>
         <Text style={styles.statSubGold}>
           + {CURRENCY_FORMATTER.format(currentCarAdditionalRate)} por{" "}
           {additionalChargeUnit === "hour" ? "hora extra" : "minuto extra"}
         </Text>
-      </View>
+      </LinearGradient>
 
       <View style={[styles.statCell, styles.statCellDark]}>
         <View style={styles.statDarkIcon}>
@@ -291,7 +297,12 @@ export function AjustesScreen() {
         </View>
       )}
 
-      <View style={styles.heroGoldCard}>
+      <LinearGradient
+        colors={[ticketColors.accentGradientStart, ticketColors.accentGradientMid, ticketColors.accentGradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroGoldCard}
+      >
         <Text style={styles.heroEyebrow}>Carro · {billingMode === "hourly" ? "1ª hora" : "cobrança atual"}</Text>
         <Text style={styles.heroValue}>{CURRENCY_FORMATTER.format(currentCarRate)}</Text>
         <Text style={styles.heroSub}>
@@ -305,7 +316,7 @@ export function AjustesScreen() {
           </Text>
           <Text style={styles.heroFootText}>Moto {CURRENCY_FORMATTER.format(currentMotorcycleRate)}</Text>
         </View>
-      </View>
+      </LinearGradient>
     </>
   );
 
@@ -770,11 +781,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 14,
+    fontFamily: bodyFont("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 4,
   },
@@ -786,11 +798,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: ticketColors.card,
     borderWidth: 1,
-    borderColor: ticketColors.line,
+    borderColor: ticketColors.cardBorder,
   },
   secondaryHeaderButtonLabel: {
     fontSize: 13.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   tabsRow: {
@@ -811,32 +823,32 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 13.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   tabLabelActive: {
     color: ticketColors.accentText,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
   },
   sectionLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   captionCenter: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     textAlign: "center",
   },
   counter: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
     textAlign: "right",
     marginTop: -8,
@@ -853,7 +865,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   chipsRow: {
@@ -875,7 +887,7 @@ const styles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textMuted,
   },
   chipLabelActive: {
@@ -903,12 +915,12 @@ const styles = StyleSheet.create({
   },
   trialTitle: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   trialButton: {
@@ -919,32 +931,36 @@ const styles = StyleSheet.create({
   },
   trialButtonLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   heroGoldCard: {
-    backgroundColor: ticketColors.accentAlt,
-    borderRadius: 18,
+    borderRadius: radius.xl,
     padding: 18,
     gap: 4,
+    shadowColor: "#FF8A3D",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 4,
   },
   heroEyebrow: {
     fontSize: 10.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(0, 0, 0, 0.6)",
+    color: "#1B120699",
   },
   heroValue: {
     fontSize: 28,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    fontFamily: titleFont("extrabold"),
+    color: ticketColors.accentText,
     marginTop: 2,
   },
   heroSub: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
-    color: "rgba(0, 0, 0, 0.7)",
+    fontFamily: bodyFont("semibold"),
+    color: "#1B1206B3",
   },
   heroFootRow: {
     flexDirection: "row",
@@ -954,12 +970,12 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderStyle: "dashed",
-    borderTopColor: "rgba(0, 0, 0, 0.18)",
+    borderTopColor: "#1B12062E",
   },
   heroFootText: {
     fontSize: 12.5,
-    fontFamily: fontFamily("bold"),
-    color: ticketColors.textPrimary,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.accentText,
   },
   statsGrid: {
     flexDirection: "row",
@@ -969,15 +985,21 @@ const styles = StyleSheet.create({
   statCell: {
     flexGrow: 1,
     flexBasis: 240,
-    borderRadius: 18,
+    borderRadius: radius.xl,
     padding: 18,
     gap: 6,
   },
   statCellLight: {
     backgroundColor: ticketColors.card,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
   },
   statCellGold: {
-    backgroundColor: ticketColors.accentAlt,
+    shadowColor: "#FF8A3D",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 4,
   },
   statCellDark: {
     backgroundColor: ticketColors.navy,
@@ -990,14 +1012,14 @@ const styles = StyleSheet.create({
   },
   statEyebrowLight: {
     fontSize: 10.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
     color: ticketColors.textFaint,
   },
   statValueLight: {
     fontSize: 22,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   statSubRow: {
@@ -1013,25 +1035,25 @@ const styles = StyleSheet.create({
   },
   statSubLight: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   statEyebrowGold: {
     fontSize: 10.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: "rgba(0, 0, 0, 0.6)",
+    color: "#1B120699",
   },
   statValueGold: {
     fontSize: 22,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
+    fontFamily: titleFont("extrabold"),
+    color: ticketColors.accentText,
   },
   statSubGold: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
-    color: "rgba(0, 0, 0, 0.7)",
+    fontFamily: bodyFont("semibold"),
+    color: "#1B1206B3",
   },
   statDarkIcon: {
     width: 40,
@@ -1048,12 +1070,12 @@ const styles = StyleSheet.create({
   },
   statDarkTitle: {
     fontSize: 13.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: "#FFFFFF",
   },
   statDarkSubtitle: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: "rgba(255, 255, 255, 0.55)",
   },
   statDarkButton: {
@@ -1064,7 +1086,7 @@ const styles = StyleSheet.create({
   },
   statDarkButtonLabel: {
     fontSize: 12.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   wideCols: {
@@ -1097,12 +1119,12 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   accountEmail: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   footerRow: {

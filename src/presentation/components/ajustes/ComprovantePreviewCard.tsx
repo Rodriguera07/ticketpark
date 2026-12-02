@@ -4,7 +4,7 @@ import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { calculateTicketAmount } from "@/domain/entities/PricingCalculator";
 import { buildExitReceiptText } from "@/data/services/PrintService";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 const SAMPLE_PLATE = "ABC1234";
 const SAMPLE_MODEL = "Onix";
@@ -66,12 +66,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   caption: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   paper: {

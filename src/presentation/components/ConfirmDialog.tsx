@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -72,18 +72,20 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 380,
     backgroundColor: ticketColors.card,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 22,
     gap: 10,
   },
   title: {
     fontSize: 18,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   message: {
     fontSize: 14,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     lineHeight: 20,
   },
@@ -103,7 +105,7 @@ const styles = StyleSheet.create({
   },
   cancelLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   confirmButton: {
@@ -119,7 +121,7 @@ const styles = StyleSheet.create({
   },
   confirmLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   confirmLabelDanger: {

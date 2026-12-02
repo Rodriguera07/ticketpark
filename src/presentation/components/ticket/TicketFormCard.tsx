@@ -13,7 +13,9 @@ export function TicketFormCard({ children, style }: TicketFormCardProps) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: ticketColors.card,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 20,
     gap: 16,
   },

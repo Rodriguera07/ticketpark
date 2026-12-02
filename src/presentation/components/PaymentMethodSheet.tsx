@@ -5,7 +5,7 @@ import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { PaymentMethod } from "@/domain/entities/Ticket";
 import { PAYMENT_METHOD_ICON, PAYMENT_METHOD_LABEL, PAYMENT_METHOD_ORDER } from "@/shared/constants/paymentMethods";
 import { formatPlate } from "@/shared/utils/formatters";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 interface PaymentMethodSheetProps {
   visible: boolean;
@@ -85,7 +85,9 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 380,
     backgroundColor: ticketColors.card,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 20,
     gap: 16,
   },
@@ -96,12 +98,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     marginTop: 2,
   },
@@ -133,7 +135,7 @@ const styles = StyleSheet.create({
   optionLabel: {
     flex: 1,
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   skipButton: {
@@ -143,7 +145,7 @@ const styles = StyleSheet.create({
   },
   skipLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.link,
   },
   cieloRow: {
@@ -160,12 +162,12 @@ const styles = StyleSheet.create({
   },
   cieloLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   cieloHint: {
     fontSize: 11,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
 });

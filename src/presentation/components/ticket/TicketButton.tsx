@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont } from "@/presentation/theme/fonts";
 
 type Variant = "primary" | "secondary" | "danger";
 
@@ -31,27 +32,48 @@ export function TicketButton({
   const labelColor =
     tintColor ?? (variant === "primary" ? ticketColors.accentText : variant === "danger" ? "#FFFFFF" : ticketColors.textPrimary);
 
+  const content = loading ? (
+    <ActivityIndicator color={labelColor} />
+  ) : (
+    <View style={styles.content}>
+      {icon && <Ionicons name={icon} size={18} color={labelColor} />}
+      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+    </View>
+  );
+
+  if (variant === "primary") {
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={isDisabled}
+        style={({ pressed }) => [isDisabled && styles.disabled, pressed && !isDisabled && styles.pressed, style]}
+      >
+        <LinearGradient
+          colors={[ticketColors.accentGradientStart, ticketColors.accentGradientMid, ticketColors.accentGradientEnd]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.base}
+        >
+          {content}
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        variant === "primary" ? styles.primary : variant === "danger" ? styles.danger : styles.secondary,
+        variant === "danger" ? styles.danger : styles.secondary,
         tintColor && variant === "secondary" ? { borderColor: tintColor } : null,
         isDisabled && styles.disabled,
         pressed && !isDisabled && styles.pressed,
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={labelColor} />
-      ) : (
-        <View style={styles.content}>
-          {icon && <Ionicons name={icon} size={18} color={labelColor} />}
-          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-        </View>
-      )}
+      {content}
     </Pressable>
   );
 }
@@ -63,9 +85,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
-  },
-  primary: {
-    backgroundColor: ticketColors.accent,
   },
   secondary: {
     backgroundColor: ticketColors.inputBackground,
@@ -82,7 +101,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
   },
   pressed: {
     opacity: 0.85,
