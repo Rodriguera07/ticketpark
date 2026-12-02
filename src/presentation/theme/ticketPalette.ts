@@ -29,11 +29,13 @@ export const ticketColors = {
   // Acento principal: botões primários usam um gradiente de 3 pontas
   // (accentGradientStart→Mid→End) via expo-linear-gradient; `accent` sozinho
   // é o tom médio, usado onde só uma cor sólida é possível (ex: ícones,
-  // bordas, texto de destaque).
-  accent: "#FFA94D",
-  accentGradientStart: "#FFD27A",
-  accentGradientMid: "#FFA94D",
-  accentGradientEnd: "#FF7A3D",
+  // bordas, texto de destaque). Saturação subida em 2026-12 (o primeiro tom
+  // ficava claro/pastel demais no botão "Entrar no painel" — pediu mais
+  // peso visual).
+  accent: "#FF9100",
+  accentGradientStart: "#FFC247",
+  accentGradientMid: "#FF9100",
+  accentGradientEnd: "#FF5A1A",
   // Dourado claro — chips/destaques secundários e hover de borda de card.
   accentAlt: "#FFD27A",
   // Texto sobre o gradiente primário (fundo claro/dourado) precisa de texto
@@ -52,6 +54,9 @@ export const ticketColors = {
   // carro (LotMap3D, legendas de mapa do pátio).
   motoAccentStart: "#A5EEFF",
   motoAccentEnd: "#2BB8E0",
+  // Fundo translúcido ciano — equivalente a `accentMuted`, pro selo/stub de
+  // moto nos cards de veículo (ticket do pátio).
+  motoMuted: "#2BB8E024",
 
   // Sucesso/perigo nos tons já pensados pra contraste AA sobre fundo escuro
   // (textos/ícones com significado) — ver auditoria Lighthouse de 2026-12
@@ -81,9 +86,17 @@ export const ticketColors = {
   tabTrack: "#0A0F18",
   link: "#FFC864",
   // Radix red11 trocado pelo tom de perigo do redesign — mesma função
-  // (texto/ícone de erro com significado sobre fundo escuro).
+  // (texto/ícone de erro com significado sobre fundo escuro). Deliberadamente
+  // suave (não serve pra preencher botão sólido — fica desbotado; ver
+  // dangerSolid pra isso).
   danger: "#FCA5A5",
   dangerBg: "#F8717114",
+  // Vermelho vivo pra BOTÕES sólidos de ação destrutiva (Sair da conta,
+  // Excluir conta, Cancelar check-in/reserva) — `danger` acima é pálido de
+  // propósito (pensado pra texto/ícone sobre fundo escuro) e ficava
+  // "desbotado" demais quando usado como preenchimento de botão inteiro.
+  dangerSolid: "#EF4444",
+  dangerSolidText: "#FFFFFF",
   footerText: "#8792A8",
 
   // Bordas/sombras reaproveitadas em vários cards — nomeadas pra não

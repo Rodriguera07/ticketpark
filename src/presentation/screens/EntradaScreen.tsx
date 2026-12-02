@@ -1,7 +1,18 @@
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { VehicleType } from "@/domain/entities/Ticket";
+import { Ionicons } from "@expo/vector-icons";
+import { Ticket, VehicleType } from "@/domain/entities/Ticket";
 import { BillingMode } from "@/domain/entities/ParkingConfig";
 import { FORM_MAX_WIDTH, ticketColors } from "@/presentation/theme/ticketPalette";
 import { PageBackground } from "@/presentation/components/PageBackground";
@@ -10,17 +21,25 @@ import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard"
 import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketSegmentedControl";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
+import { ThermalReceipt } from "@/presentation/components/ui/ThermalReceipt";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
-import { isValidPlate, maskPlateInput } from "@/shared/utils/formatters";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { formatPlate, formatTime, isValidPlate, maskPlateInput, vehicleTypeLabel } from "@/shared/utils/formatters";
+import { fontFamily, monoFont } from "@/presentation/theme/fonts";
+import { CURRENCY_FORMATTER } from "@/shared/constants/app";
+
+interface LastEntry {
+  ticket: Ticket;
+  rate: number;
+}
 
 export function EntradaScreen() {
   const { registerEntry, printEntryReceipt, registering } = useTickets();
   const { config } = useParkingConfig();
   const { showToast } = useToast();
+  const { width: windowWidth } = useWindowDimensions();
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   // Parte do padrão configurado em Ajustes, mas pode ser trocado por veículo
   // — permite atender um carro "por hora" e outro "por período" no mesmo pátio.
@@ -28,6 +47,10 @@ export function EntradaScreen() {
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
   const [spot, setSpot] = useState("");
+  // Último comprovante registrado — fica visível na tela (não só no toast,
+  // que some sozinho) até a próxima entrada, exatamente pra dúvida de "foi
+  // por hora ou por período?" não depender de reimprimir pra conferir.
+  const [lastEntry, setLastEntry] = useState<LastEntry | null>(null);
 
   const plateRef = useRef<TextInput>(null);
   const modelRef = useRef<TextInput>(null);
@@ -49,6 +72,24 @@ export function EntradaScreen() {
       showAlert("Não foi possível registrar a entrada", error instanceof Error ? error.message : "Tente novamente.");
       return;
     }
+
+    // Confirmação imediata na tela com o modo de cobrança escolhido e a tarifa
+    // base aplicada — antes só aparecia (se aparecia) no comprovante impresso,
+    // e o operador não tinha como confirmar na hora se tinha ficado "por hora"
+    // ou "por período" sem imprimir de novo.
+    const appliedRate =
+      ticket.billingMode === "period"
+        ? ticket.vehicleType === "car"
+          ? config.carPeriodRate
+          : config.motorcyclePeriodRate
+        : ticket.vehicleType === "car"
+          ? config.carRate
+          : config.motorcycleRate;
+    showToast(
+      `Entrada registrada: ${formatPlate(ticket.plate)} · ${ticket.billingMode === "period" ? "Por Período" : "Por Hora"} · ${CURRENCY_FORMATTER.format(appliedRate)}`,
+      "success"
+    );
+    setLastEntry({ ticket, rate: appliedRate });
 
     // Libera o operador pra registrar o próximo veículo na hora — a impressão
     // (impressora térmica ou diálogo web) roda em segundo plano e só interrompe
@@ -78,6 +119,14 @@ export function EntradaScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>Nova entrada</Text>
           <Text style={styles.subtitle}>Registre a entrada de um veículo e imprima o comprovante</Text>
+
+          {lastEntry && (
+            <EntryReceiptPreview
+              entry={lastEntry}
+              width={Math.min(windowWidth - 64, FORM_MAX_WIDTH - 64, 340)}
+              onDismiss={() => setLastEntry(null)}
+            />
+          )}
 
           <TicketFormCard>
             <View style={styles.field}>
@@ -151,6 +200,127 @@ export function EntradaScreen() {
     </PageBackground>
   );
 }
+
+/** Comprovante da última entrada registrada, visível até a próxima — mostra
+ * claramente se ficou "Por Hora" ou "Por Período" e a tarifa aplicada. */
+function EntryReceiptPreview({ entry, width, onDismiss }: { entry: LastEntry; width: number; onDismiss: () => void }) {
+  const { ticket, rate } = entry;
+  const isPeriod = ticket.billingMode === "period";
+
+  return (
+    <View style={receiptStyles.wrap}>
+      <ThermalReceipt width={width} height={226}>
+        <View style={receiptStyles.content}>
+          <View style={receiptStyles.headerRow}>
+            <Text style={receiptStyles.eyebrow}>COMPROVANTE DE ENTRADA</Text>
+            <Pressable onPress={onDismiss} hitSlop={8}>
+              <Ionicons name="close" size={16} color="#8792A8" />
+            </Pressable>
+          </View>
+
+          <Text style={receiptStyles.plate}>{formatPlate(ticket.plate)}</Text>
+          {ticket.vehicleModel ? <Text style={receiptStyles.model}>{ticket.vehicleModel}</Text> : null}
+
+          <View style={receiptStyles.divider} />
+
+          <View style={receiptStyles.row}>
+            <Text style={receiptStyles.rowLabel}>Vaga</Text>
+            <Text style={receiptStyles.rowValue}>{ticket.spot || "—"}</Text>
+          </View>
+          <View style={receiptStyles.row}>
+            <Text style={receiptStyles.rowLabel}>Tipo</Text>
+            <Text style={receiptStyles.rowValue}>{vehicleTypeLabel(ticket.vehicleType)}</Text>
+          </View>
+          <View style={receiptStyles.row}>
+            <Text style={receiptStyles.rowLabel}>Entrada</Text>
+            <Text style={receiptStyles.rowValue}>{formatTime(ticket.entryTime)}</Text>
+          </View>
+
+          <View style={receiptStyles.divider} />
+
+          <View style={receiptStyles.highlightRow}>
+            <Text style={receiptStyles.highlightLabel}>{isPeriod ? "Por Período" : "Por Hora"}</Text>
+            <Text style={receiptStyles.highlightValue}>{CURRENCY_FORMATTER.format(rate)}</Text>
+          </View>
+        </View>
+      </ThermalReceipt>
+    </View>
+  );
+}
+
+const receiptStyles = StyleSheet.create({
+  wrap: {
+    alignItems: "center",
+  },
+  content: {
+    flex: 1,
+    paddingTop: 14,
+    paddingHorizontal: 16,
+    gap: 6,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontFamily: monoFont("semibold"),
+    letterSpacing: 1,
+    color: "#8792A8",
+  },
+  plate: {
+    fontSize: 20,
+    fontFamily: monoFont("semibold"),
+    color: "#0B0F17",
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  model: {
+    fontSize: 12,
+    fontFamily: fontFamily("medium"),
+    color: "#4A5568",
+  },
+  divider: {
+    borderTopWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#D8DEE9",
+    marginVertical: 4,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  rowLabel: {
+    fontSize: 12,
+    fontFamily: fontFamily("medium"),
+    color: "#7A869A",
+  },
+  rowValue: {
+    fontSize: 12,
+    fontFamily: monoFont("medium"),
+    color: "#0B0F17",
+  },
+  highlightRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFF3E0",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  highlightLabel: {
+    fontSize: 13,
+    fontFamily: fontFamily("bold"),
+    color: "#B45309",
+  },
+  highlightValue: {
+    fontSize: 16,
+    fontFamily: monoFont("semibold"),
+    color: "#B45309",
+  },
+});
 
 const styles = StyleSheet.create({
   safeArea: {

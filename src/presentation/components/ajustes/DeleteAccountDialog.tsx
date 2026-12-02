@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: ticketColors.danger,
+    backgroundColor: ticketColors.dangerSolid,
   },
   confirmButtonDisabled: {
     opacity: 0.4,

@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     borderColor: ticketColors.inputBorder,
   },
   danger: {
-    backgroundColor: ticketColors.danger,
+    backgroundColor: ticketColors.dangerSolid,
   },
   content: {
     flexDirection: "row",

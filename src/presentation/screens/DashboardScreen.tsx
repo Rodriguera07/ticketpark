@@ -18,11 +18,10 @@ import { PageBackground } from "@/presentation/components/PageBackground";
 import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { DashboardStatCard, StatCardTrend } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
-import { VehicleTable } from "@/presentation/components/dashboard/VehicleTable";
+import { VehicleHistorySheet } from "@/presentation/components/dashboard/VehicleHistorySheet";
 import { VehiclesEmptyState } from "@/presentation/components/dashboard/VehiclesEmptyState";
 import { OccupancyRing } from "@/presentation/components/dashboard/OccupancyRing";
 import { PermanenceSimulatorCard } from "@/presentation/components/dashboard/PermanenceSimulatorCard";
-import { RevenueChart } from "@/presentation/components/dashboard/RevenueChart";
 import { TodaySummaryCard } from "@/presentation/components/dashboard/TodaySummaryCard";
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
 import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
@@ -76,6 +75,7 @@ export function DashboardScreen() {
   const [mobileRefreshing, setMobileRefreshing] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
   const [paymentSheetTicket, setPaymentSheetTicket] = useState<Ticket | null>(null);
+  const [historyTicket, setHistoryTicket] = useState<Ticket | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkFinalizing, setBulkFinalizing] = useState(false);
@@ -91,15 +91,20 @@ export function DashboardScreen() {
 
   const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
+  // Ordenado por horário de entrada (mais antigo primeiro) pra bater com a
+  // ordem física de chegada no pátio — evita confundir o operador sobre quem
+  // chegou antes.
   const filteredTickets = useMemo(() => {
     const normalized = query.trim().toUpperCase();
-    if (!normalized) return tickets;
+    const base = normalized
+      ? tickets.filter(
+          (ticket) =>
+            ticket.plate.toUpperCase().includes(normalized) ||
+            ticket.vehicleModel?.toUpperCase().includes(normalized)
+        )
+      : tickets;
 
-    return tickets.filter(
-      (ticket) =>
-        ticket.plate.toUpperCase().includes(normalized) ||
-        ticket.vehicleModel?.toUpperCase().includes(normalized)
-    );
+    return [...base].sort((a, b) => new Date(a.entryTime).getTime() - new Date(b.entryTime).getTime());
   }, [tickets, query]);
 
   const { motorcycleCount, carCount } = useMemo(
@@ -267,6 +272,22 @@ export function DashboardScreen() {
     showToast(result.message, result.success ? "success" : "error");
   };
 
+  const handleOpenHistory = (ticket: Ticket) => setHistoryTicket(ticket);
+
+  // Leva pra Reservas com placa/modelo/tipo já preenchidos — o operador só
+  // escolhe a data e confirma, sem redigitar o que já estava no bilhete.
+  const handleReserveFromHistory = (ticket: Ticket) => {
+    setHistoryTicket(null);
+    router.push({
+      pathname: "/(tabs)/reservas",
+      params: {
+        prefillPlate: ticket.plate,
+        prefillModel: ticket.vehicleModel ?? "",
+        prefillVehicleType: ticket.vehicleType,
+      },
+    });
+  };
+
   const handleManualRefresh = async () => {
     await Promise.all([refreshTickets(), refreshReservations()]);
   };
@@ -333,57 +354,109 @@ export function DashboardScreen() {
             />
           </View>
 
-          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
-            <View style={styles.splitMain}>
-              <View style={styles.sectionHeaderRow}>
-                <View>
-                  <Text style={styles.sectionTitle}>Veículos no pátio</Text>
-                  <Text style={styles.sectionSubtitle}>
-                    {filteredTickets.length} veículo{filteredTickets.length === 1 ? "" : "s"} estacionado{filteredTickets.length === 1 ? "" : "s"} agora
-                  </Text>
-                </View>
+          <View style={styles.vehiclesSection}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <Text style={styles.sectionTitle}>Veículos no pátio</Text>
+                <Text style={styles.sectionSubtitle}>
+                  {filteredTickets.length} veículo{filteredTickets.length === 1 ? "" : "s"} estacionado
+                  {filteredTickets.length === 1 ? "" : "s"} agora · ordenados por entrada
+                </Text>
               </View>
 
-              {filteredTickets.length === 0 ? (
-                <VehiclesEmptyState variant={tickets.length === 0 ? "no-vehicles" : "no-results"} />
-              ) : (
-                <VehicleTable
-                  tickets={filteredTickets}
-                  config={config}
-                  finalizingIds={finalizingIds}
-                  cancelingEntryId={cancelingEntryId}
-                  selectedIds={selectedTicketIds}
-                  bulkFinalizing={bulkFinalizing}
-                  onToggleSelect={handleToggleSelect}
-                  onToggleSelectAll={handleToggleSelectAll}
-                  onBulkFinalizeRequest={handleBulkFinalizeRequest}
-                  onClearSelection={handleClearSelection}
-                  onFinalize={handleFinalize}
-                  onReprint={handleReprint}
-                  onCancelEntry={handleCancelEntry}
-                />
+              {filteredTickets.length > 0 && (
+                <Pressable
+                  onPress={handleToggleSelectionMode}
+                  style={({ pressed }) => [styles.selectToggleButton, pressed && styles.buttonPressed]}
+                >
+                  <Ionicons
+                    name={selectionMode ? "close-circle-outline" : "checkbox-outline"}
+                    size={16}
+                    color={selectionMode ? ticketColors.accent : ticketColors.textMuted}
+                  />
+                  <Text style={[styles.selectToggleLabel, selectionMode && styles.selectToggleLabelActive]}>
+                    {selectionMode ? "Cancelar seleção" : "Selecionar"}
+                  </Text>
+                </Pressable>
               )}
             </View>
 
-            <View style={[styles.splitRail, isTabletWidth && styles.splitRailFull]}>
+            {selectionMode && (
+              <View style={styles.bulkToolbar}>
+                <View style={styles.bulkToolbarTextGroup}>
+                  <Text style={styles.bulkToolbarCount}>
+                    {selectedTicketIds.length} selecionado{selectedTicketIds.length === 1 ? "" : "s"}
+                  </Text>
+                  <Pressable onPress={handleToggleSelectAll} hitSlop={6}>
+                    <Text style={styles.bulkToolbarLink}>
+                      {selectedTicketIds.length === filteredTickets.length ? "Limpar seleção" : "Selecionar todos"}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Pressable
+                  onPress={handleBulkFinalizeRequest}
+                  disabled={bulkFinalizing || selectedTicketIds.length === 0}
+                  style={({ pressed }) => [
+                    styles.bulkToolbarButton,
+                    (pressed || selectedTicketIds.length === 0) && styles.buttonPressed,
+                  ]}
+                >
+                  {bulkFinalizing ? (
+                    <ActivityIndicator color={ticketColors.accentText} />
+                  ) : (
+                    <>
+                      <Ionicons name="exit-outline" size={15} color={ticketColors.accentText} />
+                      <Text style={styles.bulkToolbarButtonLabel}>Check-out em lote</Text>
+                    </>
+                  )}
+                </Pressable>
+              </View>
+            )}
+
+            {filteredTickets.length === 0 ? (
+              <VehiclesEmptyState variant={tickets.length === 0 ? "no-vehicles" : "no-results"} />
+            ) : (
+              <View style={styles.vehicleGrid}>
+                {filteredTickets.map((ticket) => (
+                  <View key={ticket.id} style={styles.vehicleGridItem}>
+                    <DashboardVehicleCard
+                      ticket={ticket}
+                      finalizing={finalizingIds.includes(ticket.id)}
+                      canceling={cancelingEntryId === ticket.id}
+                      onFinalize={() => handleFinalize(ticket)}
+                      onReprint={() => handleReprint(ticket)}
+                      onCancelEntry={() => handleCancelEntry(ticket)}
+                      selectable={selectionMode}
+                      selected={selectedTicketIds.includes(ticket.id)}
+                      onToggleSelect={() => handleToggleSelect(ticket.id)}
+                      onOpenHistory={() => handleOpenHistory(ticket)}
+                    />
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
+            <View style={styles.insightCell}>
               <OccupancyRing occupied={tickets.length} totalSpots={config.totalSpots} />
+            </View>
+            <View style={styles.insightCell}>
               <PermanenceSimulatorCard
                 carPeriodRate={config.carPeriodRate}
                 motorcyclePeriodRate={config.motorcyclePeriodRate}
                 periodDurationMinutes={config.periodDurationMinutes}
               />
             </View>
-          </View>
-
-          <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
-            <RevenueChart data={monthlySeries} />
-            <TodaySummaryCard
-              entriesCount={todayEntriesCount}
-              exitsCount={todayExitsCount}
-              averageTicket={averageTicketToday}
-              averageStayMinutes={averageStayMinutes}
-              activeReservationsCount={reservations.length}
-            />
+            <View style={styles.insightCell}>
+              <TodaySummaryCard
+                entriesCount={todayEntriesCount}
+                exitsCount={todayExitsCount}
+                averageTicket={averageTicketToday}
+                averageStayMinutes={averageStayMinutes}
+                activeReservationsCount={reservations.length}
+              />
+            </View>
           </View>
 
           <View style={[styles.splitRow, isTabletWidth && styles.splitRowStacked]}>
@@ -432,6 +505,13 @@ export function DashboardScreen() {
           onSkip={handleSkipPaymentMethod}
           onClose={() => setPaymentSheetTicket(null)}
         />
+
+        <VehicleHistorySheet
+          visible={historyTicket != null}
+          ticket={historyTicket}
+          onClose={() => setHistoryTicket(null)}
+          onReserve={handleReserveFromHistory}
+        />
       </SafeAreaView>
       </PageBackground>
     );
@@ -456,6 +536,7 @@ export function DashboardScreen() {
             selectable={selectionMode}
             selected={selectedTicketIds.includes(item.id)}
             onToggleSelect={() => handleToggleSelect(item.id)}
+            onOpenHistory={() => handleOpenHistory(item)}
           />
         )}
         ListHeaderComponent={
@@ -606,6 +687,13 @@ export function DashboardScreen() {
         onClose={() => setPaymentSheetTicket(null)}
       />
 
+      <VehicleHistorySheet
+        visible={historyTicket != null}
+        ticket={historyTicket}
+        onClose={() => setHistoryTicket(null)}
+        onReserve={handleReserveFromHistory}
+      />
+
       {selectionMode && (
         <SafeAreaView edges={["bottom"]} style={styles.selectionBarWrapper}>
           <View style={styles.selectionBar}>
@@ -684,20 +772,21 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "stretch",
   },
-  splitMain: {
+  insightCell: {
     flex: 1,
-    gap: 16,
     minWidth: 0,
-  },
-  splitRail: {
-    width: 340,
-    gap: 22,
-  },
-  splitRailFull: {
-    width: "100%",
   },
   pairPanel: {
     flex: 1,
+  },
+  vehiclesSection: {
+    gap: 16,
+    backgroundColor: ticketColors.card,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
+    padding: 20,
+    ...cardShadow,
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -714,6 +803,74 @@ const styles = StyleSheet.create({
     fontFamily: bodyFont("semibold"),
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
+  },
+  selectToggleButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: ticketColors.line,
+  },
+  selectToggleLabel: {
+    fontSize: 12.5,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.textMuted,
+  },
+  selectToggleLabelActive: {
+    color: ticketColors.accent,
+  },
+  bulkToolbar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: ticketColors.accentMuted,
+    borderRadius: radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  bulkToolbarTextGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  bulkToolbarCount: {
+    fontSize: 13.5,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.textPrimary,
+  },
+  bulkToolbarLink: {
+    fontSize: 12.5,
+    fontFamily: bodyFont("semibold"),
+    color: ticketColors.accent,
+  },
+  bulkToolbarButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: ticketColors.accent,
+    borderRadius: radius.sm,
+    paddingHorizontal: 16,
+    height: 40,
+  },
+  bulkToolbarButtonLabel: {
+    fontSize: 13,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.accentText,
+  },
+  vehicleGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  vehicleGridItem: {
+    flexGrow: 1,
+    flexBasis: 240,
+    maxWidth: 320,
   },
   // --- mobile ---
   listContent: {

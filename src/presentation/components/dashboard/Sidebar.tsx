@@ -202,7 +202,11 @@ export function Sidebar() {
             pressed && styles.logoutRowPressed,
           ]}
         >
-          <Ionicons name="log-out-outline" size={16} color={logoutHovered ? "#FFFFFF" : ticketColors.danger} />
+          <Ionicons
+            name="log-out-outline"
+            size={16}
+            color={logoutHovered ? ticketColors.dangerSolidText : ticketColors.dangerSolid}
+          />
           <Text style={[styles.logoutLabel, logoutHovered && styles.logoutLabelHovered]}>Sair da conta</Text>
         </Pressable>
       </View>
@@ -431,9 +435,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: radius.sm,
     backgroundColor: ticketColors.dangerBg,
+    borderWidth: 1,
+    borderColor: "#EF444440",
   },
   logoutRowHovered: {
-    backgroundColor: ticketColors.danger,
+    backgroundColor: ticketColors.dangerSolid,
+    borderColor: ticketColors.dangerSolid,
   },
   logoutRowPressed: {
     opacity: 0.7,
@@ -441,9 +448,9 @@ const styles = StyleSheet.create({
   logoutLabel: {
     fontSize: 12.5,
     fontFamily: bodyFont("bold"),
-    color: ticketColors.danger,
+    color: ticketColors.dangerSolid,
   },
   logoutLabelHovered: {
-    color: "#FFFFFF",
+    color: ticketColors.dangerSolidText,
   },
 });

@@ -54,9 +54,20 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // hitSlop, a altura do layout fica no tamanho real do conteúdo.
 const COMPACT_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
+const HERO_FEATURES: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
+  { icon: "car-sport-outline", label: "Entrada rápida pela placa" },
+  { icon: "time-outline", label: "Cobrança por hora ou período, por veículo" },
+  { icon: "print-outline", label: "Comprovante na bobina térmica" },
+  { icon: "bar-chart-outline", label: "Relatórios prontos pra fechar o caixa" },
+];
+
 // Padrão decorativo fixo (não são dados reais) só pra ilustrar o hero —
 // mesma ideia da referência: ocupação de exemplo, sem ligar em nenhum ticket
-// de verdade.
+// de verdade. `INCOMING_SPOT_INDEX` fica vazia e destacada de propósito: é a
+// vaga onde o carro animado (ver `incomingSpot` do LotMap3D) entra e
+// estaciona em loop.
+const INCOMING_SPOT_INDEX = 20;
+
 const DEMO_SPOTS: LotSpot[] = Array.from({ length: 32 }, (_, index) => {
   const occupiedIndexes = new Set([1, 2, 5, 8, 9, 13, 14, 15, 18, 22, 25, 26]);
   const motoIndexes = new Set([5, 15, 25]);
@@ -66,6 +77,7 @@ const DEMO_SPOTS: LotSpot[] = Array.from({ length: 32 }, (_, index) => {
     occupied: occupiedIndexes.has(index),
     vehicleType: motoIndexes.has(index) ? "motorcycle" : "car",
     isNew: index === newIndex,
+    selected: index === INCOMING_SPOT_INDEX,
   };
 });
 
@@ -294,7 +306,22 @@ export function AuthScreen() {
         <Text style={[styles.heroTitle, { fontSize: HERO_TITLE_SIZE[variant], lineHeight: HERO_TITLE_LINE_HEIGHT[variant] }]}>
           Bem-vindo de volta
         </Text>
-        <Text style={styles.heroSubtitle}>Entre para acompanhar entradas, pagamentos e faturamento em tempo real.</Text>
+        <Text style={styles.heroSubtitle}>
+          Registre a entrada pela placa, deixe o sistema calcular a cobrança por hora ou por período e imprima o
+          comprovante na bobina térmica. Acompanhe o pátio ao vivo e feche o caixa com relatórios prontos.
+        </Text>
+
+        <View style={styles.featureList}>
+          {HERO_FEATURES.map((feature) => (
+            <View key={feature.label} style={styles.featureRow}>
+              <View style={styles.featureIcon}>
+                <Ionicons name={feature.icon} size={14} color={ticketColors.accentAlt} />
+              </View>
+              <Text style={styles.featureLabel}>{feature.label}</Text>
+            </View>
+          ))}
+        </View>
+
         <View style={styles.statusBadge}>
           <Animated.View
             style={[
@@ -328,37 +355,45 @@ export function AuthScreen() {
       >
         {textGroup}
 
-        <Animated.View
-          style={[
-            styles.sceneWrap,
-            {
-              transform: [
-                { perspective: 1300 },
-                { rotateX: parallaxY.interpolate({ inputRange: [-4, 4], outputRange: ["4deg", "-4deg"] }) },
-                { rotateZ: parallaxX.interpolate({ inputRange: [-5, 5], outputRange: ["-4deg", "4deg"] }) },
-              ],
-            },
-          ]}
-        >
-          <LotMap3D columns={8} spots={DEMO_SPOTS} tilt={{ rotateXDeg: 56, rotateZDeg: -36 }} />
-        </Animated.View>
+        <View style={styles.sceneContainer}>
+          <Animated.View
+            style={[
+              styles.sceneWrap,
+              {
+                transform: [
+                  { perspective: 1300 },
+                  { rotateX: parallaxY.interpolate({ inputRange: [-4, 4], outputRange: ["4deg", "-4deg"] }) },
+                  { rotateZ: parallaxX.interpolate({ inputRange: [-5, 5], outputRange: ["-4deg", "4deg"] }) },
+                ],
+              },
+            ]}
+          >
+            <LotMap3D
+              columns={8}
+              spots={DEMO_SPOTS}
+              tilt={{ rotateXDeg: 56, rotateZDeg: -36 }}
+              incomingSpot={{ key: INCOMING_SPOT_INDEX, vehicleType: "car" }}
+            />
+          </Animated.View>
 
-        <Animated.View
-          style={[
-            styles.floatingReceiptWrap,
-            {
-              transform: [
-                { translateX: Animated.multiply(parallaxX, -1.8) },
-                { translateY: Animated.multiply(parallaxY, 1.8) },
-                {
-                  translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
-                },
-              ],
-            },
-          ]}
-        >
-          <FloatingReceipt />
-        </Animated.View>
+          <Animated.View
+            style={[
+              styles.floatingReceiptWrap,
+              {
+                transform: [
+                  { rotate: "-6deg" },
+                  { translateX: Animated.multiply(parallaxX, -1.4) },
+                  { translateY: Animated.multiply(parallaxY, 1.4) },
+                  {
+                    translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <FloatingReceipt />
+          </Animated.View>
+        </View>
 
         <View style={styles.glassChip}>
           <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFillObject} />
@@ -722,7 +757,30 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
-    maxWidth: 360,
+    maxWidth: 400,
+  },
+  featureList: {
+    gap: 9,
+    marginTop: 4,
+  },
+  featureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  featureIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ticketColors.accentMuted,
+  },
+  featureLabel: {
+    fontSize: 13,
+    fontFamily: bodyFont("semibold"),
+    color: ticketColors.textMuted,
+    flexShrink: 1,
   },
   statusBadge: {
     flexDirection: "row",
@@ -764,14 +822,24 @@ const styles = StyleSheet.create({
     gap: 24,
     position: "relative",
   },
-  sceneWrap: {
+  // Envolve a cena e o cupom flutuante juntos — o cupom é posicionado
+  // `absolute` relativo a ESTE container (não mais ao heroBlockDesktop
+  // inteiro), pra ficar sempre "grudado" no canto da ilustração do pátio,
+  // não importa a altura do bloco de texto ao lado (antes, com `top`
+  // relativo ao bloco inteiro, o cupom acabava caindo em cima do título em
+  // larguras de desktop mais estreitas).
+  sceneContainer: {
     marginTop: 8,
     maxWidth: 480,
+    position: "relative",
+  },
+  sceneWrap: {
+    width: "100%",
   },
   floatingReceiptWrap: {
     position: "absolute",
-    right: 24,
-    top: 24,
+    right: -16,
+    top: -34,
   },
   floatingReceiptShadow: {
     shadowColor: "#000000",

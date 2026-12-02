@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: ticketColors.accent,
   },
   confirmButtonDanger: {
-    backgroundColor: ticketColors.danger,
+    backgroundColor: ticketColors.dangerSolid,
   },
   confirmLabel: {
     fontSize: 14,

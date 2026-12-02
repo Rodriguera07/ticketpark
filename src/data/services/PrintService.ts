@@ -471,9 +471,12 @@ export function buildEntryReceiptText(data: EntryReceiptData, width: PrinterPape
     rowAligned("Placa", formatPlate(ticket.plate), columns),
     ...(ticket.vehicleModel?.trim() ? [rowAligned("Modelo", ticket.vehicleModel.trim(), columns)] : []),
     rowAligned("Tipo", vehicleTypeLabel(ticket.vehicleType), columns),
+    rowAligned("Cobrança", billingModeLabel(ticket.billingMode ?? parking.billingMode), columns),
     // O valor final só é conhecido na saída; aqui mostramos a tarifa base contratada.
     rowAligned(
-      "Tarifa",
+      ticket.billingMode === "period" || (!ticket.billingMode && parking.billingMode === "period")
+        ? "Tarifa/período"
+        : "Tarifa/hora",
       CURRENCY_FORMATTER.format(baseRateForVehicle(parking, ticket.vehicleType, ticket.billingMode)),
       columns
     ),

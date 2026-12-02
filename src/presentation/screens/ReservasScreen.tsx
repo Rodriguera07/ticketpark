@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { useLocalSearchParams } from "expo-router";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleType } from "@/domain/entities/Ticket";
@@ -231,10 +232,21 @@ export function ReservasScreen() {
   const { isWideWeb } = useResponsiveLayout();
   const { showToast } = useToast();
 
-  const [formVisible, setFormVisible] = useState(false);
-  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
-  const [plate, setPlate] = useState("");
-  const [model, setModel] = useState("");
+  // Vindo do histórico de um veículo no Painel ("Reservar para este veículo")
+  // chega com placa/modelo/tipo já preenchidos via query params — abre o
+  // formulário direto em vez de deixar o operador reabrir e redigitar tudo.
+  const { prefillPlate, prefillModel, prefillVehicleType } = useLocalSearchParams<{
+    prefillPlate?: string;
+    prefillModel?: string;
+    prefillVehicleType?: string;
+  }>();
+
+  const [formVisible, setFormVisible] = useState(() => Boolean(prefillPlate));
+  const [vehicleType, setVehicleType] = useState<VehicleType>(() =>
+    prefillVehicleType === "motorcycle" ? "motorcycle" : "car"
+  );
+  const [plate, setPlate] = useState(() => (prefillPlate ? maskPlateInput(prefillPlate) : ""));
+  const [model, setModel] = useState(() => prefillModel ?? "");
   const [scheduledDate, setScheduledDate] = useState(() => startOfDay(new Date()));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [cancelingReservation, setCancelingReservation] = useState<Reservation | null>(null);
