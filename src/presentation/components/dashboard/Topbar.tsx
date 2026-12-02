@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont } from "@/presentation/theme/fonts";
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 
 interface TopbarPrimaryAction {
@@ -120,7 +120,7 @@ export function Topbar({
             onHoverIn={() => setPrimaryHovered(true)}
             onHoverOut={() => setPrimaryHovered(false)}
           >
-            <Ionicons name={primaryAction.icon} size={17} color="#FFFFFF" />
+            <Ionicons name={primaryAction.icon} size={17} color={ticketColors.accentText} />
             <Text style={styles.primaryButtonLabel}>{primaryAction.label}</Text>
           </Pressable>
         )}
@@ -148,15 +148,15 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
-    borderColor: ticketColors.line,
-    borderRadius: radius.sm,
+    borderColor: ticketColors.inputBorder,
+    borderRadius: radius.lg,
     paddingHorizontal: 14,
     height: 42,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    fontFamily: fontFamily("regular"),
+    fontFamily: bodyFont("regular"),
     color: ticketColors.textPrimary,
   },
   spacer: {
@@ -175,21 +175,21 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   iconButton: {
     width: 42,
     height: 42,
-    borderRadius: radius.sm,
-    backgroundColor: ticketColors.grayBg,
+    borderRadius: radius.lg,
+    backgroundColor: ticketColors.inputBackground,
     borderWidth: 1,
-    borderColor: ticketColors.line,
+    borderColor: ticketColors.inputBorder,
     alignItems: "center",
     justifyContent: "center",
   },
   iconButtonHovered: {
-    backgroundColor: ticketColors.line,
+    backgroundColor: ticketColors.cardAlt,
   },
   primaryButton: {
     flexDirection: "row",
@@ -197,15 +197,15 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 42,
     paddingHorizontal: 18,
-    borderRadius: radius.sm,
-    backgroundColor: ticketColors.navy,
+    borderRadius: radius.lg,
+    backgroundColor: ticketColors.accent,
   },
   primaryButtonHovered: {
     opacity: 0.88,
   },
   primaryButtonLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("semibold"),
-    color: "#FFFFFF",
+    fontFamily: bodyFont("semibold"),
+    color: ticketColors.accentText,
   },
 });

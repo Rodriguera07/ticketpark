@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ticketColors, cardShadow, radius, DASHBOARD_MAX_WIDTH } from "@/presentation/theme/ticketPalette";
 import { PageBackground } from "@/presentation/components/PageBackground";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { DashboardStatCard, StatCardTrend } from "@/presentation/components/dashboard/DashboardStatCard";
 import { DashboardVehicleCard } from "@/presentation/components/dashboard/DashboardVehicleCard";
 import { VehicleTable } from "@/presentation/components/dashboard/VehicleTable";
@@ -661,13 +661,13 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 23,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.pageTitle,
     letterSpacing: -0.5,
   },
   pageSubtitle: {
     fontSize: 14,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.pageTitleMuted,
   },
   kpisRow: {
@@ -706,12 +706,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.pageTitle,
   },
   sectionSubtitle: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
   },
@@ -742,12 +742,12 @@ const styles = StyleSheet.create({
   },
   mobileBrand: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.accent,
   },
   title: {
     fontSize: 22,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.pageTitle,
     marginTop: 2,
   },
@@ -772,12 +772,12 @@ const styles = StyleSheet.create({
   },
   trialTitle: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   trialSubtitle: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
   },
   trialButton: {
@@ -788,7 +788,7 @@ const styles = StyleSheet.create({
   },
   trialButtonLabel: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   statsRow: {
@@ -812,7 +812,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontFamily: fontFamily("regular"),
+    fontFamily: bodyFont("regular"),
     color: ticketColors.textPrimary,
     fontSize: 15,
   },
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
   },
   activeCountText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
@@ -853,12 +853,12 @@ const styles = StyleSheet.create({
   },
   selectionBarCount: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   selectionBarLink: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.accent,
   },
   selectionBarButton: {
@@ -873,7 +873,7 @@ const styles = StyleSheet.create({
   },
   selectionBarButtonLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
 });

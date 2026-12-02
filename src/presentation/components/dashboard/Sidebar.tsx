@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useSegments } from "expo-router";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useTrial } from "@/presentation/contexts/TrialContext";
@@ -71,7 +72,10 @@ export function Sidebar() {
   const initial = (user?.email?.trim()?.[0] ?? "?").toUpperCase();
 
   return (
-    <View style={styles.container}>
+    <LinearGradient
+      colors={[ticketColors.sidebarGradientStart, ticketColors.sidebarGradientEnd]}
+      style={styles.container}
+    >
       <View style={styles.brandRow}>
         <View style={styles.mark}>
           <BrandLogo size={26} />
@@ -102,16 +106,23 @@ export function Sidebar() {
                   style={({ pressed }) => [
                     styles.navItem,
                     webTransition,
-                    isActive && styles.navItemActive,
+                    isActive && styles.navItemActiveBorder,
                     isHovered && styles.navItemHovered,
                     pressed && styles.navItemPressed,
                   ]}
                 >
-                  {isActive && <View style={styles.navItemAccent} />}
+                  {isActive && (
+                    <LinearGradient
+                      colors={["#FFB5473A", "#FF7A3D0D"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={StyleSheet.absoluteFillObject}
+                    />
+                  )}
                   <Ionicons
                     name={item.icon}
                     size={19}
-                    color={isActive ? "#FFFFFF" : isHovered ? ticketColors.textPrimary : ticketColors.textMuted}
+                    color={isActive ? ticketColors.accentAlt : isHovered ? ticketColors.textPrimary : ticketColors.textMuted}
                   />
                   <Text
                     style={[
@@ -207,14 +218,13 @@ export function Sidebar() {
         }}
         onCancel={() => setLogoutConfirmVisible(false)}
       />
-    </View>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     width: 250,
-    backgroundColor: ticketColors.card,
     borderRightWidth: 1,
     borderRightColor: ticketColors.line,
     paddingHorizontal: 16,
@@ -243,20 +253,20 @@ const styles = StyleSheet.create({
   },
   wordmark: {
     fontSize: 15,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: -0.3,
   },
   brandSubtitle: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
     marginTop: 1,
   },
   sectionLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
-    letterSpacing: 0.6,
+    fontFamily: monoFont("semibold"),
+    letterSpacing: 1.2,
     color: ticketColors.textFaint,
     paddingHorizontal: 12,
     paddingTop: 14,
@@ -275,13 +285,12 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
-  navItemActive: {
-    backgroundColor: ticketColors.navy,
-    shadowColor: ticketColors.navy,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
+  // Contorno de 1px simulando o "inset box-shadow" da referência (RN não tem
+  // sombra interna) — o preenchimento em gradiente é renderizado à parte via
+  // <LinearGradient> absoluta, por isso aqui só a borda.
+  navItemActiveBorder: {
+    borderWidth: 1,
+    borderColor: "#FFB54748",
   },
   navItemHovered: {
     backgroundColor: ticketColors.grayBg,
@@ -289,22 +298,10 @@ const styles = StyleSheet.create({
   navItemPressed: {
     transform: [{ scale: 0.98 }],
   },
-  // Trilho fino na borda esquerda do item ativo — um pouco mais de hierarquia
-  // visual que só a cor de fundo, sem exigir medir/animar a posição entre
-  // itens (ver webTransition acima pro resto da "vida" da sidebar).
-  navItemAccent: {
-    position: "absolute",
-    left: 0,
-    top: 6,
-    bottom: 6,
-    width: 3,
-    borderRadius: radius.full,
-    backgroundColor: ticketColors.accentAlt,
-  },
   navLabel: {
     flex: 1,
     fontSize: 14,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   navLabelHovered: {
@@ -324,7 +321,7 @@ const styles = StyleSheet.create({
   },
   navBadgeText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.accent,
   },
   navBadgeTextActive: {
@@ -348,18 +345,18 @@ const styles = StyleSheet.create({
   },
   trialLabel: {
     fontSize: 10,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.accent,
   },
   trialDays: {
     fontSize: 18,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
   trialCaption: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     marginBottom: 8,
   },
@@ -385,7 +382,7 @@ const styles = StyleSheet.create({
   },
   trialCtaLabel: {
     fontSize: 12,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accent,
   },
   sidebarFoot: {
@@ -409,7 +406,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: "#FFFFFF",
   },
   who: {
@@ -418,12 +415,12 @@ const styles = StyleSheet.create({
   },
   whoEmail: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   whoRole: {
     fontSize: 11.5,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
   },
   logoutRow: {
@@ -443,7 +440,7 @@ const styles = StyleSheet.create({
   },
   logoutLabel: {
     fontSize: 12.5,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.danger,
   },
   logoutLabelHovered: {

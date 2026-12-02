@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Ticket } from "@/domain/entities/Ticket";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont } from "@/presentation/theme/fonts";
 import { formatElapsed, formatPlate, formatTicketNumber, formatTime } from "@/shared/utils/formatters";
 import { Checkbox } from "@/presentation/components/dashboard/Checkbox";
 
@@ -131,7 +131,9 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 18,
     gap: 14,
     ...cardShadow,
@@ -153,7 +155,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.textMuted,
   },
@@ -165,12 +167,12 @@ const styles = StyleSheet.create({
   },
   spotText: {
     fontSize: 12,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
   },
   ticketNumber: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: monoFont("regular"),
     color: ticketColors.textFaint,
   },
   vehicleRow: {
@@ -191,13 +193,13 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 20,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   divider: {
@@ -212,7 +214,7 @@ const styles = StyleSheet.create({
   },
   entryText: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   actionsRow: {
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   secondaryButtonCompact: {

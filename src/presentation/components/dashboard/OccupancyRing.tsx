@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, G } from "react-native-svg";
+import Svg, { Circle, Defs, G, LinearGradient, Stop } from "react-native-svg";
 import { router } from "expo-router";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 
 interface OccupancyRingProps {
   occupied: number;
@@ -36,42 +36,47 @@ export function OccupancyRing({ occupied, totalSpots }: OccupancyRingProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Ocupação do pátio</Text>
-      <View style={styles.ring}>
-        <Svg width={SIZE} height={SIZE}>
-          <G rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`}>
-            <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke={ticketColors.grayBg} strokeWidth={STROKE} />
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              fill="none"
-              stroke={ticketColors.accent}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={dashoffset}
-            />
-          </G>
-        </Svg>
+      {/* Inclinação 3D via transform (RN aceita perspective/rotateX no array
+          `transform`) — imita o anel visto de ângulo da referência (que usa
+          conic-gradient + mask); o texto central fica fora do tilt, plano. */}
+      <View style={styles.ringOuter}>
+        <View style={styles.ringTilted}>
+          <Svg width={SIZE} height={SIZE}>
+            <Defs>
+              <LinearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#FFE09A" />
+                <Stop offset="1" stopColor="#FF7A3D" />
+              </LinearGradient>
+            </Defs>
+            <G rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`}>
+              <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke={ticketColors.grayBg} strokeWidth={STROKE} />
+              <Circle
+                cx={SIZE / 2}
+                cy={SIZE / 2}
+                r={RADIUS}
+                fill="none"
+                stroke="url(#ringGradient)"
+                strokeWidth={STROKE}
+                strokeLinecap="round"
+                strokeDasharray={CIRCUMFERENCE}
+                strokeDashoffset={dashoffset}
+              />
+            </G>
+          </Svg>
+        </View>
         <View style={styles.ringCenter}>
           <Text style={styles.ringValue}>{Math.round(ratio * 100)}%</Text>
-          <Text style={styles.ringCaption}>ocupado</Text>
+          <Text style={styles.ringCaption}>OCUPADO</Text>
         </View>
       </View>
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <Text style={styles.legendValue}>{occupied}</Text>
-          <View style={styles.legendLabelRow}>
-            <View style={[styles.dot, { backgroundColor: ticketColors.accent }]} />
-            <Text style={styles.legendLabel}>Ocupadas</Text>
-          </View>
+          <Text style={[styles.legendValue, styles.legendValueAccent]}>{occupied}</Text>
+          <Text style={styles.legendLabel}>Ocupadas</Text>
         </View>
         <View style={styles.legendItem}>
-          <Text style={styles.legendValue}>{free}</Text>
-          <View style={styles.legendLabelRow}>
-            <View style={[styles.dot, styles.dotFree]} />
-            <Text style={styles.legendLabel}>Livres</Text>
-          </View>
+          <Text style={[styles.legendValue, styles.legendValueGreen]}>{free}</Text>
+          <Text style={styles.legendLabel}>Livres</Text>
         </View>
         <View style={styles.legendItem}>
           <Text style={styles.legendValue}>{totalSpots}</Text>
@@ -85,17 +90,19 @@ export function OccupancyRing({ occupied, totalSpots }: OccupancyRingProps) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 22,
     ...cardShadow,
   },
   title: {
     fontSize: 16,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
     marginBottom: 6,
   },
-  ring: {
+  ringOuter: {
     width: SIZE,
     height: SIZE,
     alignSelf: "center",
@@ -103,21 +110,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ringCenter: {
+  ringTilted: {
     position: "absolute",
+    width: SIZE,
+    height: SIZE,
+    transform: [{ perspective: 700 }, { rotateX: "52deg" }],
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  ringCenter: {
     alignItems: "center",
     justifyContent: "center",
   },
   ringValue: {
-    fontSize: 30,
-    fontFamily: fontFamily("extrabold"),
+    fontSize: 32,
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: -1,
-    lineHeight: 32,
+    lineHeight: 34,
   },
   ringCaption: {
-    fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontSize: 11,
+    fontFamily: monoFont("semibold"),
+    letterSpacing: 1,
     color: ticketColors.textFaint,
     marginTop: 2,
   },
@@ -134,28 +152,19 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   legendValue: {
-    fontSize: 18,
-    fontFamily: fontFamily("extrabold"),
+    fontSize: 20,
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
   },
-  legendLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+  legendValueAccent: {
+    color: ticketColors.accentAlt,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  dotFree: {
-    backgroundColor: ticketColors.grayBg,
-    borderWidth: 1,
-    borderColor: ticketColors.line,
+  legendValueGreen: {
+    color: ticketColors.greenStrong,
   },
   legendLabel: {
     fontSize: 11.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
   },
   emptyState: {
@@ -164,12 +173,12 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   emptyLink: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accent,
   },
 });

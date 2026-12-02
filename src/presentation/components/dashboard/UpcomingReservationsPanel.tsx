@@ -3,7 +3,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Reservation } from "@/domain/entities/Reservation";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { formatPlate, formatReservationDateLabel, vehicleTypeLabel } from "@/shared/utils/formatters";
 
 interface UpcomingReservationsPanelProps {
@@ -151,7 +151,9 @@ const styles = StyleSheet.create({
   panel: {
     width: "100%",
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 20,
     gap: 14,
     ...cardShadow,
@@ -176,7 +178,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   countBadge: {
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
   },
   countBadgeText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textMuted,
   },
   countBadgeTextToday: {
@@ -233,7 +235,7 @@ const styles = StyleSheet.create({
   },
   positionBadgeText: {
     fontSize: 9,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textMuted,
   },
   dateBadge: {
@@ -263,7 +265,7 @@ const styles = StyleSheet.create({
   },
   dateBadgeText: {
     fontSize: 9.5,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
@@ -302,13 +304,13 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 15,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   emptyState: {
@@ -324,13 +326,13 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textMuted,
     marginTop: 4,
   },
   emptyHint: {
     fontSize: 11.5,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
   },
   link: {
@@ -345,7 +347,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
 });

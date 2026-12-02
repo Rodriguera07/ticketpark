@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { TicketSegmentedControl } from "@/presentation/components/ticket/TicketSegmentedControl";
+import { Stepper } from "@/presentation/components/ui/Stepper";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { formatDurationMinutes, parseCurrencyInput, sanitizeCurrencyInput } from "@/shared/utils/formatters";
 
 type SimulationMode = "period" | "hourly";
 type HourlyUnit = "hour" | "minute";
-
-function sanitizeIntInput(text: string): string {
-  return text.replace(/\D/g, "").slice(0, 4);
-}
 
 interface PermanenceSimulatorCardProps {
   carPeriodRate: number;
@@ -36,17 +33,15 @@ export function PermanenceSimulatorCard({
   const [mode, setMode] = useState<SimulationMode>("period");
 
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
-  const [periodsInput, setPeriodsInput] = useState("1");
-  const periods = Math.max(0, parseInt(periodsInput, 10) || 0);
+  const [periods, setPeriods] = useState(1);
   const periodRate = vehicleType === "car" ? carPeriodRate : motorcyclePeriodRate;
   const periodTotal = periodRate * periods;
   const periodLabel = formatDurationMinutes(periodDurationMinutes);
 
   const [hourlyUnit, setHourlyUnit] = useState<HourlyUnit>("hour");
   const [hourlyRateInput, setHourlyRateInput] = useState("");
-  const [hourlyQtyInput, setHourlyQtyInput] = useState("1");
+  const [hourlyQty, setHourlyQty] = useState(1);
   const hourlyRate = parseCurrencyInput(hourlyRateInput);
-  const hourlyQty = Math.max(0, parseInt(hourlyQtyInput, 10) || 0);
   const hourlyTotal = hourlyRate * hourlyQty;
   const hourlyUnitLabel = hourlyUnit === "hour" ? "hora" : "minuto";
   const hourlyUnitLabelPlural = hourlyUnit === "hour" ? "horas" : "minutos";
@@ -82,12 +77,7 @@ export function PermanenceSimulatorCard({
 
           <View style={styles.inputBlock}>
             <Text style={styles.inputLabel}>Quantos períodos/dias?</Text>
-            <TextInput
-              value={periodsInput}
-              onChangeText={(text) => setPeriodsInput(sanitizeIntInput(text))}
-              keyboardType="number-pad"
-              style={styles.input}
-            />
+            <Stepper value={periods} onChange={setPeriods} min={0} max={30} accessibilityLabel="quantidade de períodos" />
           </View>
 
           <View style={styles.totalRow}>
@@ -125,12 +115,7 @@ export function PermanenceSimulatorCard({
 
           <View style={styles.inputBlock}>
             <Text style={styles.inputLabel}>Quantas {hourlyUnitLabelPlural}?</Text>
-            <TextInput
-              value={hourlyQtyInput}
-              onChangeText={(text) => setHourlyQtyInput(sanitizeIntInput(text))}
-              keyboardType="number-pad"
-              style={styles.input}
-            />
+            <Stepper value={hourlyQty} onChange={setHourlyQty} min={0} max={99} accessibilityLabel={`quantidade de ${hourlyUnitLabelPlural}`} />
           </View>
 
           <View style={styles.totalRow}>
@@ -152,14 +137,16 @@ export function PermanenceSimulatorCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 22,
     gap: 16,
     ...cardShadow,
   },
   title: {
     fontSize: 16,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   section: {
@@ -172,14 +159,14 @@ const styles = StyleSheet.create({
   },
   rowKey: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     flexShrink: 1,
     paddingRight: 8,
   },
   rowValue: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   inputBlock: {
@@ -187,18 +174,18 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
   },
   input: {
     height: 40,
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: ticketColors.inputBorder,
     backgroundColor: ticketColors.inputBackground,
     paddingHorizontal: 12,
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
   totalRow: {
@@ -211,19 +198,19 @@ const styles = StyleSheet.create({
   },
   totalKey: {
     fontSize: 12,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.5,
     textTransform: "uppercase",
     color: ticketColors.textFaint,
   },
   totalValue: {
     fontSize: 20,
-    fontFamily: fontFamily("bold"),
-    color: ticketColors.accent,
+    fontFamily: titleFont("bold"),
+    color: ticketColors.accentAlt,
   },
   breakdownHint: {
     fontSize: 11.5,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     marginTop: -6,
   },

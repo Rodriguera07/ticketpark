@@ -1,16 +1,20 @@
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Polyline } from "react-native-svg";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 
 export type StatCardTone = "blue" | "violet" | "green" | "amber";
 
-const TONE_COLORS: Record<StatCardTone, { bg: string; fg: string }> = {
-  blue: { bg: ticketColors.accentMuted, fg: ticketColors.accent },
-  violet: { bg: ticketColors.violetBg, fg: ticketColors.violet },
-  green: { bg: ticketColors.greenBg, fg: ticketColors.green },
-  amber: { bg: ticketColors.amberBg, fg: ticketColors.amber },
+// Nomes de tom mantidos iguais (todo call-site já usa "blue"/"violet"/
+// "green"/"amber") — só os valores de gradiente/ícone mudaram pro redesign,
+// cada um imitando o "ico" 3D da referência (gradiente + ícone escuro).
+const TONE_GRADIENTS: Record<StatCardTone, { colors: readonly [string, string]; fg: string }> = {
+  blue: { colors: ["#FFE09A", "#FF8A3D"], fg: "#2A1606" },
+  green: { colors: ["#9DF5CF", "#22B07D"], fg: "#05281A" },
+  violet: { colors: ["#D6C4FF", "#7C5CFF"], fg: "#170C3D" },
+  amber: { colors: ["#A5EEFF", "#2BB8E0"], fg: "#06232D" },
 };
 
 export interface StatCardTrend {
@@ -52,8 +56,9 @@ function buildSparklinePoints(values: number[]): string {
     .join(" ");
 }
 
+/** KPI do Painel/Histórico — "ico" 3D da referência (gradiente + inset highlight). */
 export function DashboardStatCard({ icon, label, value, caption, tone = "blue", style, trend, sparkline }: DashboardStatCardProps) {
-  const toneColors = TONE_COLORS[tone];
+  const toneGradient = TONE_GRADIENTS[tone];
   const showSparkline = sparkline != null && sparkline.length > 1;
 
   return (
@@ -71,9 +76,10 @@ export function DashboardStatCard({ icon, label, value, caption, tone = "blue", 
         </View>
       )}
 
-      <View style={[styles.iconBox, { backgroundColor: toneColors.bg }]}>
-        <Ionicons name={icon} size={20} color={toneColors.fg} />
-      </View>
+      <LinearGradient colors={toneGradient.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.iconBox}>
+        <View style={styles.iconBoxHighlight} />
+        <Ionicons name={icon} size={20} color={toneGradient.fg} />
+      </LinearGradient>
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value} numberOfLines={1}>
         {value}
@@ -88,7 +94,7 @@ export function DashboardStatCard({ icon, label, value, caption, tone = "blue", 
             <Polyline
               points={buildSparklinePoints(sparkline)}
               fill="none"
-              stroke={toneColors.fg}
+              stroke={toneGradient.fg}
               strokeWidth={1.75}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -105,33 +111,46 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 220,
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 20,
     gap: 6,
     ...cardShadow,
   },
   iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 6,
+    overflow: "hidden",
+  },
+  // Aproxima o `inset 0 1px 0 rgba(255,255,255,.45)` da referência (RN não
+  // tem sombra interna) — uma tira clara fina colada no topo do ícone.
+  iconBoxHighlight: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "45%",
+    backgroundColor: "#FFFFFF2E",
   },
   label: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   value: {
     fontSize: 25,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.textPrimary,
     letterSpacing: -0.5,
   },
   caption: {
     fontSize: 12.5,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     marginTop: 2,
   },
@@ -154,7 +173,7 @@ const styles = StyleSheet.create({
   },
   trendChipText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
   },
   sparklineWrap: {
     marginTop: 4,

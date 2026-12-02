@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Ticket } from "@/domain/entities/Ticket";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatPlate, formatTime } from "@/shared/utils/formatters";
 
@@ -68,7 +68,9 @@ const styles = StyleSheet.create({
   panel: {
     width: "100%",
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 20,
     gap: 14,
     ...cardShadow,
@@ -80,7 +82,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   todayBadge: {
@@ -91,13 +93,13 @@ const styles = StyleSheet.create({
   },
   todayBadgeText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.5,
     color: ticketColors.textMuted,
   },
   emptyText: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
   },
   list: {
@@ -125,7 +127,7 @@ const styles = StyleSheet.create({
   },
   stampText: {
     fontSize: 10,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.greenStrong,
   },
@@ -135,13 +137,13 @@ const styles = StyleSheet.create({
   },
   plate: {
     fontSize: 16,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.5,
   },
   model: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   rowBottom: {
@@ -155,12 +157,12 @@ const styles = StyleSheet.create({
   },
   exitInfo: {
     fontSize: 12,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   amount: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   historyLink: {
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
   },
   historyLinkText: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.textPrimary,
   },
 });

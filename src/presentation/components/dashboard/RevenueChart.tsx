@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
+import { Bar3D } from "@/presentation/components/ui/Bar3D";
 import { MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 
 interface RevenueChartProps {
@@ -27,13 +28,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
           return (
             <View key={point.label} style={styles.barWrap}>
               <View style={styles.barTrack}>
-                <View
-                  style={[
-                    styles.bar,
-                    point.isCurrentMonth ? styles.barCurrent : styles.barPast,
-                    { height: `${heightPct}%` },
-                  ]}
-                />
+                <Bar3D heightPercent={heightPct} state={point.isCurrentMonth ? "on" : "dim"} style={styles.bar} />
               </View>
               <Text style={styles.barLabel}>{point.label}</Text>
             </View>
@@ -48,7 +43,9 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 22,
     ...cardShadow,
   },
@@ -57,12 +54,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
     marginTop: 2,
   },
@@ -87,17 +84,10 @@ const styles = StyleSheet.create({
   bar: {
     width: "46%",
     maxWidth: 36,
-    borderRadius: 8,
-  },
-  barCurrent: {
-    backgroundColor: ticketColors.accent,
-  },
-  barPast: {
-    backgroundColor: ticketColors.grayBg,
   },
   barLabel: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
   },
 });

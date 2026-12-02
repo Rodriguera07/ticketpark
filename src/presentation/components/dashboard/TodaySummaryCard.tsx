@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes } from "@/shared/utils/formatters";
 
@@ -44,12 +44,14 @@ const styles = StyleSheet.create({
   card: {
     width: 320,
     backgroundColor: ticketColors.navy,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 24,
   },
   title: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: "#FFFFFF",
     marginBottom: 20,
   },
@@ -66,12 +68,12 @@ const styles = StyleSheet.create({
   },
   itemKey: {
     fontSize: 13,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: "rgba(255,255,255,0.55)",
   },
   itemValue: {
     fontSize: 17,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },

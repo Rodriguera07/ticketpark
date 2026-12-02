@@ -5,10 +5,11 @@ import { Ticket } from "@/domain/entities/Ticket";
 import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { calculateTicketAmount } from "@/domain/entities/PricingCalculator";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatElapsed, formatPlate, formatTime } from "@/shared/utils/formatters";
 import { Checkbox } from "@/presentation/components/dashboard/Checkbox";
+import { PlateBadge } from "@/presentation/components/ui/PlateBadge";
 
 interface VehicleTableProps {
   tickets: Ticket[];
@@ -145,9 +146,7 @@ export function VehicleTable({
                 </View>
 
                 <View style={styles.colPlate}>
-                  <View style={styles.plate}>
-                    <Text style={styles.plateText}>{formatPlate(ticket.plate)}</Text>
-                  </View>
+                  <PlateBadge plate={ticket.plate} size="sm" />
                 </View>
 
                 <View style={styles.colVehicle}>
@@ -248,7 +247,10 @@ export function VehicleTable({
 const styles = StyleSheet.create({
   wrapper: {
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
+    overflow: "hidden",
     ...cardShadow,
   },
   selectionBar: {
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
   },
   selectionText: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accent,
   },
   selectionActions: {
@@ -275,7 +277,7 @@ const styles = StyleSheet.create({
   },
   selectionClearText: {
     fontSize: 12.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   selectionClearTextHovered: {
@@ -302,7 +304,7 @@ const styles = StyleSheet.create({
   },
   headerCell: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.4,
     color: ticketColors.textFaint,
   },
@@ -331,24 +333,6 @@ const styles = StyleSheet.create({
   colValue: { width: 76 },
   colActions: { width: 190 },
   right: { textAlign: "right" },
-  plate: {
-    alignSelf: "flex-start",
-    minWidth: 78,
-    height: 32,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    backgroundColor: ticketColors.cardAlt,
-    borderWidth: 1.5,
-    borderColor: ticketColors.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  plateText: {
-    fontSize: 12,
-    fontFamily: fontFamily("extrabold"),
-    letterSpacing: 0.5,
-    color: ticketColors.textPrimary,
-  },
   vehicleCell: {
     flexDirection: "row",
     alignItems: "center",
@@ -356,18 +340,18 @@ const styles = StyleSheet.create({
   },
   vehicleText: {
     fontSize: 13.5,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textPrimary,
     flexShrink: 1,
   },
   cellMuted: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   cellValue: {
     fontSize: 13.5,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   spotPill: {
@@ -379,7 +363,7 @@ const styles = StyleSheet.create({
   },
   spotPillText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.greenStrong,
   },
   actionsCell: {
@@ -404,7 +388,7 @@ const styles = StyleSheet.create({
   },
   checkoutButtonText: {
     fontSize: 12,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
   reprintButton: {

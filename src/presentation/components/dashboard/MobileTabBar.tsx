@@ -4,7 +4,7 @@ import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont } from "@/presentation/theme/fonts";
 
 const TAB_ORDER = ["index", "relatorios", "entrada", "historico", "ajustes"] as const;
 type TabName = (typeof TAB_ORDER)[number];
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textFaint,
   },
   labelActive: {
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
   centerLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accent,
   },
 });

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, titleFont } from "@/presentation/theme/fonts";
 
 interface VehiclesEmptyStateProps {
   // "no-vehicles": pátio realmente vazio — oferece a ação de registrar
@@ -40,7 +40,9 @@ export function VehiclesEmptyState({ variant, style }: VehiclesEmptyStateProps) 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: ticketColors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     paddingVertical: 40,
     paddingHorizontal: 24,
     alignItems: "center",
@@ -58,12 +60,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   subtitle: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     textAlign: "center",
     maxWidth: 280,
@@ -84,7 +86,7 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     fontSize: 14,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.accentText,
   },
 });
