@@ -8,7 +8,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="theme-color" content="#F6F6F4" />
+        <meta name="theme-color" content="#080B12" />
         <meta
           name="description"
           content="Gestão de estacionamento: controle de entrada e saída de veículos, tarifas por hora ou período, comprovantes, relatórios e pagamento na maquininha."
@@ -32,6 +32,12 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <ScrollViewStyleReset />
 
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
+        {/* Remove o anel de foco azul/branco nativo do navegador nos campos
+            de texto (RN Web renderiza <input> de verdade por baixo) — o app
+            já desenha o próprio destaque de foco (borda/glow âmbar) em cima
+            do wrapper; sem isso, o anel nativo ficava visível por cima do
+            fundo escuro, parecendo um "sombreado branco" feio no campo. */}
+        <style dangerouslySetInnerHTML={{ __html: inputOutlineReset }} />
         {/* Chrome historicamente só oferece "Instalar app" com um service
             worker registrado (com handler de fetch) além do manifest — sem
             cache nenhum de propósito (ver public/sw.js), só pra cumprir esse
@@ -53,7 +59,13 @@ export default function Root({ children }: { children: React.ReactNode }) {
 const responsiveBackground = `
   html, body, #root {
     height: 100%;
-    background-color: #F6F6F4;
+    background-color: #080B12;
+  }
+`;
+
+const inputOutlineReset = `
+  input, textarea {
+    outline: none;
   }
 `;
 
