@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
@@ -8,10 +8,16 @@ import { bodyFont } from "@/presentation/theme/fonts";
 
 export type ToastTone = "success" | "error";
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
 interface ToastProps {
   visible: boolean;
   message: string;
   tone?: ToastTone;
+  action?: ToastAction;
 }
 
 const TONE_ICON: Record<ToastTone, keyof typeof Ionicons.glyphMap> = {
@@ -29,7 +35,7 @@ const TONE_ICON_COLOR: Record<ToastTone, string> = {
  * lugar de showAlert/window.alert, que no navegador vira o diálogo feio
  * nativo "localhost diz...". Some sozinha; não precisa de toque pra fechar.
  */
-export function Toast({ visible, message, tone = "success" }: ToastProps) {
+export function Toast({ visible, message, tone = "success", action }: ToastProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const anim = useRef(new Animated.Value(0)).current;
@@ -47,7 +53,7 @@ export function Toast({ visible, message, tone = "success" }: ToastProps) {
 
   return (
     <Animated.View
-      pointerEvents="none"
+      pointerEvents="box-none"
       style={[
         styles.wrap,
         { bottom: 24 + insets.bottom },
@@ -62,6 +68,11 @@ export function Toast({ visible, message, tone = "success" }: ToastProps) {
         <Text style={styles.text} numberOfLines={3}>
           {message}
         </Text>
+        {action && (
+          <Pressable onPress={action.onPress} hitSlop={8} style={styles.actionButton}>
+            <Text style={styles.actionLabel}>{action.label}</Text>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );
@@ -96,5 +107,14 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: bodyFont("bold"),
     color: "#FFFFFF",
+  },
+  actionButton: {
+    paddingHorizontal: 4,
+  },
+  actionLabel: {
+    fontSize: 13.5,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.accentAlt,
+    textTransform: "uppercase",
   },
 });
