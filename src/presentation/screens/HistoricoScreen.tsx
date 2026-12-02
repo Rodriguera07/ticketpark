@@ -9,9 +9,12 @@ import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { endOfDay, formatDateTimeShort, formatDurationBadge, formatPlate, startOfDay } from "@/shared/utils/formatters";
+import { endOfDay, formatDateTimeShort, formatDurationBadge, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
-import { fontFamily } from "@/presentation/theme/fonts";
+import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
+import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
+import { PlateBadge } from "@/presentation/components/ui/PlateBadge";
+import { Pill } from "@/presentation/components/ui/Pill";
 
 type PeriodFilter = "today" | "7d" | "30d" | "all";
 type VehicleFilter = "all" | VehicleType;
@@ -54,67 +57,6 @@ function groupLabel(date: Date, short: boolean): string {
     .toUpperCase();
 }
 
-interface StatCell {
-  label: string;
-  value: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  highlight?: boolean;
-}
-
-function HistoryStatBar({ cells, compact }: { cells: StatCell[]; compact?: boolean }) {
-  return (
-    <View style={statBarStyles.bar}>
-      {cells.map((cell, index) => (
-        <View
-          key={cell.label}
-          style={[statBarStyles.cell, compact && statBarStyles.cellCompact, index > 0 && statBarStyles.cellDivider]}
-        >
-          <View style={statBarStyles.cellLabelRow}>
-            {!compact && (
-              <Ionicons
-                name={cell.icon}
-                size={12}
-                color={cell.highlight ? ticketColors.accent : ticketColors.textFaint}
-              />
-            )}
-            <Text style={statBarStyles.cellLabel}>{cell.label}</Text>
-          </View>
-          <Text
-            style={[
-              statBarStyles.cellValue,
-              compact && statBarStyles.cellValueCompact,
-              cell.highlight && statBarStyles.cellValueHighlight,
-            ]}
-            numberOfLines={1}
-          >
-            {/* Espaço fixo entre "R$" e o número — sem ele o texto quebra no
-            meio do valor em telas estreitas (ex.: "R$ 220,0" / "0"). */}
-            {cell.value.replace(" ", " ")}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function FilterChip({
-  label,
-  active,
-  onPress,
-  style,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  style?: ViewStyle;
-}) {
-  return (
-    <Pressable onPress={onPress} style={[chipStyles.chip, active && chipStyles.chipActive, style]}>
-      <Text style={[chipStyles.chipLabel, active && chipStyles.chipLabelActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function WideHistoryRow({ ticket, isLast }: { ticket: Ticket; isLast: boolean }) {
   const minutes = stayMinutes(ticket);
   const isLongStay = minutes >= LONG_STAY_THRESHOLD_MINUTES;
@@ -129,8 +71,8 @@ function WideHistoryRow({ ticket, isLast }: { ticket: Ticket; isLast: boolean })
             color={ticketColors.accent}
           />
         </View>
-        <View>
-          <Text style={wideRowStyles.plate}>{formatPlate(ticket.plate)}</Text>
+        <View style={wideRowStyles.plateGroup}>
+          <PlateBadge plate={ticket.plate} size="sm" />
           {ticket.vehicleModel && <Text style={wideRowStyles.model}>{ticket.vehicleModel}</Text>}
         </View>
       </View>
@@ -174,8 +116,8 @@ function MobileHistoryCard({ ticket }: { ticket: Ticket }) {
               color={ticketColors.textPrimary}
             />
           </View>
-          <View>
-            <Text style={mobileCardStyles.plate}>{formatPlate(ticket.plate)}</Text>
+          <View style={mobileCardStyles.plateGroup}>
+            <PlateBadge plate={ticket.plate} size="sm" />
             {ticket.vehicleModel && <Text style={mobileCardStyles.model}>{ticket.vehicleModel}</Text>}
           </View>
         </View>
@@ -338,20 +280,33 @@ export function HistoricoScreen() {
     }
   };
 
-  const statCells: StatCell[] = [
-    { label: "Faturado", value: CURRENCY_FORMATTER.format(stats.revenue), icon: "wallet-outline", highlight: true },
-    { label: "Saídas", value: String(stats.count), icon: "exit-outline" },
-    { label: isWideWeb ? "Ticket médio" : "Médio", value: CURRENCY_FORMATTER.format(stats.average), icon: "pricetag-outline" },
-    ...(isWideWeb
-      ? [
-          {
-            label: "Permanência média",
-            value: stats.count > 0 ? formatDurationBadge(stats.averageStay) : "—",
-            icon: "time-outline" as const,
-          },
-        ]
-      : []),
-  ];
+  const periodLabel = PERIOD_FILTERS.find((filter) => filter.key === periodFilter)?.label ?? "Tudo";
+  const kpiCards = (
+    <View style={styles.kpisRow}>
+      <DashboardStatCard
+        icon="wallet-outline"
+        label="Faturado"
+        value={CURRENCY_FORMATTER.format(stats.revenue)}
+        caption={periodLabel}
+        tone="violet"
+      />
+      <DashboardStatCard icon="exit-outline" label="Saídas" value={String(stats.count)} caption={periodLabel} tone="blue" />
+      <DashboardStatCard
+        icon="pricetag-outline"
+        label="Ticket médio"
+        value={CURRENCY_FORMATTER.format(stats.average)}
+        caption={periodLabel}
+        tone="amber"
+      />
+      <DashboardStatCard
+        icon="time-outline"
+        label="Permanência média"
+        value={stats.count > 0 ? formatDurationBadge(stats.averageStay) : "—"}
+        caption={periodLabel}
+        tone="green"
+      />
+    </View>
+  );
 
   const searchBar = (
     <View style={[styles.searchWrapper, isWideWeb && styles.searchWrapperWide]}>
@@ -377,20 +332,15 @@ export function HistoricoScreen() {
     <View style={[styles.filterChipsOuter, extraStyle]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
         {PERIOD_FILTERS.map((filter) => (
-          <FilterChip
-            key={filter.key}
-            label={filter.label}
-            active={periodFilter === filter.key}
-            onPress={() => setPeriodFilter(filter.key)}
-          />
+          <Pill key={filter.key} label={filter.label} active={periodFilter === filter.key} onPress={() => setPeriodFilter(filter.key)} />
         ))}
-        {VEHICLE_FILTERS.map((filter, index) => (
-          <FilterChip
+        <View style={styles.filterGroupGap} />
+        {VEHICLE_FILTERS.map((filter) => (
+          <Pill
             key={filter.key}
             label={filter.label}
             active={vehicleFilter === filter.key}
             onPress={() => setVehicleFilter(filter.key)}
-            style={index === 0 ? styles.filterGroupGap : undefined}
           />
         ))}
       </ScrollView>
@@ -416,7 +366,7 @@ export function HistoricoScreen() {
 
         {isWideWeb ? (
           <>
-            <HistoryStatBar cells={statCells} />
+            {kpiCards}
             <View style={styles.searchFilterRow}>
               {searchBar}
               {filterChips(styles.filterChipsFlex)}
@@ -426,7 +376,7 @@ export function HistoricoScreen() {
           <>
             {searchBar}
             {filterChips()}
-            <HistoryStatBar cells={statCells} compact />
+            {kpiCards}
           </>
         )}
 
@@ -522,14 +472,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("extrabold"),
     color: ticketColors.pageTitle,
   },
   subtitle: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: 2,
+  },
+  kpisRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
   },
   exportButton: {
     width: 40,
@@ -588,7 +543,7 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   filterGroupGap: {
-    marginLeft: 8,
+    width: 10,
   },
   groupsList: {
     gap: 24,
@@ -603,19 +558,19 @@ const styles = StyleSheet.create({
   },
   groupHeaderLabel: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 0.5,
     color: ticketColors.pageTitleMuted,
   },
   groupHeaderTotal: {
     fontSize: 13,
-    fontFamily: fontFamily("bold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.pageTitle,
   },
   wideGroupCard: {
-    borderRadius: 16,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: ticketColors.line,
+    borderColor: ticketColors.cardBorder,
     backgroundColor: ticketColors.card,
     paddingHorizontal: 12,
     ...cardShadow,
@@ -634,7 +589,7 @@ const styles = StyleSheet.create({
   tableHeaderVehicle: {
     flex: 1.3,
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     letterSpacing: 1,
     color: ticketColors.pageTitleMuted,
     textTransform: "uppercase",
@@ -654,12 +609,12 @@ const styles = StyleSheet.create({
   },
   tableHeaderLabel: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.pageTitleMuted,
   },
   tableHeaderLabelActive: {
     color: ticketColors.accent,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: bodyFont("bold"),
   },
   loadingState: {
     alignItems: "center",
@@ -675,78 +630,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 15,
     color: ticketColors.pageTitleMuted,
-  },
-});
-
-const statBarStyles = StyleSheet.create({
-  bar: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: ticketColors.line,
-    backgroundColor: ticketColors.card,
-    borderRadius: 16,
-    overflow: "hidden",
-    ...cardShadow,
-  },
-  cell: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 16,
-    paddingHorizontal: 14,
-    gap: 6,
-    overflow: "hidden",
-  },
-  cellCompact: {
-    paddingHorizontal: 8,
-  },
-  cellDivider: {
-    borderLeftWidth: 1,
-    borderLeftColor: ticketColors.line,
-  },
-  cellLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  cellLabel: {
-    fontSize: 10,
-    fontFamily: fontFamily("bold"),
-    letterSpacing: 1,
-    color: ticketColors.textFaint,
-    textTransform: "uppercase",
-  },
-  cellValue: {
-    fontSize: 20,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
-  },
-  cellValueCompact: {
-    fontSize: 17,
-  },
-  cellValueHighlight: {
-    color: ticketColors.accent,
-  },
-});
-
-const chipStyles = StyleSheet.create({
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: ticketColors.inputBorder,
-  },
-  chipActive: {
-    backgroundColor: ticketColors.accent,
-    borderColor: ticketColors.accent,
-  },
-  chipLabel: {
-    fontSize: 13,
-    fontFamily: fontFamily("bold"),
-    color: ticketColors.pageTitleMuted,
-  },
-  chipLabelActive: {
-    color: ticketColors.accentText,
   },
 });
 
@@ -775,14 +658,14 @@ const wideRowStyles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: ticketColors.accentMuted,
   },
-  plate: {
-    fontSize: 15,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
-    letterSpacing: 0.5,
+  plateGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   model: {
     fontSize: 12,
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textFaint,
     marginTop: 1,
   },
@@ -794,7 +677,7 @@ const wideRowStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 13,
-    fontFamily: fontFamily("medium"),
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -810,7 +693,7 @@ const wideRowStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -823,7 +706,7 @@ const wideRowStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 15,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -839,7 +722,7 @@ const wideRowStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 11,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
 });
@@ -847,7 +730,9 @@ const wideRowStyles = StyleSheet.create({
 const mobileCardStyles = StyleSheet.create({
   card: {
     backgroundColor: ticketColors.card,
-    borderRadius: 16,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: ticketColors.cardBorder,
     padding: 14,
     gap: 10,
   },
@@ -869,14 +754,14 @@ const mobileCardStyles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: ticketColors.cardAlt,
   },
-  plate: {
-    fontSize: 16,
-    fontFamily: fontFamily("extrabold"),
-    color: ticketColors.textPrimary,
-    letterSpacing: 0.5,
+  plateGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   model: {
     fontSize: 12,
+    fontFamily: bodyFont("medium"),
     color: ticketColors.textMuted,
     marginTop: 1,
   },
@@ -886,7 +771,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   amount: {
     fontSize: 16,
-    fontFamily: fontFamily("extrabold"),
+    fontFamily: titleFont("bold"),
     color: ticketColors.textPrimary,
   },
   paymentRow: {
@@ -902,7 +787,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   paymentText: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   divider: {
@@ -917,7 +802,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   timeText: {
     fontSize: 12,
-    fontFamily: fontFamily("semibold"),
+    fontFamily: bodyFont("semibold"),
     color: ticketColors.textMuted,
   },
   durationBadge: {
@@ -934,7 +819,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11,
-    fontFamily: fontFamily("bold"),
+    fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
   },
   durationTextWarning: {
@@ -951,7 +836,7 @@ const mobileCardStyles = StyleSheet.create({
   },
   warningText: {
     fontSize: 12,
-    fontFamily: fontFamily("bold"),
+    fontFamily: bodyFont("bold"),
     color: ticketColors.danger,
     flex: 1,
   },
