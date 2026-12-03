@@ -276,13 +276,18 @@ const styles = StyleSheet.create({
     fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
   },
+  // Empilhados (não lado a lado) — "Reservar para este veículo" é comprido
+  // demais pra caber ao lado de "Fechar" numa tela estreita sem quebrar
+  // linha; com os dois flex:1/flex:2 competindo por espaço, o texto
+  // quebrava em 2 linhas e o ícone (de 1 linha só) ficava centralizado
+  // contra o bloco inteiro — nem alinhado com a 1ª linha, nem com a 2ª.
+  // Em largura cheia o texto sempre cabe numa linha só.
   actions: {
-    flexDirection: "row",
+    flexDirection: "column",
     gap: 10,
   },
   secondaryButton: {
-    flex: 1,
-    height: 46,
+    minHeight: 46,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -295,12 +300,11 @@ const styles = StyleSheet.create({
     color: ticketColors.textPrimary,
   },
   primaryButton: {
-    flex: 2,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 46,
+    minHeight: 46,
     borderRadius: 12,
     backgroundColor: ticketColors.accent,
   },
