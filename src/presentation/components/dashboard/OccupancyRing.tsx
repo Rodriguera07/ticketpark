@@ -44,8 +44,8 @@ export function OccupancyRing({ occupied, totalSpots }: OccupancyRingProps) {
           <Svg width={SIZE} height={SIZE}>
             <Defs>
               <LinearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#FFE09A" />
-                <Stop offset="1" stopColor="#FF7A3D" />
+                <Stop offset="0" stopColor="#5EEAD4" />
+                <Stop offset="1" stopColor="#0B4F6C" />
               </LinearGradient>
             </Defs>
             <G rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`}>
@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
     width: SIZE,
     height: SIZE,
     transform: [{ perspective: 700 }, { rotateX: "52deg" }],
-    shadowColor: "#000000",
+    shadowColor: "#0F172A",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     elevation: 6,
   },

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
@@ -25,6 +25,26 @@ interface PaymentMethodSheetProps {
  */
 export function PaymentMethodSheet({ visible, plate, onSelect, onSkip, onClose }: PaymentMethodSheetProps) {
   const [useCieloTerminal, setUseCieloTerminal] = useState(false);
+  // Sem isso, dois toques rápidos em botões diferentes (ou no mesmo) antes do
+  // pai fechar o modal disparavam `onSelect`/`onSkip` duas vezes — finalizar
+  // o mesmo ticket duas vezes podia cobrar a maquininha Cielo em dobro.
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (visible) setHasSubmitted(false);
+  }, [visible]);
+
+  function handleSelect(method: PaymentMethod) {
+    if (hasSubmitted) return;
+    setHasSubmitted(true);
+    onSelect(method, useCieloTerminal);
+  }
+
+  function handleSkip() {
+    if (hasSubmitted) return;
+    setHasSubmitted(true);
+    onSkip();
+  }
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -44,8 +64,9 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onSkip, onClose }
             {PAYMENT_METHOD_ORDER.map((method) => (
               <Pressable
                 key={method}
-                onPress={() => onSelect(method, useCieloTerminal)}
-                style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
+                onPress={() => handleSelect(method)}
+                disabled={hasSubmitted}
+                style={({ pressed }) => [styles.option, pressed && styles.optionPressed, hasSubmitted && styles.optionDisabled]}
               >
                 <View style={styles.optionIcon}>
                   <Ionicons name={PAYMENT_METHOD_ICON[method]} size={20} color={ticketColors.textPrimary} />
@@ -56,7 +77,11 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onSkip, onClose }
             ))}
           </View>
 
-          <Pressable onPress={onSkip} style={({ pressed }) => [styles.skipButton, pressed && styles.optionPressed]}>
+          <Pressable
+            onPress={handleSkip}
+            disabled={hasSubmitted}
+            style={({ pressed }) => [styles.skipButton, pressed && styles.optionPressed, hasSubmitted && styles.optionDisabled]}
+          >
             <Text style={styles.skipLabel}>Confirmar saída sem informar</Text>
           </Pressable>
 
@@ -123,6 +148,9 @@ const styles = StyleSheet.create({
   },
   optionPressed: {
     backgroundColor: ticketColors.cardAlt,
+  },
+  optionDisabled: {
+    opacity: 0.5,
   },
   optionIcon: {
     width: 36,

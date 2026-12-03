@@ -8,13 +8,13 @@ import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 export type StatCardTone = "blue" | "violet" | "green" | "amber";
 
 // Nomes de tom mantidos iguais (todo call-site já usa "blue"/"violet"/
-// "green"/"amber") — só os valores de gradiente/ícone mudaram pro redesign,
-// cada um imitando o "ico" 3D da referência (gradiente + ícone escuro).
+// "green"/"amber") — só os valores de gradiente/ícone mudaram pro redesign
+// claro (família fria teal/esmeralda/índigo/azul-céu, sem dourado/laranja).
 const TONE_GRADIENTS: Record<StatCardTone, { colors: readonly [string, string]; fg: string }> = {
-  blue: { colors: ["#FFE09A", "#FF8A3D"], fg: "#2A1606" },
-  green: { colors: ["#9DF5CF", "#22B07D"], fg: "#05281A" },
-  violet: { colors: ["#D6C4FF", "#7C5CFF"], fg: "#170C3D" },
-  amber: { colors: ["#A5EEFF", "#2BB8E0"], fg: "#06232D" },
+  blue: { colors: ["#5EEAD4", "#0E7490"], fg: "#042F2E" },
+  green: { colors: ["#6EE7B7", "#059669"], fg: "#022C22" },
+  violet: { colors: ["#C7D2FE", "#6366F1"], fg: "#1E1B4B" },
+  amber: { colors: ["#BAE6FD", "#0284C7"], fg: "#0C4A6E" },
 };
 
 export interface StatCardTrend {

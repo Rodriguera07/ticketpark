@@ -446,6 +446,8 @@ export function DashboardScreen() {
                 carPeriodRate={config.carPeriodRate}
                 motorcyclePeriodRate={config.motorcyclePeriodRate}
                 periodDurationMinutes={config.periodDurationMinutes}
+                carRate={config.carRate}
+                motorcycleRate={config.motorcycleRate}
               />
             </View>
             <View style={styles.insightCell}>

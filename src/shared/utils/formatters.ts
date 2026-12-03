@@ -3,7 +3,7 @@ import { VehicleType } from "@/domain/entities/Ticket";
 const OLD_PLATE_REGEX = /^[A-Z]{3}[0-9]{4}$/;
 const MERCOSUL_PLATE_REGEX = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
 
-function normalizePlate(plate: string): string {
+export function normalizePlate(plate: string): string {
   return plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 

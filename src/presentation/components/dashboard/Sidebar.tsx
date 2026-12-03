@@ -112,8 +112,12 @@ export function Sidebar() {
                   ]}
                 >
                   {isActive && (
+                    // Fundo sólido pedido pelo brief (não gradiente) — os dois
+                    // stops iguais fazem o <LinearGradient> já existente
+                    // renderizar como preenchimento chapado, sem precisar
+                    // trocar o componente.
                     <LinearGradient
-                      colors={["#FFB5473A", "#FF7A3D0D"]}
+                      colors={[ticketColors.accent, ticketColors.accent]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={StyleSheet.absoluteFillObject}
@@ -122,7 +126,7 @@ export function Sidebar() {
                   <Ionicons
                     name={item.icon}
                     size={19}
-                    color={isActive ? ticketColors.accentAlt : isHovered ? ticketColors.textPrimary : ticketColors.textMuted}
+                    color={isActive ? "#FFFFFF" : isHovered ? ticketColors.textPrimary : ticketColors.textMuted}
                   />
                   <Text
                     style={[
@@ -289,12 +293,11 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
-  // Contorno de 1px simulando o "inset box-shadow" da referência (RN não tem
-  // sombra interna) — o preenchimento em gradiente é renderizado à parte via
-  // <LinearGradient> absoluta, por isso aqui só a borda.
+  // Sem borda no item ativo — o brief pede fundo sólido simples, sem
+  // "sombras pesadas"; o preenchimento (`LinearGradient` chapado acima) já
+  // basta como destaque.
   navItemActiveBorder: {
-    borderWidth: 1,
-    borderColor: "#FFB54748",
+    borderWidth: 0,
   },
   navItemHovered: {
     backgroundColor: ticketColors.grayBg,

@@ -15,6 +15,8 @@ interface PermanenceSimulatorCardProps {
   carPeriodRate: number;
   motorcyclePeriodRate: number;
   periodDurationMinutes: number;
+  carRate: number;
+  motorcycleRate: number;
 }
 
 /**
@@ -22,13 +24,19 @@ interface PermanenceSimulatorCardProps {
  * Ajustes, porque o operador precisa cotar as duas formas (diária fechada
  * e hora/minuto avulsos) independente de qual modelo está configurado hoje.
  * Por período reaproveita a tarifa de período já cadastrada (carPeriodRate/
- * motorcyclePeriodRate, independente da tarifa por hora); por hora/minuto o
- * valor é digitado na hora, já que esse modelo pode não ter tarifa salva.
+ * motorcyclePeriodRate, independente da tarifa por hora); por hora o valor
+ * também é um campo livre (o operador pode cotar qualquer cenário), mas
+ * mostra a tarifa por hora configurada como referência (carRate/
+ * motorcycleRate) — antes não exibia nada, então um valor digitado de
+ * cabeça podia divergir silenciosamente do que está em Ajustes. Por minuto
+ * continua livre: não existe uma tarifa "por minuto" cadastrada no sistema.
  */
 export function PermanenceSimulatorCard({
   carPeriodRate,
   motorcyclePeriodRate,
   periodDurationMinutes,
+  carRate,
+  motorcycleRate,
 }: PermanenceSimulatorCardProps) {
   const [mode, setMode] = useState<SimulationMode>("period");
 
@@ -45,6 +53,7 @@ export function PermanenceSimulatorCard({
   const hourlyTotal = hourlyRate * hourlyQty;
   const hourlyUnitLabel = hourlyUnit === "hour" ? "hora" : "minuto";
   const hourlyUnitLabelPlural = hourlyUnit === "hour" ? "horas" : "minutos";
+  const configuredHourlyRate = vehicleType === "car" ? carRate : motorcycleRate;
 
   return (
     <View style={styles.card}>
@@ -93,6 +102,15 @@ export function PermanenceSimulatorCard({
       ) : (
         <View style={styles.section}>
           <TicketSegmentedControl
+            value={vehicleType}
+            onChange={setVehicleType}
+            options={[
+              { value: "car", label: "Carro" },
+              { value: "motorcycle", label: "Moto" },
+            ]}
+          />
+
+          <TicketSegmentedControl
             value={hourlyUnit}
             onChange={setHourlyUnit}
             options={[
@@ -100,6 +118,13 @@ export function PermanenceSimulatorCard({
               { value: "minute", label: "Por minuto" },
             ]}
           />
+
+          {hourlyUnit === "hour" && (
+            <View style={styles.row}>
+              <Text style={styles.rowKey}>Tarifa por hora configurada</Text>
+              <Text style={styles.rowValue}>{CURRENCY_FORMATTER.format(configuredHourlyRate)}</Text>
+            </View>
+          )}
 
           <View style={styles.inputBlock}>
             <Text style={styles.inputLabel}>Valor por {hourlyUnitLabel} (R$)</Text>

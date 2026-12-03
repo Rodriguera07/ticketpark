@@ -693,6 +693,8 @@ export function AjustesScreen() {
                   carPeriodRate={draftConfig.carPeriodRate}
                   motorcyclePeriodRate={draftConfig.motorcyclePeriodRate}
                   periodDurationMinutes={draftConfig.periodDurationMinutes}
+                  carRate={draftConfig.carRate}
+                  motorcycleRate={draftConfig.motorcycleRate}
                 />
               </View>
             </View>
@@ -706,6 +708,8 @@ export function AjustesScreen() {
                   carPeriodRate={draftConfig.carPeriodRate}
                   motorcyclePeriodRate={draftConfig.motorcyclePeriodRate}
                   periodDurationMinutes={draftConfig.periodDurationMinutes}
+                  carRate={draftConfig.carRate}
+                  motorcycleRate={draftConfig.motorcycleRate}
                 />
               )}
               {showContaSection && contaCards}

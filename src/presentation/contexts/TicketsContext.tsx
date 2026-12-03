@@ -240,6 +240,13 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       if (!useCases) {
         throw new Error("Nenhuma conta autenticada para finalizar o atendimento.");
       }
+      // Guarda contra chamada reentrante pro MESMO ticket — sem isso, um duplo
+      // toque que escapasse da trava de UI (PaymentMethodSheet) ainda podia
+      // disparar dois finalize em paralelo pro mesmo id e, com useCieloTerminal,
+      // cobrar a maquininha duas vezes antes do primeiro terminar.
+      if (finalizingIds.includes(id)) {
+        throw new Error("Essa saída já está sendo finalizada.");
+      }
       // Acrescenta ao array em vez de substituir — chargeCieloSmartPayment pode ficar
       // até 2 minutos esperando a maquininha, então é real ter mais de um finalizeTicket
       // em andamento ao mesmo tempo (tickets diferentes). Um "setFinalizingIds([id])" aqui
@@ -316,7 +323,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         setFinalizingIds((current) => current.filter((finalizingId) => finalizingId !== id));
       }
     },
-    [useCases, refresh, config, tickets]
+    [useCases, refresh, config, tickets, finalizingIds]
   );
 
   const finalizeTickets = useCallback(

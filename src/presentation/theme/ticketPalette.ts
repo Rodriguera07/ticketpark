@@ -1,131 +1,138 @@
-// Paleta "Painel Noturno 3D" — redesign 2026-12: fundo escuro com glows
-// âmbar/ciano, cartões em gradiente navy, acentos em gradiente dourado→laranja,
-// elementos skeuomórficos. Substitui a paleta anterior ("Ouro Noturno": creme/
-// preto/dourado). As chaves são mantidas estáveis mesmo quando o significado
-// visual muda, pra não obrigar reescrever todos os imports em cascata pelo
-// app inteiro — só os VALORES trocaram aqui; quem consome `ticketColors.*`
-// sem mudança nenhuma já herda o tema novo.
+// Paleta "Oceânico/Esmeralda/Ardósia" — redesign 2026-12: fundo claro
+// (ardósia `#F1F5F9`), superfícies brancas, acento primário teal `#0B4F6C`
+// (gradiente de marca `#007791→#0B4F6C→#0F172A` só em destaques selecionados
+// e no hero do Login), acento positivo esmeralda `#10B981`. Substitui a
+// paleta anterior ("Painel Noturno 3D": fundo escuro, glows âmbar/ciano,
+// gradiente dourado→laranja). As chaves são mantidas estáveis mesmo quando o
+// significado visual muda, pra não obrigar reescrever todos os imports em
+// cascata pelo app inteiro — só os VALORES trocaram aqui; quem consome
+// `ticketColors.*` sem mudança nenhuma já herda o tema novo.
+//
+// Âmbar/violeta (amber*/violet*) são mantidos de propósito como cores
+// SEMÂNTICAS (aviso/categoria — LED do impressor, badge "vence em breve",
+// ícone de moto vs carro), não como parte da identidade visual decorativa —
+// "sem cores quentes" no brief se refere à marca/gráficos, não a esses
+// estados funcionais.
 //
 // Cores de 8 dígitos (#RRGGBBAA) são usadas de propósito pra valores que na
 // referência original eram `rgba(...)` — React Native aceita esse formato
 // nativamente, sem precisar de biblioteca extra.
 export const ticketColors = {
-  pageBackground: "#080B12",
-  card: "#141B2A",
+  pageBackground: "#F1F5F9",
+  card: "#FFFFFF",
   // Fim do gradiente vertical do card (linear-gradient(180deg, card, cardGradientEnd))
   // — usar junto de `card` em componentes que aplicam LinearGradient; quem só
   // usa `card` como cor sólida continua funcionando (fica no tom mais claro).
-  cardGradientEnd: "#0E1420",
-  cardAlt: "#1A2232",
+  cardGradientEnd: "#F8FAFC",
+  cardAlt: "#F8FAFC",
   // Cor por trás do "recorte" de bilhete em cards decorativos — precisa
   // bater com o fundo da página pra o entalhe parecer transparente.
-  notch: "#080B12",
+  notch: "#F1F5F9",
 
   // Texto que fica direto sobre o pageBackground (fora dos cards), como
   // títulos de tela.
-  pageTitle: "#EEF1F7",
-  pageTitleMuted: "#A3ADC2",
+  pageTitle: "#0F172A",
+  pageTitleMuted: "#64748B",
 
   // Acento principal: botões primários usam um gradiente de 3 pontas
-  // (accentGradientStart→Mid→End) via expo-linear-gradient; `accent` sozinho
-  // é o tom médio, usado onde só uma cor sólida é possível (ex: ícones,
-  // bordas, texto de destaque). Saturação subida em 2026-12 (o primeiro tom
-  // ficava claro/pastel demais no botão "Entrar no painel" — pediu mais
-  // peso visual).
-  accent: "#FF9100",
-  accentGradientStart: "#FFC247",
-  accentGradientMid: "#FF9100",
-  accentGradientEnd: "#FF5A1A",
-  // Dourado claro — chips/destaques secundários e hover de borda de card.
-  accentAlt: "#FFD27A",
-  // Texto sobre o gradiente primário (fundo claro/dourado) precisa de texto
-  // escuro, não branco.
-  accentText: "#1B1206",
-  // Fundo translúcido dourado — usado em chips/realces sutis (ex: vaga
+  // (accentGradientStart→Mid→End, trio de marca) via expo-linear-gradient;
+  // `accent` sozinho é o tom médio, usado onde só uma cor sólida é possível
+  // (ex: ícones, bordas, texto de destaque).
+  accent: "#0B4F6C",
+  accentGradientStart: "#007791",
+  accentGradientMid: "#0B4F6C",
+  accentGradientEnd: "#0F172A",
+  // Teal claro — chips/destaques secundários e hover de borda de card.
+  accentAlt: "#5EEAD4",
+  // Texto sobre o gradiente primário (fundo teal/navy escuro) precisa de
+  // texto claro, não escuro.
+  accentText: "#FFFFFF",
+  // Fundo translúcido teal — usado em chips/realces sutis (ex: vaga
   // selecionada, caixa de "vaga sugerida").
-  accentMuted: "#FFD27A24",
+  accentMuted: "#0B4F6C1F",
 
-  // Card escuro de contraste (ex: TodaySummaryCard) — mais escuro que `card`,
-  // pensado pra ficar por cima do fundo já escuro sem se confundir com ele.
-  navy: "#111827",
-  navyText: "#EEF1F7",
+  // Card escuro de contraste (ex: TodaySummaryCard, Toast) — deliberadamente
+  // mais escuro que `card`, pensado pra se destacar sobre o fundo claro sem
+  // se confundir com os cards brancos comuns.
+  navy: "#0F172A",
+  navyText: "#F8FAFC",
 
   // Acento "moto" (ciano) — usado em blocos/legendas que distinguem moto de
-  // carro (LotMap3D, legendas de mapa do pátio).
+  // carro (LotMap3D, legendas de mapa do pátio). Já era um tom frio/oceânico;
+  // mantido como está.
   motoAccentStart: "#A5EEFF",
   motoAccentEnd: "#2BB8E0",
   // Fundo translúcido ciano — equivalente a `accentMuted`, pro selo/stub de
   // moto nos cards de veículo (ticket do pátio).
   motoMuted: "#2BB8E024",
 
-  // Sucesso/perigo nos tons já pensados pra contraste AA sobre fundo escuro
-  // (textos/ícones com significado) — ver auditoria Lighthouse de 2026-12
-  // para o motivo de existirem tons "Strong" separados dos tons "vivos" de
-  // uso só gráfico (pontinho de status, ícone sem texto).
-  green: "#34D399",
-  greenStrong: "#6EE7B7",
-  greenBg: "#123A2C",
-  amber: "#FFB547",
-  amberStrong: "#FFD27A",
-  amberBg: "#2A1F10",
-  violet: "#A78BFA",
-  violetBg: "#170C3D",
+  // Sucesso/aviso/perigo com contraste AA sobre fundo claro. `green` é o tom
+  // vivo (pontinho de status, ícone sem texto), `greenStrong` é o tom com
+  // contraste real pra texto/ícone com significado, `greenBg` é o fundo do
+  // badge — mapeados 1:1 pro badge "vaga livre"/"pago" pedido no brief.
+  green: "#10B981",
+  greenStrong: "#065F46",
+  greenBg: "#ECFDF5",
+  // Âmbar semântico (aviso/pendente — LED do impressor, "vence em breve"),
+  // não decorativo.
+  amber: "#F59E0B",
+  amberStrong: "#92400E",
+  amberBg: "#FFFBEB",
+  // Violeta semântico (categoria "moto" em paineis de reserva), não decorativo.
+  violet: "#7C3AED",
+  violetBg: "#EDE9FE",
 
-  grayBg: "#0E1420",
-  line: "#FFFFFF12",
+  grayBg: "#F1F5F9",
+  line: "#E2E8F0",
 
-  textPrimary: "#EEF1F7",
-  textMuted: "#A3ADC2",
-  textFaint: "#8792A8",
+  textPrimary: "#0F172A",
+  textMuted: "#64748B",
+  textFaint: "#94A3B8",
   // Rótulo mono em caixa alta (ex: "AO VIVO", "AGORA") — tom mais apagado
   // que textFaint, só pra esses rótulos decorativos.
-  textLabel: "#7F8AA0",
+  textLabel: "#64748B",
 
-  inputBackground: "#0A0F18",
-  inputBorder: "#FFFFFF17",
-  tabTrack: "#0A0F18",
-  link: "#FFC864",
-  // Radix red11 trocado pelo tom de perigo do redesign — mesma função
-  // (texto/ícone de erro com significado sobre fundo escuro). Deliberadamente
-  // suave (não serve pra preencher botão sólido — fica desbotado; ver
-  // dangerSolid pra isso).
-  danger: "#FCA5A5",
-  dangerBg: "#F8717114",
+  inputBackground: "#F8FAFC",
+  inputBorder: "#E2E8F0",
+  tabTrack: "#E2E8F0",
+  link: "#0B4F6C",
+  // Tom de perigo pensado pra contraste sobre fundo claro (texto/ícone com
+  // significado). Deliberadamente não tão escuro quanto dangerSolid — ver
+  // dangerSolid pra botões sólidos de ação destrutiva.
+  danger: "#DC2626",
+  dangerBg: "#FEF2F2",
   // Vermelho vivo pra BOTÕES sólidos de ação destrutiva (Sair da conta,
-  // Excluir conta, Cancelar check-in/reserva) — `danger` acima é pálido de
-  // propósito (pensado pra texto/ícone sobre fundo escuro) e ficava
-  // "desbotado" demais quando usado como preenchimento de botão inteiro.
+  // Excluir conta, Cancelar check-in/reserva).
   dangerSolid: "#EF4444",
   dangerSolidText: "#FFFFFF",
-  footerText: "#8792A8",
+  footerText: "#94A3B8",
 
   // Bordas/sombras reaproveitadas em vários cards — nomeadas pra não
-  // repetir o mesmo literal rgba em cada componente novo.
-  cardBorder: "#FFFFFF12",
-  cardBorderHover: "#FFB5474D",
-  focusRing: "#FFB54726",
+  // repetir o mesmo literal em cada componente novo.
+  cardBorder: "#E2E8F0",
+  cardBorderHover: "#0B4F6C4D",
+  focusRing: "#0B4F6C26",
 
-  // Gradiente da sidebar (linear-gradient(180deg, sidebarGradientStart, sidebarGradientEnd)).
-  sidebarGradientStart: "#0E131F",
-  sidebarGradientEnd: "#0A0E17",
-
-  // Glows decorativos do fundo da página (radial-gradients na referência) —
-  // usados como stops de LinearGradient em overlays decorativos pontuais,
-  // não como cor de fundo sólida.
-  glowOrange: "#FF963C1A",
-  glowCyan: "#2BB8E00F",
+  // Fundo da sidebar (linear-gradient(180deg, sidebarGradientStart, sidebarGradientEnd))
+  // — mesmo valor nos dois stops de propósito: o brief pede fundo branco
+  // chapado, não gradiente; manter os dois stops iguais faz o componente
+  // `LinearGradient` existente renderizar como branco sólido sem precisar
+  // trocar pra um `View` comum.
+  sidebarGradientStart: "#FFFFFF",
+  sidebarGradientEnd: "#FFFFFF",
 } as const;
 
 // Sombra padrão dos cartões do painel — RN só aceita uma camada de sombra
-// (iOS shadowOffset/Opacity/Radius; `elevation` cobre o Android), por isso
-// a sombra de destaque interno (inset) da referência não é replicada aqui,
-// só a sombra externa grande e suave.
+// (iOS shadowOffset/Opacity/Radius; `elevation` cobre o Android). Opacidade
+// bem mais baixa que no tema escuro (0.55 lá) porque aqui a sombra cai sobre
+// cards brancos num fundo claro — a mesma opacidade pesada viraria um halo
+// preto visível em vez de elevação sutil.
 export const cardShadow = {
-  shadowColor: "#000000",
-  shadowOffset: { width: 0, height: 16 },
-  shadowOpacity: 0.55,
-  shadowRadius: 32,
-  elevation: 8,
+  shadowColor: "#0F172A",
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.08,
+  shadowRadius: 24,
+  elevation: 3,
 } as const;
 
 export const radius = {
@@ -136,12 +143,11 @@ export const radius = {
   full: 999,
 } as const;
 
-// Gradiente de fundo da página — aproximação em gradiente linear dos dois
-// radial-gradients (glow âmbar/ciano) + base #080B12 da referência; RN não
-// tem radial-gradient nativo multi-stop barato o bastante pra repetir em
-// toda tela, então o "esquentar" de canto que a referência faz com radial
-// fica, aqui, num gradiente diagonal sutil na mesma direção.
-export const PAGE_GRADIENT_COLORS = ["#0B0E16", "#080B12", "#140E08"] as const;
+// Gradiente de fundo da página — chapado (3 stops iguais) no novo tema: o
+// brief pede fundo liso `#F1F5F9`, sem glow âmbar/ciano. Mantido como
+// gradiente (em vez de cor sólida) só pra não precisar mudar a assinatura de
+// `PageBackground.tsx`, que já espera um array de cores/locations.
+export const PAGE_GRADIENT_COLORS = ["#F1F5F9", "#F1F5F9", "#F1F5F9"] as const;
 export const PAGE_GRADIENT_LOCATIONS = [0, 0.55, 1] as const;
 export const PAGE_GRADIENT_START = { x: 0.1, y: 0 };
 export const PAGE_GRADIENT_END = { x: 0.9, y: 1 };

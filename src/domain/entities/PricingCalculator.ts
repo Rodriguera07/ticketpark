@@ -28,6 +28,16 @@ export interface PricingBreakdown {
 
 const HOURLY_BASE_DURATION_MINUTES = 60;
 
+// Dinheiro em ponto flutuante acumula erro de representação binária (ex.:
+// 10.1 * 3 === 30.299999999999997) — sem arredondar pra centavos aqui, esse
+// valor quebrado seria o que vai pro ticket salvo, pro comprovante e pros
+// somatórios de relatório. `Number.EPSILON` corrige o caso de borda em que o
+// próprio arredondamento de ponto flutuante empurra um valor "quase inteiro"
+// (ex.: 1.005) pro lado errado antes do `Math.round`.
+function roundToCents(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 /**
  * Calcula o valor final de um ticket na saída. A tolerância só adia o
  * início da cobrança de excedente — uma vez ultrapassada, o excedente é
@@ -68,13 +78,19 @@ export function calculateTicketAmount(
         ? config.carPeriodRate
         : config.motorcyclePeriodRate;
   const additionalRate = vehicleType === "car" ? config.carAdditionalRate : config.motorcycleAdditionalRate;
-  const additionalAmount = additionalUnits * additionalRate;
+
+  // Arredonda base e adicional ANTES de somar — garante que o total exibido
+  // sempre bate com a soma das duas parcelas exibidas separadamente no
+  // comprovante (em vez de arredondar só o total e deixar as parcelas
+  // "quebradas" por baixo).
+  const roundedBaseAmount = roundToCents(baseAmount);
+  const roundedAdditionalAmount = roundToCents(additionalUnits * additionalRate);
 
   return {
     billingMode,
-    baseAmount,
-    additionalAmount,
-    totalAmount: baseAmount + additionalAmount,
+    baseAmount: roundedBaseAmount,
+    additionalAmount: roundedAdditionalAmount,
+    totalAmount: roundToCents(roundedBaseAmount + roundedAdditionalAmount),
     billedMinutes,
     additionalUnits,
   };

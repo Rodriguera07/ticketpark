@@ -7,24 +7,22 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import {
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_700Bold,
-  BricolageGrotesque_800ExtraBold,
-} from "@expo-google-fonts/bricolage-grotesque";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
-import { IBMPlexMono_400Regular, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from "@expo-google-fonts/ibm-plex-mono";
+import {
+  JetBrainsMono_400Regular,
+  JetBrainsMono_500Medium,
+  JetBrainsMono_600SemiBold,
+} from "@expo-google-fonts/jetbrains-mono";
 
-// Redesign 2026-12 ("Painel Noturno 3D"): 3 famílias com papel fixo —
-// Bricolage Grotesque pra títulos/números grandes, Inter pro corpo, IBM Plex
-// Mono pra placas/horários/valores/rótulos em caixa alta. Plus Jakarta Sans
-// (tema anterior) continua carregada só até a última tela ser migrada —
-// remover a dependência fica pra depois que nenhuma tela mais usar `fontFamily()`
-// bruto (ver comentário em `fontFamily` abaixo).
+// Redesign 2026-12 ("Oceânico/Esmeralda/Ardósia"): 3 famílias com papel fixo —
+// Plus Jakarta Sans pra títulos/marca, Inter pro corpo, JetBrains Mono pra
+// placas/valores/CNPJ/horários (substitui Bricolage Grotesque + IBM Plex Mono
+// do redesign escuro anterior — nenhuma tela referenciava essas duas fontes
+// diretamente, só via titleFont()/monoFont(), então a troca é só aqui).
 export const TITLE_FONT_WEIGHTS = {
-  medium: "BricolageGrotesque_500Medium",
-  bold: "BricolageGrotesque_700Bold",
-  extrabold: "BricolageGrotesque_800ExtraBold",
+  medium: "PlusJakartaSans_500Medium",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
 } as const;
 
 export const BODY_FONT_WEIGHTS = {
@@ -35,9 +33,9 @@ export const BODY_FONT_WEIGHTS = {
 } as const;
 
 export const MONO_FONT_WEIGHTS = {
-  regular: "IBMPlexMono_400Regular",
-  medium: "IBMPlexMono_500Medium",
-  semibold: "IBMPlexMono_600SemiBold",
+  regular: "JetBrainsMono_400Regular",
+  medium: "JetBrainsMono_500Medium",
+  semibold: "JetBrainsMono_600SemiBold",
 } as const;
 
 // Tema anterior — mantido só como fallback de `fontFamily()` (ver abaixo).
@@ -100,15 +98,12 @@ export function useAppFonts() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_700Bold,
-    BricolageGrotesque_800ExtraBold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    IBMPlexMono_400Regular,
-    IBMPlexMono_500Medium,
-    IBMPlexMono_600SemiBold,
+    JetBrainsMono_400Regular,
+    JetBrainsMono_500Medium,
+    JetBrainsMono_600SemiBold,
   });
 }
