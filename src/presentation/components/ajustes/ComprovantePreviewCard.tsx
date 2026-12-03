@@ -42,6 +42,7 @@ export function ComprovantePreviewCard({ config }: { config: ParkingConfig }) {
         billingMode: breakdown.billingMode,
         baseAmount: breakdown.baseAmount,
         additionalAmount: breakdown.additionalAmount,
+        additionalUnits: breakdown.additionalUnits,
         amount: breakdown.totalAmount,
       },
     });

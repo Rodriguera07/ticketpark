@@ -549,28 +549,42 @@ export interface ExitReceiptData {
   >;
   ticket: Pick<
     Ticket,
-    "plate" | "vehicleModel" | "vehicleType" | "entryTime" | "exitTime" | "billingMode" | "baseAmount" | "additionalAmount" | "amount"
+    | "plate"
+    | "vehicleModel"
+    | "vehicleType"
+    | "entryTime"
+    | "exitTime"
+    | "billingMode"
+    | "baseAmount"
+    | "additionalAmount"
+    | "additionalUnits"
+    | "amount"
   >;
 }
 
 /**
  * Detalhamento do valor na saída. No modo por hora mostra as horas cobradas
- * (1ª hora + excedente) e o excedente como "N h x R$ valor"; no modo por período
- * mostra base + adicional. A quantidade de unidades é deduzida do valor adicional
- * dividido pela tarifa — só é exibida quando a divisão é exata (numa reimpressão
- * após mudança de tarifa, mostra apenas o valor, sem inventar quantidade).
+ * (1ª hora + excedente) e o excedente como "N h x R$ valor"; no modo por
+ * período mostra base + adicional. A quantidade de unidades vem direto de
+ * `ticket.additionalUnits` (gravado no momento da saída, ver PricingCalculator
+ * e Ticket.additionalUnits) — NÃO é mais recalculada dividindo additionalAmount
+ * pela tarifa atual, porque isso podia (a) falhar por imprecisão de ponto
+ * flutuante mesmo sem nada ter mudado, ou (b) mostrar a quantidade errada numa
+ * reimpressão depois que a tarifa fosse editada em Ajustes. A tarifa exibida
+ * na linha "N x R$valor" também vem de volta (additional/units), não da
+ * config atual, pelo mesmo motivo — sempre bate com o que foi cobrado de
+ * verdade, mesmo que a tarifa tenha mudado desde então.
  */
 function buildExitBreakdownLines(
-  parking: Pick<ParkingConfig, "carAdditionalRate" | "motorcycleAdditionalRate" | "additionalChargeUnit">,
-  ticket: Pick<Ticket, "vehicleType" | "billingMode" | "baseAmount" | "additionalAmount">,
+  parking: Pick<ParkingConfig, "additionalChargeUnit">,
+  ticket: Pick<Ticket, "billingMode" | "baseAmount" | "additionalAmount" | "additionalUnits">,
   columns: number
 ): string[] {
   const isHourly = ticket.billingMode === "hourly";
   const base = ticket.baseAmount ?? 0;
   const additional = ticket.additionalAmount ?? 0;
-  const rate = ticket.vehicleType === "car" ? parking.carAdditionalRate : parking.motorcycleAdditionalRate;
-  const rawUnits = rate > 0 ? additional / rate : 0;
-  const units = Number.isInteger(rawUnits) ? rawUnits : null;
+  const units = ticket.additionalUnits && ticket.additionalUnits > 0 ? ticket.additionalUnits : null;
+  const rate = units !== null && additional > 0 ? additional / units : 0;
   const perHour = parking.additionalChargeUnit === "hour";
   const unitLabel = perHour ? "h" : "min";
 

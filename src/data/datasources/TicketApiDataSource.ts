@@ -116,6 +116,7 @@ export class TicketApiDataSource {
       billingMode: input.billingMode,
       baseAmount: null,
       additionalAmount: null,
+      additionalUnits: null,
       paymentMethod: null,
       cieloAuthCode: null,
       cieloTransactionCode: null,
@@ -159,6 +160,7 @@ export class TicketApiDataSource {
     ticket.billingMode = breakdown.billingMode;
     ticket.baseAmount = breakdown.baseAmount;
     ticket.additionalAmount = breakdown.additionalAmount;
+    ticket.additionalUnits = breakdown.additionalUnits;
     ticket.paymentMethod = paymentMethod;
     ticket.cieloAuthCode = cieloProof?.authCode ?? null;
     ticket.cieloTransactionCode = cieloProof?.transactionCode ?? null;
@@ -203,6 +205,7 @@ export class TicketApiDataSource {
       ticket.billingMode = breakdown.billingMode;
       ticket.baseAmount = breakdown.baseAmount;
       ticket.additionalAmount = breakdown.additionalAmount;
+      ticket.additionalUnits = breakdown.additionalUnits;
       ticket.paymentMethod = paymentMethod;
       ticket.cieloAuthCode = null;
       ticket.cieloTransactionCode = null;

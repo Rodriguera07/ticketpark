@@ -28,6 +28,18 @@ export interface Ticket {
   billingMode: BillingMode | null;
   baseAmount: number | null;
   additionalAmount: number | null;
+  // Quantidade exata de unidades excedentes (horas ou minutos, conforme
+  // ParkingConfig.additionalChargeUnit) já cobradas, vinda direto de
+  // PricingBreakdown.additionalUnits no momento da saída — existe pra não
+  // precisar RECALCULAR isso depois (dividindo additionalAmount pela tarifa
+  // atual) toda vez que o comprovante é exibido/reimpresso. Recalcular
+  // quebra de duas formas: (1) imprecisão de ponto flutuante pode fazer a
+  // divisão não dar um inteiro exato mesmo sem nada ter mudado, escondendo o
+  // detalhamento à toa; (2) se a tarifa for editada em Ajustes depois dessa
+  // saída, uma reimpressão recalcularia com a tarifa NOVA e mostraria a
+  // quantidade errada. Null só em tickets ativos (ainda sem saída) ou
+  // fechados antes desse campo existir.
+  additionalUnits: number | null;
   // Forma de pagamento escolhida pelo operador ao dar saída — só é conhecida
   // na finalização, por isso null enquanto o ticket está ativo.
   paymentMethod: PaymentMethod | null;
