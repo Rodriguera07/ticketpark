@@ -10,11 +10,14 @@ import { getRedis } from "./redis";
 export async function deleteAccountData(accountId: string, email: string): Promise<void> {
   await getRedis().del(
     `ticketpark:tickets:${accountId}`,
+    `ticketpark:tickets:${accountId}:version`,
     `ticketpark:reservations:${accountId}`,
+    `ticketpark:reservations:${accountId}:version`,
     `ticketpark:subscription:${accountId}`,
     `ticketpark:notifications:${accountId}`,
     `ticketpark:consent:${accountId}`,
     `ticketpark:parking-config:${accountId}`,
+    `ticketpark:parking-config:${accountId}:version`,
     `ticketpark:account-id:${accountId}`,
     `ticketpark:account:${email.trim().toLowerCase()}`
   );

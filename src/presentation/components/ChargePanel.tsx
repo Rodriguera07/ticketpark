@@ -55,6 +55,14 @@ export function ChargePanel({
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number | null>(null);
   const [pixExpired, setPixExpired] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Trava o disparo automático a UMA vez por instância do painel (CheckoutScreen
+  // remonta o componente via `key` quando planId/method mudam, então isso nunca
+  // precisa resetar manualmente). Sem essa trava, editar nome/CPF/e-mail depois do
+  // QR já gerado recriava `startPixCharge` (useCallback depende desses campos) e o
+  // efeito abaixo, que reage a essa identidade, disparava uma cobrança PIX NOVA a
+  // cada tecla digitada — substituindo silenciosamente o código que o cliente
+  // podia já estar vendo/copiando na tela.
+  const pixStartedRef = useRef(false);
 
   const cardNumberDigits = cardNumber.replace(/\D/g, "");
   const cardBrand = useMemo(() => detectCardBrand(cardNumberDigits), [cardNumberDigits]);
@@ -97,7 +105,10 @@ export function ChargePanel({
   }, [accountId, planId, payerName, payerCpfCnpj, payerEmail]);
 
   useEffect(() => {
-    if (method === "pix") startPixCharge();
+    if (method === "pix" && !pixStartedRef.current) {
+      pixStartedRef.current = true;
+      startPixCharge();
+    }
   }, [method, startPixCharge]);
 
   const handlePayWithCard = async () => {

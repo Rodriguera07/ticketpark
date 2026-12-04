@@ -2,10 +2,14 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
 import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
-import { getTickets, saveTickets, TicketValidationError } from "../lib/ticketStore";
-import { getReservations, saveReservations } from "../lib/reservationStore";
+import { getTicketsWithVersion, saveTickets, TicketValidationError, TicketVersionConflictError } from "../lib/ticketStore";
+import { getReservationsWithVersion, saveReservations, ReservationVersionConflictError } from "../lib/reservationStore";
 import { activateDueReservations } from "../lib/reservationActivation";
-import { getParkingConfig, saveParkingConfig } from "../lib/parkingConfigStore";
+import {
+  getParkingConfigWithVersion,
+  saveParkingConfig,
+  ParkingConfigVersionConflictError,
+} from "../lib/parkingConfigStore";
 
 const BLOCKED_MESSAGE = "Período gratuito encerrado. Assine para continuar usando o Go Ticket Park.";
 
@@ -23,8 +27,8 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
     if (!accountId) return;
 
     try {
-      const config = await getParkingConfig(accountId);
-      res.status(200).json({ config });
+      const { value: config, version } = await getParkingConfigWithVersion(accountId);
+      res.status(200).json({ config, version });
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as configurações" });
     }
@@ -32,18 +36,34 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === "POST") {
-    const { accountId: claimed, config } = (req.body ?? {}) as { accountId?: string; config?: unknown };
+    const { accountId: claimed, config, expectedVersion } = (req.body ?? {}) as {
+      accountId?: string;
+      config?: unknown;
+      expectedVersion?: number;
+    };
     if (!config || typeof config !== "object" || Array.isArray(config)) {
       res.status(400).json({ error: "Parâmetro 'config' é obrigatório" });
+      return;
+    }
+    if (typeof expectedVersion !== "number") {
+      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
       return;
     }
     const accountId = requireAuth(req, res, claimed ?? null);
     if (!accountId) return;
 
     try {
-      await saveParkingConfig(accountId, config as Record<string, unknown>);
-      res.status(200).json({ config });
+      const version = await saveParkingConfig(accountId, config as Record<string, unknown>, expectedVersion);
+      res.status(200).json({ config, version });
     } catch (error) {
+      if (error instanceof ParkingConfigVersionConflictError) {
+        res.status(409).json({
+          error: "A configuração foi alterada por outro dispositivo nesse meio tempo.",
+          config: error.currentValue,
+          version: error.currentVersion,
+        });
+        return;
+      }
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as configurações" });
     }
     return;
@@ -70,8 +90,8 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
 
     try {
       await activateDueReservations(accountId);
-      const reservations = await getReservations(accountId);
-      res.status(200).json({ reservations });
+      const { value: reservations, version } = await getReservationsWithVersion(accountId);
+      res.status(200).json({ reservations, version });
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as reservas" });
     }
@@ -79,9 +99,17 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === "POST") {
-    const { accountId: claimed, reservations } = (req.body ?? {}) as { accountId?: string; reservations?: unknown[] };
+    const { accountId: claimed, reservations, expectedVersion } = (req.body ?? {}) as {
+      accountId?: string;
+      reservations?: unknown[];
+      expectedVersion?: number;
+    };
     if (!Array.isArray(reservations)) {
       res.status(400).json({ error: "Parâmetro 'reservations' é obrigatório" });
+      return;
+    }
+    if (typeof expectedVersion !== "number") {
+      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
       return;
     }
     const accountId = requireAuth(req, res, claimed ?? null);
@@ -94,9 +122,17 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
-      await saveReservations(accountId, reservations);
-      res.status(200).json({ reservations });
+      const version = await saveReservations(accountId, reservations, expectedVersion);
+      res.status(200).json({ reservations, version });
     } catch (error) {
+      if (error instanceof ReservationVersionConflictError) {
+        res.status(409).json({
+          error: "As reservas foram alteradas por outro dispositivo nesse meio tempo.",
+          reservations: error.currentValue,
+          version: error.currentVersion,
+        });
+        return;
+      }
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as reservas" });
     }
     return;
@@ -134,8 +170,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // responder — é isso que faz o check-in "automático" acontecer sem
       // cron: toda vez que o painel é aberto/atualizado, o servidor confere.
       await activateDueReservations(accountId);
-      const tickets = await getTickets(accountId);
-      res.status(200).json({ tickets });
+      const { value: tickets, version } = await getTicketsWithVersion(accountId);
+      res.status(200).json({ tickets, version });
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar os veículos" });
     }
@@ -143,9 +179,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === "POST") {
-    const { accountId: claimed, tickets } = (req.body ?? {}) as { accountId?: string; tickets?: unknown[] };
+    const { accountId: claimed, tickets, expectedVersion } = (req.body ?? {}) as {
+      accountId?: string;
+      tickets?: unknown[];
+      expectedVersion?: number;
+    };
     if (!Array.isArray(tickets)) {
       res.status(400).json({ error: "Parâmetro 'tickets' é obrigatório" });
+      return;
+    }
+    if (typeof expectedVersion !== "number") {
+      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
       return;
     }
     const accountId = requireAuth(req, res, claimed ?? null);
@@ -158,11 +202,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
-      await saveTickets(accountId, tickets);
-      res.status(200).json({ tickets });
+      const version = await saveTickets(accountId, tickets, expectedVersion);
+      res.status(200).json({ tickets, version });
     } catch (error) {
       if (error instanceof TicketValidationError) {
         res.status(400).json({ error: error.message });
+        return;
+      }
+      if (error instanceof TicketVersionConflictError) {
+        res.status(409).json({
+          error: "A lista de veículos foi alterada por outro dispositivo nesse meio tempo.",
+          tickets: error.currentValue,
+          version: error.currentVersion,
+        });
         return;
       }
       res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar os veículos" });
