@@ -188,6 +188,7 @@ export class TicketApiDataSource {
         paymentMethod: null,
         cieloAuthCode: null,
         cieloTransactionCode: null,
+        chargedViaCieloTerminal: false,
       };
 
       return { tickets: [...tickets, ticket], result: ticket };
@@ -234,6 +235,9 @@ export class TicketApiDataSource {
         paymentMethod,
         cieloAuthCode: cieloProof?.authCode ?? null,
         cieloTransactionCode: cieloProof?.transactionCode ?? null,
+        // cieloProof só existe quando chargeCieloSmartPayment confirmou a cobrança
+        // de verdade (ver TicketsContext.finalizeTicket) — nunca um valor informativo.
+        chargedViaCieloTerminal: Boolean(cieloProof),
       };
 
       return {
@@ -281,6 +285,8 @@ export class TicketApiDataSource {
           paymentMethod,
           cieloAuthCode: null,
           cieloTransactionCode: null,
+          // Finalização em lote nunca aciona a maquininha (ver comentário da classe).
+          chargedViaCieloTerminal: false,
         };
         finalized.push(updated);
         return updated;

@@ -44,16 +44,23 @@ export interface Ticket {
   // na finalização, por isso null enquanto o ticket está ativo.
   paymentMethod: PaymentMethod | null;
   // Comprovante da transação devolvido pela maquininha Cielo Smart
-  // (CieloSmartCheckoutResult.authCode/cieloCode) quando a saída é paga em
-  // Pix/crédito/débito — null pra dinheiro (não passa pela maquininha) e
-  // enquanto o ticket está ativo. O servidor exige esses dois campos
-  // preenchidos pra aceitar uma saída paga em cartão/Pix (ver
-  // server/api/tickets.ts) — é o que fecha o bypass apontado pela
-  // certificação da Cielo (não dá pra fechar sem pelo menos apresentar um
-  // comprovante de transação), além de servir de referência pra contestação
-  // de chargeback.
+  // (CieloSmartCheckoutResult.authCode/cieloCode) — só preenchido quando
+  // chargedViaCieloTerminal (abaixo) é true. Null em qualquer outro caso:
+  // ticket ainda ativo, dinheiro, ou forma de pagamento "informativa" porque
+  // a cobrança foi feita por fora do app (decisão de produto confirmada —
+  // ver payment-method-optional). Serve de referência pra contestação de
+  // chargeback quando a maquininha foi mesmo usada.
   cieloAuthCode: string | null;
   cieloTransactionCode: string | null;
+  // true só quando a saída foi mesmo cobrada na maquininha Cielo Smart (ver
+  // TicketsContext.finalizeTicket, flag useCieloTerminal) e a cobrança foi
+  // confirmada antes de fechar o ticket. false para dinheiro e para saídas
+  // com pagamento combinado por fora do app. O servidor rejeita
+  // (TicketValidationError, ver server/lib/ticketStore.ts) qualquer ticket
+  // fechado com chargedViaCieloTerminal true mas sem cieloAuthCode/
+  // cieloTransactionCode — é isso que de fato fecha o bypass apontado pela
+  // certificação da Cielo (antes, nada impedia salvar esse estado).
+  chargedViaCieloTerminal: boolean;
 }
 
 export interface DashboardOverview {
