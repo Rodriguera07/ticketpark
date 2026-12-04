@@ -144,9 +144,17 @@ export function AuthScreen() {
     }
     setGeneralError(null);
     setGoogleSubmitting(true);
-    const result = await googleSignIn.promptAsync();
-    if (result.type !== "success") {
+    try {
+      const result = await googleSignIn.promptAsync();
+      if (result.type !== "success") {
+        setGoogleSubmitting(false);
+      }
+    } catch (error) {
+      // Sem o try/catch, uma falha ao abrir a tela de login do Google (sem
+      // navegador disponível, erro nativo pontual etc.) deixava o botão preso
+      // desabilitado com o spinner girando até a tela ser desmontada/remontada.
       setGoogleSubmitting(false);
+      setGeneralError(error instanceof Error ? error.message : "Não foi possível abrir o login do Google. Tente novamente.");
     }
   }
 

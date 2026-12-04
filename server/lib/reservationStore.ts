@@ -1,4 +1,4 @@
-import { casSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
+import { casSet, forceSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
 
 function keyFor(accountId: string): string {
   return `ticketpark:reservations:${accountId}`;
@@ -28,10 +28,15 @@ export async function getReservations(accountId: string): Promise<unknown[]> {
   return (await getReservationsWithVersion(accountId)).value;
 }
 
+// expectedVersion ausente = cliente legado (ver ticketStore.saveTickets) — grava
+// sem checar versão pra não quebrar app mobile já instalado.
 export async function saveReservations(
   accountId: string,
   reservations: unknown[],
-  expectedVersion: number
+  expectedVersion?: number
 ): Promise<number> {
+  if (expectedVersion === undefined) {
+    return forceSet<unknown[]>(keyFor(accountId), versionKeyFor(accountId), reservations);
+  }
   return casSet<unknown[]>(keyFor(accountId), versionKeyFor(accountId), expectedVersion, reservations, []);
 }

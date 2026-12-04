@@ -44,6 +44,10 @@ export function ComprovantePreviewCard({ config }: { config: ParkingConfig }) {
         additionalAmount: breakdown.additionalAmount,
         additionalUnits: breakdown.additionalUnits,
         amount: breakdown.totalAmount,
+        // Amostra ilustrativa, sem saída de verdade — nenhuma forma de
+        // pagamento informada, então a linha "Pagamento" não aparece.
+        paymentMethod: null,
+        chargedViaCieloTerminal: false,
       },
     });
   }, [config]);

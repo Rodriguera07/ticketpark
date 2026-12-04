@@ -432,6 +432,21 @@ function rowAligned(label: string, value: string, columns: number): string {
   return `${label}\n${" ".repeat(columns - clipped.length)}${clipped}`;
 }
 
+/**
+ * Rótulo da forma de pagamento já distinguindo cobrança confirmada na
+ * maquininha Cielo Smart de pagamento combinado por fora do app — os dois
+ * casos gravam o mesmo `paymentMethod`, só `chargedViaCieloTerminal` muda
+ * (ver Ticket.ts). Sem essa distinção no texto, um comprovante/relatório não
+ * dava nenhuma trilha de auditoria real entre os dois.
+ */
+export function paymentMethodDisplay(method: Ticket["paymentMethod"], chargedViaCieloTerminal: boolean): string {
+  if (!method) return "-";
+  const label = PAYMENT_METHOD_LABEL[method];
+  if (chargedViaCieloTerminal) return `${label} (maquininha Cielo)`;
+  if (method === "cash") return label;
+  return `${label} (cobrado por fora)`;
+}
+
 /** dd/MM/aa HH:mm — mais curto que formatDateTime, cabe em 24 colunas ao lado do rótulo. */
 function shortDateTime(iso: string): string {
   const d = new Date(iso);
@@ -559,6 +574,8 @@ export interface ExitReceiptData {
     | "additionalAmount"
     | "additionalUnits"
     | "amount"
+    | "paymentMethod"
+    | "chargedViaCieloTerminal"
   >;
 }
 
@@ -629,6 +646,9 @@ export function buildExitReceiptText(data: ExitReceiptData, width: PrinterPaperW
     ...(parking.showBreakdownOnReceipt ? buildExitBreakdownLines(parking, ticket, columns) : []),
     divider(columns),
     rowAligned("TOTAL", CURRENCY_FORMATTER.format(ticket.amount ?? 0), columns),
+    ...(ticket.paymentMethod
+      ? [rowAligned("Pagamento", paymentMethodDisplay(ticket.paymentMethod, ticket.chargedViaCieloTerminal), columns)]
+      : []),
     divider(columns),
     centerLine(parking.footerMessage, columns),
   ];
@@ -765,9 +785,10 @@ export function buildPeriodReportText(
             row("Placa: ", `${formatPlate(exit.plate)}  ${formatDateTime(exit.entryTime)}`, columns),
             row(
               "  → ",
-              `${formatDateTime(exit.exitTime)}  ${CURRENCY_FORMATTER.format(exit.amount)}  ${
-                exit.paymentMethod ? PAYMENT_METHOD_LABEL[exit.paymentMethod] : "-"
-              }`,
+              `${formatDateTime(exit.exitTime)}  ${CURRENCY_FORMATTER.format(exit.amount)}  ${paymentMethodDisplay(
+                exit.paymentMethod,
+                exit.chargedViaCieloTerminal
+              )}`,
               columns
             ),
           ]),

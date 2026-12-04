@@ -83,9 +83,14 @@ async function handleAcceptConsent(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    // Mesmo motivo do register.ts: a versão GRAVADA é sempre a constante do
+    // servidor, nunca o valor enviado pelo cliente — só exige que ele mande
+    // algo não-vazio (sinal de que passou pela tela de aceite). Um bundle
+    // desatualizado que mandasse uma versão errada aqui também cairia no
+    // mesmo loop de "aceitar de novo" que o register.ts tinha.
     await addConsentRecord(accountId, {
       accountId,
-      version,
+      version: PRIVACY_POLICY_VERSION,
       acceptedAt: new Date().toISOString(),
       source: "retroactive",
     });

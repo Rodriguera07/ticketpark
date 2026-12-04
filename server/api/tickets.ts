@@ -45,15 +45,18 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "Parâmetro 'config' é obrigatório" });
       return;
     }
-    if (typeof expectedVersion !== "number") {
-      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
-      return;
-    }
     const accountId = requireAuth(req, res, claimed ?? null);
     if (!accountId) return;
 
+    // expectedVersion ausente = cliente legado (app mobile já instalado antes
+    // do lock otimista existir) — grava sem checar versão em vez de rejeitar
+    // a requisição (ver saveParkingConfig/forceSet).
     try {
-      const version = await saveParkingConfig(accountId, config as Record<string, unknown>, expectedVersion);
+      const version = await saveParkingConfig(
+        accountId,
+        config as Record<string, unknown>,
+        typeof expectedVersion === "number" ? expectedVersion : undefined
+      );
       res.status(200).json({ config, version });
     } catch (error) {
       if (error instanceof ParkingConfigVersionConflictError) {
@@ -108,10 +111,6 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "Parâmetro 'reservations' é obrigatório" });
       return;
     }
-    if (typeof expectedVersion !== "number") {
-      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
-      return;
-    }
     const accountId = requireAuth(req, res, claimed ?? null);
     if (!accountId) return;
 
@@ -121,8 +120,14 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
+    // expectedVersion ausente = cliente legado — grava sem checar versão (ver
+    // saveReservations/forceSet).
     try {
-      const version = await saveReservations(accountId, reservations, expectedVersion);
+      const version = await saveReservations(
+        accountId,
+        reservations,
+        typeof expectedVersion === "number" ? expectedVersion : undefined
+      );
       res.status(200).json({ reservations, version });
     } catch (error) {
       if (error instanceof ReservationVersionConflictError) {
@@ -188,10 +193,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(400).json({ error: "Parâmetro 'tickets' é obrigatório" });
       return;
     }
-    if (typeof expectedVersion !== "number") {
-      res.status(400).json({ error: "Parâmetro 'expectedVersion' é obrigatório" });
-      return;
-    }
     const accountId = requireAuth(req, res, claimed ?? null);
     if (!accountId) return;
 
@@ -201,8 +202,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
+    // expectedVersion ausente = cliente legado (app mobile já instalado antes
+    // do lock otimista existir, nunca manda esse campo) — grava sem checar
+    // versão, exatamente como o servidor fazia antes do lock (ver saveTickets/
+    // forceSet). Sem isso, todo app já publicado pararia de registrar
+    // entrada/saída até ser atualizado via loja.
     try {
-      const version = await saveTickets(accountId, tickets, expectedVersion);
+      const version = await saveTickets(
+        accountId,
+        tickets,
+        typeof expectedVersion === "number" ? expectedVersion : undefined
+      );
       res.status(200).json({ tickets, version });
     } catch (error) {
       if (error instanceof TicketValidationError) {

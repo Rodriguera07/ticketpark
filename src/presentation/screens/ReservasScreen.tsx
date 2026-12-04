@@ -294,13 +294,20 @@ export function ReservasScreen() {
   };
 
   const handleCreate = async () => {
-    await createReservation({
-      plate,
-      vehicleModel: model.trim() || undefined,
-      vehicleType,
-      scheduledDate: toDateOnly(scheduledDate),
-    });
-    resetForm();
+    try {
+      await createReservation({
+        plate,
+        vehicleModel: model.trim() || undefined,
+        vehicleType,
+        scheduledDate: toDateOnly(scheduledDate),
+      });
+      resetForm();
+    } catch (error) {
+      // Sem isso, uma reserva rejeitada (placa já ativa no pátio, ou já
+      // reservada nesse dia — ver CreateReservationUseCase) falhava em
+      // silêncio: o formulário continuava aberto sem nenhum aviso do motivo.
+      showToast(error instanceof Error ? error.message : "Não foi possível criar a reserva.", "error");
+    }
   };
 
   const handleCancel = (reservation: Reservation) => {
@@ -311,7 +318,14 @@ export function ReservasScreen() {
     if (!cancelingReservation) return;
     const removed = cancelingReservation;
     setCancelingReservation(null);
-    await cancelReservation(removed.id);
+    try {
+      await cancelReservation(removed.id);
+    } catch (error) {
+      // Sem isso, uma falha aqui (rede, conflito de versão) ficava em
+      // silêncio — o botão simplesmente não fazia nada visível.
+      showToast(error instanceof Error ? error.message : "Não foi possível excluir a reserva.", "error");
+      return;
+    }
     showToast(`Reserva de ${formatPlate(removed.plate)} excluída`, "success", {
       label: "Desfazer",
       // Recria a reserva com os mesmos dados — não é um "desfazer" de
@@ -323,7 +337,15 @@ export function ReservasScreen() {
           vehicleModel: removed.vehicleModel,
           vehicleType: removed.vehicleType,
           scheduledDate: removed.scheduledDate,
-        }).catch(() => {});
+        }).catch((error) => {
+          // Sem isso, a exclusão original (que deu certo) somada a uma falha
+          // silenciosa aqui deixava o operador crente que o "desfazer"
+          // funcionou, com a reserva perdida de verdade.
+          showToast(
+            error instanceof Error ? error.message : "Não foi possível desfazer a exclusão da reserva.",
+            "error"
+          );
+        });
       },
     });
   };

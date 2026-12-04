@@ -220,7 +220,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       }
       setRegistering(true);
       try {
-        const ticket = await useCases.registerVehicleEntryUseCase.execute(input);
+        const ticket = await useCases.registerVehicleEntryUseCase.execute(input, config.totalSpots);
         // Insere o ticket na lista local na hora, sem esperar o refresh — igual ao
         // finalizeTicket abaixo. As estatísticas agregadas (faturamento, contagem de
         // entradas etc.) sincronizam em segundo plano, sem bloquear o operador pra
@@ -232,7 +232,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         setRegistering(false);
       }
     },
-    [useCases, refresh]
+    [useCases, refresh, config.totalSpots]
   );
 
   const finalizeTicket = useCallback(

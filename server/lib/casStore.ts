@@ -35,11 +35,27 @@ redis.call('SET', KEYS[2], newVersion)
 return {'OK', newVersion, ''}
 `;
 
+// Overwrite incondicional (sem checar versão) — existe só pra atender clientes
+// que nunca viram o protocolo de `expectedVersion` (apps mobile já instalados
+// antes deste lock otimista existir, que não mandam esse campo). Ainda assim
+// bumpa a versão, pra ficar consistente com o que um cliente atualizado lerá
+// depois. Ver `forceSet`/uso em ticketStore.ts etc.
+const FORCE_SCRIPT = `
+local version = redis.call('GET', KEYS[2])
+if version == false then version = '0' end
+local newVersion = tostring(tonumber(version) + 1)
+redis.call('SET', KEYS[1], ARGV[1])
+redis.call('SET', KEYS[2], newVersion)
+return newVersion
+`;
+
 type ReadScriptResult = [string | number, unknown];
 type CasScriptResult = [string, string | number, unknown];
+type ForceScriptResult = string | number;
 
 let readScript: { exec(keys: string[], args: string[]): Promise<ReadScriptResult> } | null = null;
 let casScript: { exec(keys: string[], args: string[]): Promise<CasScriptResult> } | null = null;
+let forceScript: { exec(keys: string[], args: string[]): Promise<ForceScriptResult> } | null = null;
 
 function getReadScript() {
   if (!readScript) readScript = getRedis().createScript<ReadScriptResult>(READ_SCRIPT);
@@ -49,6 +65,11 @@ function getReadScript() {
 function getCasScript() {
   if (!casScript) casScript = getRedis().createScript<CasScriptResult>(CAS_SCRIPT);
   return casScript;
+}
+
+function getForceScript() {
+  if (!forceScript) forceScript = getRedis().createScript<ForceScriptResult>(FORCE_SCRIPT);
+  return forceScript;
 }
 
 /**
@@ -107,5 +128,12 @@ export async function casSet<T>(
   if (ok !== "OK") {
     throw new VersionConflictError<T>(Number(version), decodeValue<T>(data, fallback));
   }
+  return Number(version);
+}
+
+/** Overwrite incondicional — ver comentário de FORCE_SCRIPT. Usado só quando não há
+ * `expectedVersion` (cliente legado); clientes atualizados sempre passam por `casSet`. */
+export async function forceSet<T>(dataKey: string, versionKey: string, value: T): Promise<number> {
+  const version = await getForceScript().exec([dataKey, versionKey], [JSON.stringify(value)]);
   return Number(version);
 }

@@ -1,7 +1,7 @@
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { PeriodReport } from "@/domain/entities/Report";
-import { PrinterPaperWidth } from "@/data/services/PrintService";
+import { PrinterPaperWidth, paymentMethodDisplay } from "@/data/services/PrintService";
 import { ticketColors } from "@/presentation/theme/ticketPalette";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
@@ -153,7 +153,7 @@ export function ReportReceiptPreview({
                 </View>
                 <Text style={styles.exitMeta}>
                   {formatDateTime(exit.entryTime)} → {formatDateTime(exit.exitTime)} ·{" "}
-                  {exit.paymentMethod ? PAYMENT_METHOD_LABEL[exit.paymentMethod] : "-"}
+                  {paymentMethodDisplay(exit.paymentMethod, exit.chargedViaCieloTerminal)}
                 </Text>
               </View>
             ))}

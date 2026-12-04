@@ -31,7 +31,15 @@ export function PaymentMethodSheet({ visible, plate, onSelect, onSkip, onClose }
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
   useEffect(() => {
-    if (visible) setHasSubmitted(false);
+    // Sem resetar useCieloTerminal também, o switch "cobrar na maquininha"
+    // ficava ligado de um veículo pro próximo se o modal fosse reaberto sem
+    // desmontar (plate muda, visible permanece true→true ou fecha/abre
+    // rápido) — risco de cobrar o cartão errado sem o operador notar que o
+    // switch já estava ligado.
+    if (visible) {
+      setHasSubmitted(false);
+      setUseCieloTerminal(false);
+    }
   }, [visible]);
 
   function handleSelect(method: PaymentMethod) {

@@ -44,8 +44,9 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
   const accountId = user?.id ?? null;
   // GET /api/reservations também promove reservas vencidas a tickets no
   // servidor — atualizar os tickets aqui garante que o Painel reflita isso
-  // sem esperar o próximo refresh independente do TicketsContext.
-  const { refresh: refreshTickets } = useTickets();
+  // sem esperar o próximo refresh independente do TicketsContext. `tickets`
+  // também alimenta a validação de placa duplicada em createReservation.
+  const { tickets, refresh: refreshTickets } = useTickets();
 
   const [loading, setLoading] = useState(true);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -94,14 +95,14 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
       }
       setCreating(true);
       try {
-        const reservation = await useCases.createReservationUseCase.execute(input);
+        const reservation = await useCases.createReservationUseCase.execute(input, reservations, tickets);
         await refresh();
         return reservation;
       } finally {
         setCreating(false);
       }
     },
-    [useCases, refresh]
+    [useCases, refresh, reservations, tickets]
   );
 
   const cancelReservation = useCallback(

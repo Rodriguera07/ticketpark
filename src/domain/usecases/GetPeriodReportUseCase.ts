@@ -110,6 +110,7 @@ function buildExits(tickets: Ticket[]): PeriodReportExit[] {
       exitTime: ticket.exitTime,
       amount: ticket.amount ?? 0,
       paymentMethod: ticket.paymentMethod,
+      chargedViaCieloTerminal: ticket.chargedViaCieloTerminal,
     }))
     .sort((a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime());
 }

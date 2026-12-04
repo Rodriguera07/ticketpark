@@ -1,4 +1,4 @@
-import { casSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
+import { casSet, forceSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
 
 function keyFor(accountId: string): string {
   return `ticketpark:parking-config:${accountId}`;
@@ -31,10 +31,15 @@ export async function getParkingConfig(accountId: string): Promise<Record<string
   return (await getParkingConfigWithVersion(accountId)).value;
 }
 
+// expectedVersion ausente = cliente legado (ver ticketStore.saveTickets) — grava
+// sem checar versão pra não quebrar app mobile já instalado.
 export async function saveParkingConfig(
   accountId: string,
   config: Record<string, unknown>,
-  expectedVersion: number
+  expectedVersion?: number
 ): Promise<number> {
+  if (expectedVersion === undefined) {
+    return forceSet<Record<string, unknown> | null>(keyFor(accountId), versionKeyFor(accountId), config);
+  }
   return casSet<Record<string, unknown> | null>(keyFor(accountId), versionKeyFor(accountId), expectedVersion, config, null);
 }

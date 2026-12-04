@@ -1,5 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  AppStateStatus,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  ViewStyle,
+} from "react-native";
+import { useFocusEffect } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ticket, VehicleType } from "@/domain/entities/Ticket";
@@ -7,7 +20,7 @@ import { ticketColors, cardShadow, WIDE_CONTENT_MAX_WIDTH } from "@/presentation
 import { PageBackground } from "@/presentation/components/PageBackground";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
-import { PAYMENT_METHOD_LABEL } from "@/shared/constants/paymentMethods";
+import { paymentMethodDisplay } from "@/data/services/PrintService";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { endOfDay, formatDateTimeShort, formatDurationBadge, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
@@ -28,6 +41,19 @@ const PERIOD_FILTERS: { key: PeriodFilter; label: string }[] = [
   { key: "30d", label: "30 dias" },
   { key: "all", label: "Tudo" },
 ];
+
+// Única fonte de verdade do início de cada filtro — usada tanto nos KPIs da
+// tela quanto na exportação (handleExport). Antes cada um calculava à sua
+// própria maneira ("now - N*24h" na tela vs. "startOfDay(now - N dias)" na
+// exportação), então o relatório impresso/exportado podia trazer um total de
+// faturamento diferente do que os cards mostravam pro mesmo filtro "7 dias".
+function resolvePeriodStart(filter: PeriodFilter): Date | null {
+  const now = Date.now();
+  if (filter === "today") return startOfDay(new Date());
+  if (filter === "7d") return startOfDay(new Date(now - 6 * 24 * 60 * 60 * 1000));
+  if (filter === "30d") return startOfDay(new Date(now - 29 * 24 * 60 * 60 * 1000));
+  return null;
+}
 
 const VEHICLE_FILTERS: { key: VehicleFilter; label: string }[] = [
   { key: "all", label: "Todos" },
@@ -93,7 +119,9 @@ function WideHistoryRow({ ticket, isLast }: { ticket: Ticket; isLast: boolean })
         {ticket.paymentMethod && (
           <View style={wideRowStyles.paymentRow}>
             <View style={wideRowStyles.paymentDot} />
-            <Text style={wideRowStyles.paymentText}>Pago · {PAYMENT_METHOD_LABEL[ticket.paymentMethod]}</Text>
+            <Text style={wideRowStyles.paymentText}>
+              Pago · {paymentMethodDisplay(ticket.paymentMethod, ticket.chargedViaCieloTerminal)}
+            </Text>
           </View>
         )}
       </View>
@@ -127,7 +155,9 @@ function MobileHistoryCard({ ticket }: { ticket: Ticket }) {
           {ticket.paymentMethod && (
             <View style={mobileCardStyles.paymentRow}>
               <View style={mobileCardStyles.paymentDot} />
-              <Text style={mobileCardStyles.paymentText}>{PAYMENT_METHOD_LABEL[ticket.paymentMethod]}</Text>
+              <Text style={mobileCardStyles.paymentText}>
+                {paymentMethodDisplay(ticket.paymentMethod, ticket.chargedViaCieloTerminal)}
+              </Text>
             </View>
           )}
         </View>
@@ -169,6 +199,8 @@ export function HistoricoScreen() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [exporting, setExporting] = useState(false);
 
+  const appState = useRef(AppState.currentState);
+
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
@@ -178,17 +210,27 @@ export function HistoricoScreen() {
     }
   }, [getTicketHistory]);
 
+  // Antes a tela só carregava uma vez no mount e nunca mais — uma saída
+  // registrada em outro dispositivo (ou até no Dashboard do mesmo app) só
+  // aparecia aqui depois de fechar e reabrir. Agora recarrega toda vez que a
+  // aba ganha foco (troca de tab) e quando o app volta do segundo plano
+  // enquanto já está nesta aba (mesmo padrão de TicketsContext/ParkingConfigContext).
+  useFocusEffect(
+    useCallback(() => {
+      loadHistory();
+    }, [loadHistory])
+  );
+
   useEffect(() => {
-    loadHistory();
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
+      appState.current = nextState;
+      if (cameToForeground) loadHistory();
+    });
+    return () => subscription.remove();
   }, [loadHistory]);
 
-  const periodStartMs = useMemo(() => {
-    const now = Date.now();
-    if (periodFilter === "today") return startOfDay(new Date()).getTime();
-    if (periodFilter === "7d") return now - 6 * 24 * 60 * 60 * 1000;
-    if (periodFilter === "30d") return now - 29 * 24 * 60 * 60 * 1000;
-    return null;
-  }, [periodFilter]);
+  const periodStartMs = useMemo(() => resolvePeriodStart(periodFilter)?.getTime() ?? null, [periodFilter]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toUpperCase();
@@ -262,14 +304,7 @@ export function HistoricoScreen() {
     setExporting(true);
     try {
       const end = endOfDay(new Date());
-      const start =
-        periodFilter === "today"
-          ? startOfDay(new Date())
-          : periodFilter === "7d"
-          ? startOfDay(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000))
-          : periodFilter === "30d"
-          ? startOfDay(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000))
-          : startOfDay(new Date(0));
+      const start = resolvePeriodStart(periodFilter) ?? startOfDay(new Date(0));
 
       const report = await getPeriodReport(start, end);
       const label = PERIOD_FILTERS.find((filter) => filter.key === periodFilter)?.label ?? "Tudo";

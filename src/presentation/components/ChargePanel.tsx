@@ -54,6 +54,14 @@ export function ChargePanel({
   const [cardType, setCardType] = useState<CardType>("credit");
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number | null>(null);
   const [pixExpired, setPixExpired] = useState(false);
+  // Erro na ETAPA DE ATIVAÇÃO (onApproved), não no pagamento em si — o Mercado
+  // Pago já confirmou o pagamento nesse ponto. Guardado separado de
+  // `errorMessage` porque exige uma UI diferente (botão "tentar novamente" que
+  // reexecuta só a ativação, sem recriar a cobrança) e porque, sem isso, uma
+  // falha pontual aqui (ex: rede) deixava a tela girando em "Aguardando
+  // confirmação" pra sempre — o polling já tinha sido encerrado.
+  const [activationError, setActivationError] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Trava o disparo automático a UMA vez por instância do painel (CheckoutScreen
   // remonta o componente via `key` quando planId/method mudam, então isso nunca
@@ -140,6 +148,30 @@ export function ChargePanel({
     }
   };
 
+  const confirmApproval = useCallback(
+    async (chargeId: string) => {
+      setActivationError(null);
+      setActivating(true);
+      try {
+        await onApproved(chargeId);
+      } catch (error) {
+        // O pagamento já foi aprovado pelo Mercado Pago — isso é uma falha em
+        // concluir a ativação local (ex: rede), não uma recusa. O polling já
+        // foi encerrado nesse ponto, então sem um jeito de tentar de novo a
+        // tela ficaria girando em "Aguardando confirmação" pra sempre mesmo
+        // com o dinheiro já tendo saído do cliente.
+        setActivationError(
+          error instanceof Error
+            ? error.message
+            : "Pagamento aprovado, mas não foi possível concluir a ativação. Tente novamente."
+        );
+      } finally {
+        setActivating(false);
+      }
+    },
+    [onApproved]
+  );
+
   useEffect(() => {
     if (!charge || pixExpired) return;
 
@@ -148,7 +180,7 @@ export function ChargePanel({
         const status = await chargeApiClient.checkStatus(charge.chargeId, accountId);
         if (status === "approved") {
           if (pollRef.current) clearInterval(pollRef.current);
-          await onApproved(charge.chargeId);
+          confirmApproval(charge.chargeId);
         } else if (status === "failed") {
           if (pollRef.current) clearInterval(pollRef.current);
           setErrorMessage("Pagamento não foi aprovado. Tente novamente.");
@@ -162,7 +194,7 @@ export function ChargePanel({
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
     };
-  }, [charge, accountId, onApproved, pixExpired]);
+  }, [charge, accountId, confirmApproval, pixExpired]);
 
   useEffect(() => {
     if (method !== "pix" || !charge?.pix?.expirationDate) {
@@ -241,10 +273,24 @@ export function ChargePanel({
           <Text style={styles.bodyText}>Processando o pagamento com seu cartão...</Text>
         )}
 
-        <View style={styles.waitingRow}>
-          <ActivityIndicator color={ticketColors.textPrimary} />
-          <Text style={styles.bodyText}>Aguardando confirmação do pagamento...</Text>
-        </View>
+        {activationError ? (
+          <>
+            <Text style={styles.errorText}>
+              Pagamento aprovado! {activationError}
+            </Text>
+            <TicketButton
+              label={activating ? "Tentando novamente..." : "Tentar novamente"}
+              variant="secondary"
+              loading={activating}
+              onPress={() => confirmApproval(charge.chargeId)}
+            />
+          </>
+        ) : (
+          <View style={styles.waitingRow}>
+            <ActivityIndicator color={ticketColors.textPrimary} />
+            <Text style={styles.bodyText}>Aguardando confirmação do pagamento...</Text>
+          </View>
+        )}
 
         {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
       </View>

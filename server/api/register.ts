@@ -4,7 +4,7 @@ import { applyCors } from "../lib/cors";
 import { createAccountIfAbsent } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
 import { createSessionToken } from "../lib/sessionToken";
-import { addConsentRecord } from "../lib/consentStore";
+import { addConsentRecord, PRIVACY_POLICY_VERSION } from "../lib/consentStore";
 
 const PASSWORD_MIN_LENGTH = 8;
 
@@ -63,9 +63,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
+    // Ignora o valor de acceptedPrivacyPolicyVersion vindo do cliente pro
+    // campo `version` do registro — só exige que ele mande algo não-vazio
+    // (sinal mínimo de que passou pela tela de aceite), mas a versão GRAVADA
+    // é sempre a constante do servidor. Sem isso, um bundle desatualizado
+    // (cache de CDN, build antigo) registrava a conta com uma versão errada
+    // e `hasAcceptedVersion` nunca batia depois — o usuário recém-cadastrado
+    // caía de volta na tela de aceite num loop.
     await addConsentRecord(id, {
       accountId: id,
-      version: acceptedPrivacyPolicyVersion,
+      version: PRIVACY_POLICY_VERSION,
       acceptedAt: createdAt,
       source: "register",
     });

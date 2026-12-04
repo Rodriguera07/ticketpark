@@ -36,6 +36,10 @@ export interface PeriodReportExit {
   exitTime: string;
   amount: number;
   paymentMethod: PaymentMethod | null;
+  // true só quando cobrado de verdade na maquininha Cielo Smart (ver
+  // Ticket.chargedViaCieloTerminal) — distingue de pagamento combinado por
+  // fora do app, que antes aparecia igual em qualquer relatório.
+  chargedViaCieloTerminal: boolean;
 }
 
 export interface PeriodReport {

@@ -1,4 +1,4 @@
-import { casSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
+import { casSet, forceSet, versionedGet, VersionConflictError, VersionedValue } from "./casStore";
 
 function keyFor(accountId: string): string {
   return `ticketpark:tickets:${accountId}`;
@@ -68,8 +68,17 @@ export async function getTickets(accountId: string): Promise<unknown[]> {
  * conflito, lança `TicketVersionConflictError` com a lista/versão reais —
  * quem chamou deve reaplicar a própria mudança sobre esse dado fresco e
  * tentar de novo, em vez de sobrescrever um estado que não viu.
+ *
+ * `expectedVersion` ausente (`undefined`) = cliente legado (app mobile já
+ * instalado antes deste lock otimista existir, que nunca manda esse campo —
+ * ver server/api/tickets.ts). Nesse caso grava sem checar versão, exatamente
+ * como o servidor fazia antes: sem isso, todo app já publicado pararia de
+ * registrar entrada/saída até ser atualizado via loja.
  */
-export async function saveTickets(accountId: string, tickets: unknown[], expectedVersion: number): Promise<number> {
+export async function saveTickets(accountId: string, tickets: unknown[], expectedVersion?: number): Promise<number> {
   validateTickets(tickets);
+  if (expectedVersion === undefined) {
+    return forceSet<unknown[]>(keyFor(accountId), versionKeyFor(accountId), tickets);
+  }
   return casSet<unknown[]>(keyFor(accountId), versionKeyFor(accountId), expectedVersion, tickets, []);
 }

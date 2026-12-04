@@ -136,9 +136,15 @@ export function AjustesScreen() {
   // pra esse efeito poder checar o valor mais recente sem precisar depender
   // dele (senão cada tecla digitada reconfigurava o próprio comparador).
   const isDirtyRef = useRef(false);
+  // Config "congelada" no momento em que a edição atual começou — usada em
+  // handleSave pra detectar se outro dispositivo salvou uma mudança nesse
+  // meio tempo (ver conflictConfirmVisible abaixo). Sem isso, salvar sempre
+  // sobrescrevia silenciosamente qualquer mudança concorrente.
+  const baselineConfigRef = useRef<ParkingConfig>(config);
   useEffect(() => {
     if (isDirtyRef.current) return;
     resetFromConfig(config);
+    baselineConfigRef.current = config;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
 
@@ -161,8 +167,13 @@ export function AjustesScreen() {
       showCnpjOnReceipt,
       showAddressOnReceipt,
       showBreakdownOnReceipt,
-      totalSpots: parseInt(totalSpots, 10) || 0,
-      monthlyRevenueGoal: parseCurrencyInput(monthlyRevenueGoal),
+      // Mesmo padrão de periodDurationMinutes acima: cai pro valor ATUAL da
+      // config (não pra 0) quando o campo está vazio/inválido — sem isso,
+      // limpar o campo pra reescrever e salvar nesse meio tempo zerava a
+      // capacidade/meta configurada (0 em totalSpots significa "não
+      // configurado" pro Dashboard, ver ParkingConfig.ts).
+      totalSpots: parseInt(totalSpots, 10) || config.totalSpots,
+      monthlyRevenueGoal: parseCurrencyInput(monthlyRevenueGoal) || config.monthlyRevenueGoal,
     }),
     [
       name,
@@ -197,7 +208,9 @@ export function AjustesScreen() {
     isDirtyRef.current = isDirty;
   }, [isDirty]);
 
-  const handleSave = async () => {
+  const [conflictConfirmVisible, setConflictConfirmVisible] = useState(false);
+
+  const performSave = async () => {
     try {
       await updateConfig(draftConfig);
       setToastVisible(true);
@@ -208,6 +221,24 @@ export function AjustesScreen() {
         `${error instanceof Error ? error.message : "Falha ao sincronizar."} As alterações continuam valendo aqui e serão reenviadas ao servidor automaticamente.`
       );
     }
+  };
+
+  const handleSave = async () => {
+    // Se a config no servidor mudou desde que a edição atual começou (outro
+    // dispositivo salvou nesse meio tempo), avisa antes de sobrescrever — sem
+    // isso, "Salvar" aqui silenciosamente descartava a mudança concorrente,
+    // sem o usuário nem saber que ela existiu.
+    const changedRemotely = CONFIG_FIELDS.some((key) => baselineConfigRef.current[key] !== config[key]);
+    if (changedRemotely) {
+      setConflictConfirmVisible(true);
+      return;
+    }
+    await performSave();
+  };
+
+  const handleConfirmSaveAnyway = async () => {
+    setConflictConfirmVisible(false);
+    await performSave();
   };
 
   const handleDiscard = () => resetFromConfig(config);
@@ -739,6 +770,17 @@ export function AjustesScreen() {
           logout();
         }}
         onCancel={() => setLogoutConfirmVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={conflictConfirmVisible}
+        title="Configuração alterada em outro dispositivo"
+        message="Alguém salvou uma mudança na configuração do pátio enquanto você editava. Salvar agora vai sobrescrever essa mudança com o que está nesta tela. Quer salvar mesmo assim?"
+        confirmLabel="Salvar mesmo assim"
+        cancelLabel="Cancelar"
+        destructive
+        onConfirm={handleConfirmSaveAnyway}
+        onCancel={() => setConflictConfirmVisible(false)}
       />
 
       <DeleteAccountDialog

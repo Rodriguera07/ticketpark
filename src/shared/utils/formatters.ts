@@ -233,20 +233,39 @@ export function dateOnlyToDate(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
+const BRAZIL_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+// Mesmo deslocamento fixo usado no servidor (server/lib/reservationActivation.ts)
+// pra decidir "que dia é hoje" — Brasil não observa horário de verão desde 2019.
+function todayInBrazil(): string {
+  return new Date(Date.now() - BRAZIL_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function addDaysToDateOnly(value: string, days: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 /**
  * Rótulo amigável para a data de uma reserva (HOJE/AMANHÃ/dia da semana) —
  * mesma lógica de agrupamento por data usada no Histórico, mas para datas
  * futuras em vez de passadas.
+ *
+ * Compara a string "yyyy-MM-dd" direto contra o "hoje" de Brasília (mesmo
+ * cálculo do servidor), em vez de montar um Date local e comparar por
+ * getTime() — isso usava o fuso do DISPOSITIVO pra decidir "hoje", então um
+ * aparelho configurado em outro fuso (ex: UTC) podia rotular como "AMANHÃ"
+ * uma reserva que o servidor já tinha promovido a ticket ativo horas antes.
  */
 export function formatReservationDateLabel(scheduledDate: string): string {
-  const target = dateOnlyToDate(scheduledDate);
-  const today = startOfDay(new Date());
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const today = todayInBrazil();
+  const tomorrow = addDaysToDateOnly(today, 1);
 
-  if (target.getTime() === today.getTime()) return "HOJE";
-  if (target.getTime() === tomorrow.getTime()) return "AMANHÃ";
-  return target
+  if (scheduledDate === today) return "HOJE";
+  if (scheduledDate === tomorrow) return "AMANHÃ";
+  return dateOnlyToDate(scheduledDate)
     .toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
     .toUpperCase();
 }
