@@ -20,7 +20,14 @@ export interface EntitlementResult {
  * gratuito indefinido: chamada nos endpoints que gravam/leem dado de uso real
  * (tickets), usando sempre o relógio do servidor, nunca o do cliente.
  */
-export async function checkEntitlement(accountId: string): Promise<EntitlementResult> {
+export async function checkEntitlement(_accountId: string): Promise<EntitlementResult> {
+  // Desativado 2026-12-19 a pedido do usuário: app passou a ser só de uso
+  // pessoal, sem paywall/trial. Lógica original comentada abaixo caso
+  // precise reativar o modelo de assinatura no futuro.
+  return { allowed: true };
+}
+
+async function _disabledCheckEntitlement(accountId: string): Promise<EntitlementResult> {
   const subscription = await getSubscriptionRecord(accountId);
   const isSubscriptionValid =
     subscription.isActive && (subscription.expiresAt === null || new Date(subscription.expiresAt).getTime() > Date.now());

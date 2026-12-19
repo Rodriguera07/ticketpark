@@ -32,7 +32,9 @@ export class CheckTrialStatusUseCase {
       daysRemaining,
       isTrialExpired,
       subscription,
-      isBlocked: isTrialExpired && !isSubscriptionValid,
+      // Desativado 2026-12-19: app passou a ser só de uso pessoal, sem
+      // paywall. Lógica original: isTrialExpired && !isSubscriptionValid.
+      isBlocked: false,
     };
   }
 }

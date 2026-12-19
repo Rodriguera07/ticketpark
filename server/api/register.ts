@@ -22,6 +22,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // Desativado 2026-12-19 a pedido do usuário: app passou a ser só de uso
+  // pessoal, não aceita mais cadastros novos. Lógica original movida para
+  // _disabledHandler abaixo caso precise reabrir o cadastro público.
+  res.status(403).json({ error: "Novos cadastros estão desativados." });
+}
+
+async function _disabledHandler(req: VercelRequest, res: VercelResponse) {
   const { email, password, acceptedPrivacyPolicyVersion } = (req.body ?? {}) as {
     email?: string;
     password?: string;
