@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { randomUUID } from "crypto";
 import { applyCors } from "../lib/cors";
-import { getAccount, createAccountIfAbsent } from "../lib/accountStore";
+import { getAccount } from "../lib/accountStore";
 import { createSessionToken } from "../lib/sessionToken";
 import { verifyGoogleIdToken } from "../lib/googleAuth";
 
@@ -51,36 +50,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return;
     }
 
-    const id = randomUUID();
-    const createdAt = new Date().toISOString();
-    const created = await createAccountIfAbsent({
-      id,
-      email: normalizedEmail,
-      salt: "",
-      passwordHash: "",
-      provider: "google",
-      failedAttempts: 0,
-      lockedUntil: null,
-      createdAt,
-    });
-
-    if (!created) {
-      // Corrida rara: outra requisição criou a conta entre o get e o set.
-      const account = await getAccount(normalizedEmail);
-      if (!account || account.provider !== "google") {
-        res.status(409).json({ error: CONFLICT_MESSAGE });
-        return;
-      }
-      res.status(200).json({
-        id: account.id,
-        email: account.email,
-        createdAt: account.createdAt,
-        token: createSessionToken(account.id),
-      });
-      return;
-    }
-
-    res.status(200).json({ id, email: normalizedEmail, createdAt, token: createSessionToken(id) });
+    // Cadastro novo desativado (2026-12-19, app passou a ser só de uso
+    // pessoal — ver server/api/register.ts): sem conta existente pra esse
+    // e-mail, não cria uma por aqui. Sem isso, "Entrar com Google" era um
+    // segundo caminho que ainda abria conta pra qualquer e-mail novo, mesmo
+    // com o cadastro por senha já fechado.
+    res.status(403).json({ error: "Novos cadastros estão desativados." });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível continuar com o Google agora." });
   }

@@ -7,12 +7,9 @@ import { ticketColors, radius } from "@/presentation/theme/ticketPalette";
 import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
-import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
-import { TRIAL_DURATION_DAYS, MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
-import { CURRENCY_FORMATTER } from "@/shared/constants/app";
 
 interface NavItem {
   href: "/(tabs)" | "/(tabs)/relatorios" | "/(tabs)/historico" | "/(tabs)/reservas" | "/(tabs)/ajustes";
@@ -38,18 +35,15 @@ const webTransition = (Platform.OS === "web"
 export function Sidebar() {
   const segments = useSegments();
   const activeSegment = segments[segments.length - 1] ?? "index";
-  const { trialStatus, daysRemaining } = useTrial();
   const { tickets } = useTickets();
   const { config } = useParkingConfig();
   const { user, logout } = useAuth();
-  const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
   // Um único estado guarda qual item está sob o mouse, em vez de um hook por
   // item — os itens nascem de um .map(), e chamar hooks dentro dele violaria
   // as regras dos hooks quando a lista mudar de tamanho.
   const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
   const [logoutHovered, setLogoutHovered] = useState(false);
-  const [trialHovered, setTrialHovered] = useState(false);
 
   const groups: NavGroup[] = [
     {
@@ -150,37 +144,6 @@ export function Sidebar() {
       ))}
 
       <View style={styles.spacer} />
-
-      {isOnTrial && (
-        <Pressable
-          onPress={() => router.push("/checkout")}
-          onHoverIn={() => setTrialHovered(true)}
-          onHoverOut={() => setTrialHovered(false)}
-          style={({ pressed }) => [
-            styles.trialWidget,
-            webTransition,
-            trialHovered && styles.trialWidgetHovered,
-            pressed && styles.trialWidgetPressed,
-          ]}
-        >
-          <Text style={styles.trialLabel}>PERÍODO GRATUITO</Text>
-          <Text style={styles.trialDays}>{daysRemaining} dia(s) restantes</Text>
-          <Text style={styles.trialCaption}>Depois, {CURRENCY_FORMATTER.format(MONTHLY_PLAN_PRICE)}/mês</Text>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                webTransition,
-                { width: `${Math.max(0, Math.min(1, daysRemaining / TRIAL_DURATION_DAYS)) * 100}%` },
-              ]}
-            />
-          </View>
-          <View style={styles.trialCta}>
-            <Text style={styles.trialCtaLabel}>Ativar agora</Text>
-            <Ionicons name="arrow-forward" size={13} color={ticketColors.accent} />
-          </View>
-        </Pressable>
-      )}
 
       <View style={styles.sidebarFoot}>
         <View style={styles.sidebarFootTop}>

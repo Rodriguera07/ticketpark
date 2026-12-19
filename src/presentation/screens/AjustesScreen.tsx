@@ -5,7 +5,6 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { MONTHLY_PLAN_PRICE } from "@/domain/entities/Subscription";
 import { AdditionalChargeUnit, BillingMode, ParkingConfig } from "@/domain/entities/ParkingConfig";
 import { LinearGradient } from "expo-linear-gradient";
 import { FORM_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH, ticketColors, cardShadow, radius } from "@/presentation/theme/ticketPalette";
@@ -22,7 +21,6 @@ import { DeleteAccountDialog } from "@/presentation/components/ajustes/DeleteAcc
 import { ComprovantePreviewCard } from "@/presentation/components/ajustes/ComprovantePreviewCard";
 import { Toast } from "@/presentation/components/Toast";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
-import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
@@ -75,7 +73,6 @@ function initialFromEmail(email?: string | null): string {
 }
 
 export function AjustesScreen() {
-  const { trialStatus, daysRemaining } = useTrial();
   const { config, saving, updateConfig } = useParkingConfig();
   const { user, logout, deleteAccount } = useAuth();
   const { isWideWeb } = useResponsiveLayout();
@@ -245,9 +242,6 @@ export function AjustesScreen() {
 
   const handleLogout = () => setLogoutConfirmVisible(true);
 
-  const subscription = trialStatus?.subscription;
-  const isActive = subscription?.isActive ?? false;
-
   const showTarifaSection = isWideWeb || activeTab === "tarifa";
   const showComprovanteSection = isWideWeb || activeTab === "comprovante";
   const showContaSection = isWideWeb || activeTab === "conta";
@@ -288,45 +282,11 @@ export function AjustesScreen() {
         </Text>
       </LinearGradient>
 
-      <View style={[styles.statCell, styles.statCellDark]}>
-        <View style={styles.statDarkIcon}>
-          <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
-        </View>
-        <View style={styles.statDarkTextGroup}>
-          <Text style={styles.statDarkTitle}>
-            {isActive
-              ? "Plano ativo"
-              : daysRemaining > 0
-              ? `${daysRemaining} dias grátis restantes`
-              : "Período gratuito encerrado"}
-          </Text>
-          <Text style={styles.statDarkSubtitle}>
-            {isActive ? "Assinatura mensal em dia" : "Ative para não perder o histórico."}
-          </Text>
-        </View>
-        {!isActive && (
-          <Pressable style={styles.statDarkButton} onPress={() => router.push("/checkout")}>
-            <Text style={styles.statDarkButtonLabel}>Ativar</Text>
-          </Pressable>
-        )}
-      </View>
     </View>
   ) : (
     <>
-      {!isActive && (
-        <View style={styles.trialBanner}>
-          <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
-          <View style={styles.trialTextGroup}>
-            <Text style={styles.trialTitle}>
-              {daysRemaining > 0 ? `${daysRemaining} dias grátis restantes` : "Seu período gratuito terminou"}
-            </Text>
-            <Text style={styles.trialSubtitle}>Ative e não perca o histórico.</Text>
-          </View>
-          <Pressable style={styles.trialButton} onPress={() => router.push("/checkout")}>
-            <Text style={styles.trialButtonLabel}>Ativar</Text>
-          </Pressable>
-        </View>
-      )}
+      {/* Paywall/trial desativado (2026-12-19, uso pessoal — ver
+          CheckTrialStatusUseCase.ts): banner removido daqui. */}
 
       <LinearGradient
         colors={[ticketColors.accentGradientStart, ticketColors.accentGradientMid, ticketColors.accentGradientEnd]}
@@ -621,20 +581,6 @@ export function AjustesScreen() {
           onPress={() => setDeleteAccountVisible(true)}
         />
       </TicketFormCard>
-
-      {!isActive && (
-        <TicketFormCard>
-          <Text style={styles.sectionLabel}>Plano</Text>
-          <Text style={styles.caption}>
-            Teste gratuito · {daysRemaining} dia(s) restante(s). Depois disso, o pátio para de aceitar novas entradas.
-          </Text>
-          <TicketButton
-            label={`Assinar por ${CURRENCY_FORMATTER.format(MONTHLY_PLAN_PRICE)}/mês`}
-            onPress={() => router.push("/checkout")}
-          />
-          <Text style={styles.captionCenter}>Cancele quando quiser, sem fidelidade.</Text>
-        </TicketFormCard>
-      )}
 
       <TicketFormCard>
         <Text style={styles.sectionLabel}>Suporte</Text>

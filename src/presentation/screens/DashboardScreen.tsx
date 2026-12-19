@@ -26,7 +26,6 @@ import { TodaySummaryCard } from "@/presentation/components/dashboard/TodaySumma
 import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExitsPanel";
 import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
 import { Topbar } from "@/presentation/components/dashboard/Topbar";
-import { useTrial } from "@/presentation/contexts/TrialContext";
 import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useNotifications } from "@/presentation/contexts/NotificationsContext";
@@ -45,7 +44,6 @@ import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
 
 export function DashboardScreen() {
-  const { trialStatus, daysRemaining } = useTrial();
   const {
     tickets,
     loading,
@@ -87,8 +85,6 @@ export function DashboardScreen() {
   // verdade), a coluna lateral de 340px ao lado da principal deixa pouco
   // espaço pra tabela/gráfico — empilha em vez de dividir a linha.
   const isTabletWidth = isWideWeb && windowWidth < 1180;
-
-  const isOnTrial = trialStatus ? !trialStatus.subscription.isActive : false;
 
   // Ordenado por horário de entrada (mais antigo primeiro) pra bater com a
   // ordem física de chegada no pátio — evita confundir o operador sobre quem
@@ -550,21 +546,6 @@ export function DashboardScreen() {
                 </Pressable>
               </View>
             </View>
-
-            {isOnTrial && (
-              <View style={styles.trialBanner}>
-                <Ionicons name="time-outline" size={20} color={ticketColors.accent} />
-                <View style={styles.trialTextGroup}>
-                  <Text style={styles.trialTitle}>
-                    {daysRemaining > 0 ? `${daysRemaining} dias grátis restantes` : "Seu período gratuito terminou"}
-                  </Text>
-                  <Text style={styles.trialSubtitle}>Ative o plano e não perca o histórico</Text>
-                </View>
-                <Pressable style={styles.trialButton} onPress={() => router.push("/checkout")}>
-                  <Text style={styles.trialButtonLabel}>Ativar</Text>
-                </Pressable>
-              </View>
-            )}
 
             {reservations.length > 0 && (
               <UpcomingReservationsPanel reservations={reservations} onPrint={handlePrintReservation} />
