@@ -19,6 +19,8 @@ interface DashboardVehicleCardProps {
   onToggleSelect?: () => void;
   /** Fora do modo de seleção, tocar no bilhete abre o histórico desse veículo. */
   onOpenHistory?: () => void;
+  /** Placa já tem pelo menos uma saída fechada no histórico da conta (2ª visita em diante). */
+  isReturning?: boolean;
 }
 
 const STUB_WIDTH = 52;
@@ -43,6 +45,7 @@ export function DashboardVehicleCard({
   selected = false,
   onToggleSelect,
   onOpenHistory,
+  isReturning = false,
 }: DashboardVehicleCardProps) {
   const [hovered, setHovered] = useState(false);
   const isCar = ticket.vehicleType === "car";
@@ -57,10 +60,12 @@ export function DashboardVehicleCard({
       accessibilityRole={selectable ? "checkbox" : "button"}
       accessibilityState={selectable ? { checked: selected } : undefined}
       accessibilityLabel={
-        selectable ? `Selecionar ${formatPlate(ticket.plate)}` : `Ver histórico de ${formatPlate(ticket.plate)}`
+        (selectable ? `Selecionar ${formatPlate(ticket.plate)}` : `Ver histórico de ${formatPlate(ticket.plate)}`) +
+        (isReturning ? ", cliente frequente" : "")
       }
       style={({ pressed }) => [
         styles.card,
+        isReturning && styles.cardReturning,
         hovered && styles.cardHovered,
         selected && styles.cardSelected,
         pressed && selectable && styles.cardPressed,
@@ -87,9 +92,17 @@ export function DashboardVehicleCard({
 
       <View style={styles.body}>
         <View style={styles.bodyHeader}>
-          <Text style={styles.plate} numberOfLines={1}>
-            {formatPlate(ticket.plate)}
-          </Text>
+          <View style={styles.plateGroup}>
+            <Text style={styles.plate} numberOfLines={1}>
+              {formatPlate(ticket.plate)}
+            </Text>
+            {isReturning && (
+              <View style={styles.returningBadge}>
+                <Ionicons name="repeat" size={10} color={ticketColors.violet} />
+                <Text style={styles.returningBadgeLabel}>Frequente</Text>
+              </View>
+            )}
+          </View>
           <Text style={styles.ticketNumber}>#{formatTicketNumber(ticket.id)}</Text>
         </View>
 
@@ -168,6 +181,12 @@ const styles = StyleSheet.create({
   cardPressed: {
     opacity: 0.9,
   },
+  // Borda violeta sutil marca "cliente frequente" sem abrir o histórico —
+  // reaproveita a cor semântica `violet` (categoria "moto" em Reservas) sem
+  // conflito aqui, já que o tipo de veículo neste card usa o cyan do `stub`.
+  cardReturning: {
+    borderColor: ticketColors.violet,
+  },
   stub: {
     width: STUB_WIDTH,
     alignItems: "center",
@@ -236,12 +255,33 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 6,
   },
+  plateGroup: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexShrink: 1,
+    minWidth: 0,
+    gap: 6,
+  },
   plate: {
     fontSize: 15,
     fontFamily: monoFont("semibold"),
     color: ticketColors.textPrimary,
     letterSpacing: 0.3,
     flexShrink: 1,
+  },
+  returningBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+    backgroundColor: ticketColors.violetBg,
+  },
+  returningBadgeLabel: {
+    fontSize: 9,
+    fontFamily: bodyFont("bold"),
+    color: ticketColors.violet,
   },
   ticketNumber: {
     fontSize: 9.5,

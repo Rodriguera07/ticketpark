@@ -78,6 +78,11 @@ export interface DashboardOverview {
   // Últimas saídas de hoje, mais recente primeiro — alimenta o painel
   // "Saídas recentes" do dashboard na web larga.
   recentExits: Ticket[];
+  // Placas (normalizadas, ver normalizePlate) com pelo menos uma saída já
+  // fechada no histórico da conta — identifica veículos "clientes frequentes"
+  // (2ª visita em diante) nos cards do pátio, sem custar uma consulta extra:
+  // deriva do mesmo allTickets já buscado para o resto do overview.
+  returningPlates: Set<string>;
 }
 
 export interface NewTicketInput {

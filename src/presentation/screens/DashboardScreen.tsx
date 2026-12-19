@@ -40,7 +40,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed } from "@/shared/utils/formatters";
+import { formatDurationMinutes, formatElapsed, normalizePlate } from "@/shared/utils/formatters";
 import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
@@ -57,6 +57,7 @@ export function DashboardScreen() {
     averageStayMinutes,
     lastExitAt,
     recentExits,
+    returningPlates,
     finalizingIds,
     cancelingEntryId,
     finalizeTicket,
@@ -430,6 +431,7 @@ export function DashboardScreen() {
                       selected={selectedTicketIds.includes(ticket.id)}
                       onToggleSelect={() => handleToggleSelect(ticket.id)}
                       onOpenHistory={() => handleOpenHistory(ticket)}
+                      isReturning={returningPlates.has(normalizePlate(ticket.plate))}
                     />
                   </View>
                 ))}
@@ -539,6 +541,7 @@ export function DashboardScreen() {
             selected={selectedTicketIds.includes(item.id)}
             onToggleSelect={() => handleToggleSelect(item.id)}
             onOpenHistory={() => handleOpenHistory(item)}
+            isReturning={returningPlates.has(normalizePlate(item.plate))}
           />
         )}
         ListHeaderComponent={

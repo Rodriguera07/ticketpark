@@ -112,6 +112,7 @@ interface TicketsContextValue {
   averageStayMinutes: number | null;
   lastExitAt: string | null;
   recentExits: Ticket[];
+  returningPlates: Set<string>;
   finalizingIds: string[];
   cancelingEntryId: string | null;
   registering: boolean;
@@ -156,6 +157,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   const [averageStayMinutes, setAverageStayMinutes] = useState<number | null>(null);
   const [lastExitAt, setLastExitAt] = useState<string | null>(null);
   const [recentExits, setRecentExits] = useState<Ticket[]>([]);
+  const [returningPlates, setReturningPlates] = useState<Set<string>>(new Set());
   const [finalizingIds, setFinalizingIds] = useState<string[]>([]);
   const [cancelingEntryId, setCancelingEntryId] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
@@ -177,6 +179,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     setAverageStayMinutes(overview.averageStayMinutes);
     setLastExitAt(overview.lastExitAt);
     setRecentExits(overview.recentExits);
+    setReturningPlates(overview.returningPlates);
   }, [useCases]);
 
   useEffect(() => {
@@ -431,6 +434,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       averageStayMinutes,
       lastExitAt,
       recentExits,
+      returningPlates,
       finalizingIds,
       cancelingEntryId,
       registering,
@@ -458,6 +462,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       averageStayMinutes,
       lastExitAt,
       recentExits,
+      returningPlates,
       finalizingIds,
       cancelingEntryId,
       registering,

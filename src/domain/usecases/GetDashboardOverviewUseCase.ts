@@ -1,6 +1,6 @@
 import { DashboardOverview, Ticket } from "@/domain/entities/Ticket";
 import { ITicketRepository } from "@/domain/repositories/ITicketRepository";
-import { endOfDay, startOfDay } from "@/shared/utils/formatters";
+import { endOfDay, normalizePlate, startOfDay } from "@/shared/utils/formatters";
 
 function enteredToday(ticket: Ticket, start: Date, end: Date): boolean {
   const entryTime = new Date(ticket.entryTime).getTime();
@@ -69,6 +69,10 @@ export class GetDashboardOverviewUseCase {
       .sort((a, b) => new Date(b.exitTime as string).getTime() - new Date(a.exitTime as string).getTime())
       .slice(0, 5);
 
+    const returningPlates = new Set(
+      allTickets.filter((ticket) => ticket.status === "closed").map((ticket) => normalizePlate(ticket.plate))
+    );
+
     return {
       tickets,
       vehiclesCount: tickets.length,
@@ -80,6 +84,7 @@ export class GetDashboardOverviewUseCase {
       averageStayMinutes,
       lastExitAt,
       recentExits,
+      returningPlates,
     };
   }
 }
