@@ -75,9 +75,13 @@ export function ParkingConfigProvider({ children }: PropsWithChildren) {
   // Poll em segundo plano — cobre o caso de duas telas já ativas ao mesmo
   // tempo (ex: celular e navegador lado a lado), onde o listener de AppState
   // acima nunca dispara em nenhum dos dois.
+  // Só busca com o app/aba em primeiro plano — corta consumo de comandos no
+  // Redis em segundo plano sem perder a sincronização (o listener de
+  // AppState acima já reconsulta uma vez ao voltar pro primeiro plano).
   useEffect(() => {
     if (!useCases) return;
     const interval = setInterval(() => {
+      if (appState.current !== "active") return;
       refresh().catch(() => {});
     }, PARKING_CONFIG_POLL_INTERVAL_MS);
     return () => clearInterval(interval);

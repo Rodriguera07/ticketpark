@@ -208,9 +208,15 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   // dispositivo apareça aqui sem precisar trazer o app pro primeiro plano
   // (o listener de AppState acima não ajuda quando as duas telas já estão
   // ativas ao mesmo tempo, ex: celular e navegador lado a lado).
+  // Só busca de fato com o app/aba em primeiro plano — em segundo plano o
+  // listener de AppState acima já cobre o caso (reconsulta uma vez ao
+  // voltar), então pular os ciclos intermediários corta o consumo de
+  // comandos no Redis sem perder a sincronização automática percebida pelo
+  // usuário (ver conversa sobre limite do plano Free da Upstash).
   useEffect(() => {
     if (!useCases) return;
     const interval = setInterval(() => {
+      if (appState.current !== "active") return;
       refresh().catch(() => {});
     }, TICKETS_POLL_INTERVAL_MS);
     return () => clearInterval(interval);

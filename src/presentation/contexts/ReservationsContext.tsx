@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, PropsWithChildren } from "react";
+import { AppState, AppStateStatus } from "react-native";
 import { NewReservationInput, Reservation } from "@/domain/entities/Reservation";
 import { ListReservationsUseCase } from "@/domain/usecases/ListReservationsUseCase";
 import { CreateReservationUseCase } from "@/domain/usecases/CreateReservationUseCase";
@@ -47,6 +48,7 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
   // sem esperar o próximo refresh independente do TicketsContext. `tickets`
   // também alimenta a validação de placa duplicada em createReservation.
   const { tickets, refresh: refreshTickets } = useTickets();
+  const appState = useRef(AppState.currentState);
 
   const [loading, setLoading] = useState(true);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -76,10 +78,13 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
   // Poll em segundo plano — pega reservas criadas/canceladas em outro
   // dispositivo sem precisar de F5. Só a lista de reservas, sem cascatear
   // pro refreshTickets a cada ciclo (TicketsContext já faz o próprio poll,
-  // mais curto, de forma independente).
+  // mais curto, de forma independente). Só busca com o app/aba em primeiro
+  // plano — corta consumo de comandos no Redis em segundo plano (o listener
+  // de AppState abaixo já reconsulta uma vez ao voltar pro primeiro plano).
   useEffect(() => {
     if (!useCases) return;
     const interval = setInterval(() => {
+      if (appState.current !== "active") return;
       useCases.listReservationsUseCase
         .execute()
         .then(setReservations)
@@ -87,6 +92,18 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
     }, RESERVATIONS_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [useCases]);
+
+  // Reconsulta ao voltar pro primeiro plano — mesmo padrão de TicketsContext/
+  // ParkingConfigContext/NotificationsContext, pra trazer reservas criadas/
+  // canceladas em outro dispositivo enquanto este ficou em segundo plano.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
+      appState.current = nextState;
+      if (cameToForeground) refresh().catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [refresh]);
 
   const createReservation = useCallback(
     async (input: NewReservationInput) => {

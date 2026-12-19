@@ -47,9 +47,15 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
     })();
   }, [refresh]);
 
+  // Só busca com o app/aba em primeiro plano — corta consumo de comandos no
+  // Redis em segundo plano (o listener de AppState abaixo já reconsulta uma
+  // vez ao voltar pro primeiro plano).
   useEffect(() => {
     if (!accountId) return;
-    const interval = setInterval(refresh, POLL_INTERVAL_MS);
+    const interval = setInterval(() => {
+      if (appState.current !== "active") return;
+      refresh();
+    }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [accountId, refresh]);
 
