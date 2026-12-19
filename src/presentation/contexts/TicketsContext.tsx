@@ -338,11 +338,10 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       // finalize (individual ou em lote) que já esteja em andamento.
       setFinalizingIds((current) => [...new Set([...current, ...ids])]);
       try {
-        // Finalização em lote não abre a maquininha por veículo (seria N cobranças
-        // bloqueantes em sequência) — por isso fica restrita a saídas já pagas em
-        // dinheiro fora do app. Pix/crédito/débito devem ser finalizados individualmente,
-        // que aciona a Cielo de verdade (ver finalizeTicket acima).
-        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, "cash");
+        // Forma de pagamento não é mais perguntada no checkout (decisão do
+        // usuário, 2026-12-19 — ver [[ticketpark_payment_method_optional]]):
+        // finaliza com paymentMethod null, só o valor é contabilizado normalmente.
+        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, null);
         const finalizedIds = new Set(finalized.map((ticket) => ticket.id));
         setTickets((current) => current.filter((ticket) => !finalizedIds.has(ticket.id)));
         refresh().catch(() => {});

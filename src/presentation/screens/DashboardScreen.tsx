@@ -27,7 +27,7 @@ import { RecentExitsPanel } from "@/presentation/components/dashboard/RecentExit
 import { UpcomingReservationsPanel } from "@/presentation/components/dashboard/UpcomingReservationsPanel";
 import { Topbar } from "@/presentation/components/dashboard/Topbar";
 import { useTrial } from "@/presentation/contexts/TrialContext";
-import { TicketFinalizePersistError, useTickets } from "@/presentation/contexts/TicketsContext";
+import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useReservations } from "@/presentation/contexts/ReservationsContext";
 import { useNotifications } from "@/presentation/contexts/NotificationsContext";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
@@ -35,9 +35,8 @@ import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutCon
 import { NotificationBell } from "@/presentation/components/NotificationBell";
 import { NotificationsPanel } from "@/presentation/components/NotificationsPanel";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
-import { PaymentMethodSheet } from "@/presentation/components/PaymentMethodSheet";
 import { BrandLogo } from "@/presentation/components/BrandLogo";
-import { PaymentMethod, Ticket } from "@/domain/entities/Ticket";
+import { Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
 import { formatDurationMinutes, formatElapsed, normalizePlate } from "@/shared/utils/formatters";
@@ -75,7 +74,6 @@ export function DashboardScreen() {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [mobileRefreshing, setMobileRefreshing] = useState(false);
   const [cancelingTicket, setCancelingTicket] = useState<Ticket | null>(null);
-  const [paymentSheetTicket, setPaymentSheetTicket] = useState<Ticket | null>(null);
   const [historyTicket, setHistoryTicket] = useState<Ticket | null>(null);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -169,30 +167,11 @@ export function DashboardScreen() {
     setSelectedTicketIds((current) => current.filter((id) => tickets.some((ticket) => ticket.id === id)));
   }, [tickets]);
 
-  const handleFinalize = (ticket: Ticket) => {
-    setPaymentSheetTicket(ticket);
-  };
-
-  const handleSelectPaymentMethod = async (method: PaymentMethod, useCieloTerminal: boolean) => {
-    const ticket = paymentSheetTicket;
-    setPaymentSheetTicket(null);
-    if (!ticket) return;
-
-    try {
-      await finalizeTicket(ticket.id, method, useCieloTerminal);
-    } catch (error) {
-      showAlert(
-        error instanceof TicketFinalizePersistError ? "Atenção: pagamento já cobrado" : "Pagamento não concluído",
-        error instanceof Error ? error.message : "Não foi possível confirmar o pagamento na maquininha."
-      );
-    }
-  };
-
-  const handleSkipPaymentMethod = async () => {
-    const ticket = paymentSheetTicket;
-    setPaymentSheetTicket(null);
-    if (!ticket) return;
-
+  // Saída direta, sem perguntar forma de pagamento (decisão do usuário,
+  // 2026-12-19): o valor continua calculado e contabilizado normalmente,
+  // só paymentMethod fica null — ver [[ticketpark_payment_method_optional]].
+  // A opção de cobrar na maquininha Cielo Smart saiu da tela de saída junto.
+  const handleFinalize = async (ticket: Ticket) => {
     try {
       await finalizeTicket(ticket.id, null);
     } catch (error) {
@@ -502,14 +481,6 @@ export function DashboardScreen() {
           onCancel={() => setBulkConfirmVisible(false)}
         />
 
-        <PaymentMethodSheet
-          visible={paymentSheetTicket != null}
-          plate={paymentSheetTicket?.plate ?? null}
-          onSelect={handleSelectPaymentMethod}
-          onSkip={handleSkipPaymentMethod}
-          onClose={() => setPaymentSheetTicket(null)}
-        />
-
         <VehicleHistorySheet
           visible={historyTicket != null}
           ticket={historyTicket}
@@ -682,14 +653,6 @@ export function DashboardScreen() {
         destructive={false}
         onConfirm={handleConfirmBulkFinalize}
         onCancel={() => setBulkConfirmVisible(false)}
-      />
-
-      <PaymentMethodSheet
-        visible={paymentSheetTicket != null}
-        plate={paymentSheetTicket?.plate ?? null}
-        onSelect={handleSelectPaymentMethod}
-        onSkip={handleSkipPaymentMethod}
-        onClose={() => setPaymentSheetTicket(null)}
       />
 
       <VehicleHistorySheet
