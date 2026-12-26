@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
@@ -12,7 +11,6 @@ import { TicketButton } from "@/presentation/components/ticket/TicketButton";
 import { TicketFormCard } from "@/presentation/components/ticket/TicketFormCard";
 import { TicketTextField } from "@/presentation/components/ticket/TicketTextField";
 import { TicketVehicleTypeSelector } from "@/presentation/components/ticket/TicketVehicleTypeSelector";
-import { WebDateField } from "@/presentation/components/ticket/WebDateField";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { PlateBadge } from "@/presentation/components/ui/PlateBadge";
 import { Pill } from "@/presentation/components/ui/Pill";
@@ -23,6 +21,7 @@ import {
   formatReservationDateLabel,
   isValidPlate,
   maskPlateInput,
+  dateOnlyToDate,
   startOfDay,
   vehicleTypeLabel,
 } from "@/shared/utils/formatters";
@@ -114,14 +113,18 @@ function ReservationCalendar({
   reservations,
   selectedDate,
   onSelectDate,
+  allowDeselect = true,
+  hint = "TOQUE NUM DIA",
 }: {
   reservations: Reservation[];
   selectedDate: string | null;
   onSelectDate: (date: string | null) => void;
+  allowDeselect?: boolean;
+  hint?: string;
 }) {
   const [viewDate, setViewDate] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
+    const base = selectedDate ? dateOnlyToDate(selectedDate) : new Date();
+    return new Date(base.getFullYear(), base.getMonth(), 1);
   });
 
   const todayOnly = toDateOnly(new Date());
@@ -160,25 +163,43 @@ function ReservationCalendar({
   return (
     <View style={calendarStyles.card}>
       <View style={calendarStyles.headRow}>
-        <Pressable
-          hitSlop={8}
-          onPress={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
-          accessibilityLabel="Mês anterior"
-        >
-          <Ionicons name="chevron-back" size={18} color={ticketColors.textMuted} />
-        </Pressable>
+        <View style={calendarStyles.navGroup}>
+          <Pressable
+            hitSlop={8}
+            onPress={() => setViewDate((d) => new Date(d.getFullYear() - 1, d.getMonth(), 1))}
+            accessibilityLabel="Ano anterior"
+          >
+            <Ionicons name="play-back" size={16} color={ticketColors.textMuted} />
+          </Pressable>
+          <Pressable
+            hitSlop={8}
+            onPress={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+            accessibilityLabel="Mês anterior"
+          >
+            <Ionicons name="chevron-back" size={18} color={ticketColors.textMuted} />
+          </Pressable>
+        </View>
         <Text style={calendarStyles.monthLabel}>
           {MONTH_NAMES[viewDate.getMonth()]} {viewDate.getFullYear()}
         </Text>
-        <Pressable
-          hitSlop={8}
-          onPress={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
-          accessibilityLabel="Próximo mês"
-        >
-          <Ionicons name="chevron-forward" size={18} color={ticketColors.textMuted} />
-        </Pressable>
+        <View style={calendarStyles.navGroup}>
+          <Pressable
+            hitSlop={8}
+            onPress={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+            accessibilityLabel="Próximo mês"
+          >
+            <Ionicons name="chevron-forward" size={18} color={ticketColors.textMuted} />
+          </Pressable>
+          <Pressable
+            hitSlop={8}
+            onPress={() => setViewDate((d) => new Date(d.getFullYear() + 1, d.getMonth(), 1))}
+            accessibilityLabel="Próximo ano"
+          >
+            <Ionicons name="play-forward" size={16} color={ticketColors.textMuted} />
+          </Pressable>
+        </View>
       </View>
-      <Text style={calendarStyles.hint}>TOQUE NUM DIA</Text>
+      <Text style={calendarStyles.hint}>{hint}</Text>
 
       <View style={calendarStyles.weekdayRow}>
         {WEEKDAY_LETTERS.map((letter, index) => (
@@ -198,7 +219,7 @@ function ReservationCalendar({
             <View key={cell.key} style={calendarStyles.cellSlot}>
               <Pressable
                 disabled={disabled}
-                onPress={() => onSelectDate(cell.isSelected ? null : cell.dateOnly)}
+                onPress={() => onSelectDate(cell.isSelected && allowDeselect ? null : cell.dateOnly)}
                 style={[
                   calendarStyles.cell,
                   cell.isToday && calendarStyles.cellToday,
@@ -253,7 +274,6 @@ export function ReservasScreen() {
   const [dayFilter, setDayFilter] = useState<string | null>(null);
 
   const plateIsValid = isValidPlate(plate);
-  const today = useMemo(() => startOfDay(new Date()), []);
 
   // Lembrete de chegadas iminentes — reservations já vem ordenada por data
   // (ver ReservationApiDataSource), então só precisa contar os rótulos
@@ -355,10 +375,17 @@ export function ReservasScreen() {
     showToast(result.message, result.success ? "success" : "error");
   };
 
-  const handlePickDate = (event: DateTimePickerEvent, selected?: Date) => {
-    if (Platform.OS === "android") setPickerOpen(false);
-    if (event.type !== "set" || !selected) return;
-    setScheduledDate(startOfDay(selected));
+  const handleCalendarSelect = (date: string | null) => {
+    setDayFilter(date);
+    // Com o formulário aberto, tocar num dia do calendário já define a data da reserva.
+    if (date && formVisible) setScheduledDate(dateOnlyToDate(date));
+  };
+
+  const startReservationForDay = () => {
+    if (!dayFilter) return;
+    setScheduledDate(dateOnlyToDate(dayFilter));
+    setPickerOpen(false);
+    setFormVisible(true);
   };
 
   const formCard = (
@@ -391,35 +418,27 @@ export function ReservasScreen() {
         placeholder="Ex: Fiat Argo"
       />
 
-      {Platform.OS === "web" ? (
-        <View style={styles.dateField}>
-          <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-          <WebDateField label="Data da reserva" value={scheduledDate} minDate={today} onChange={(date) => setScheduledDate(startOfDay(date))} />
+      <Pressable style={styles.dateField} onPress={() => setPickerOpen((value) => !value)}>
+        <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.dateLabel}>Data da reserva</Text>
+          <Text style={styles.dateValue}>{scheduledDate.toLocaleDateString("pt-BR")}</Text>
         </View>
-      ) : (
-        <>
-          <Pressable style={styles.dateField} onPress={() => setPickerOpen((value) => !value)}>
-            <Ionicons name="calendar-outline" size={18} color={ticketColors.textMuted} />
-            <View>
-              <Text style={styles.dateLabel}>Data da reserva</Text>
-              <Text style={styles.dateValue}>{scheduledDate.toLocaleDateString("pt-BR")}</Text>
-            </View>
-          </Pressable>
+        <Ionicons name={pickerOpen ? "chevron-up" : "chevron-down"} size={18} color={ticketColors.textMuted} />
+      </Pressable>
 
-          {pickerOpen && (
-            <DateTimePicker
-              value={scheduledDate}
-              mode="date"
-              display={Platform.OS === "ios" ? "inline" : "default"}
-              minimumDate={today}
-              onChange={handlePickDate}
-            />
-          )}
-
-          {Platform.OS === "ios" && pickerOpen && (
-            <TicketButton label="Concluir" variant="secondary" onPress={() => setPickerOpen(false)} />
-          )}
-        </>
+      {pickerOpen && (
+        <ReservationCalendar
+          reservations={[]}
+          selectedDate={toDateOnly(scheduledDate)}
+          allowDeselect={false}
+          hint="ESCOLHA O DIA DA RESERVA"
+          onSelectDate={(date) => {
+            if (!date) return;
+            setScheduledDate(dateOnlyToDate(date));
+            setPickerOpen(false);
+          }}
+        />
       )}
 
       <View style={styles.formActions}>
@@ -472,6 +491,14 @@ export function ReservasScreen() {
         </View>
       )}
 
+      {!formVisible && dayFilter && (
+        <TicketButton
+          label={`Reservar vaga em ${dateOnlyToDate(dayFilter).toLocaleDateString("pt-BR")}`}
+          icon="calendar-outline"
+          onPress={startReservationForDay}
+        />
+      )}
+
       {!loading && visibleReservations.length === 0 && !formVisible && (
         <View style={styles.emptyState}>
           <Ionicons name="calendar-outline" size={32} color={ticketColors.pageTitleMuted} />
@@ -504,13 +531,13 @@ export function ReservasScreen() {
           <View style={styles.wideCols}>
             <View style={styles.wideMain}>{listSection}</View>
             <View style={styles.wideSide}>
-              <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={setDayFilter} />
+              <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={handleCalendarSelect} />
             </View>
           </View>
         ) : (
           <>
             {listSection}
-            <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={setDayFilter} />
+            <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={handleCalendarSelect} />
           </>
         )}
       </ScrollView>
@@ -795,6 +822,11 @@ const calendarStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  navGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
   },
   monthLabel: {
     fontSize: 15,
