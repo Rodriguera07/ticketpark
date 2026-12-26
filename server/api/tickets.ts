@@ -1,7 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { checkEntitlement } from "../lib/entitlement";
+import { countMissing, MAX_REMOVALS_PER_SAVE } from "../lib/massRemovalGuard";
 import { getTicketsWithVersion, saveTickets, TicketValidationError, TicketVersionConflictError } from "../lib/ticketStore";
 import { getReservationsWithVersion, saveReservations, ReservationVersionConflictError } from "../lib/reservationStore";
 import { activateDueReservations } from "../lib/reservationActivation";
@@ -30,7 +32,7 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
       const { value: config, version } = await getParkingConfigWithVersion(accountId);
       res.status(200).json({ config, version });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as configurações" });
+      sendServerError(res, error, "Erro inesperado ao consultar as configurações");
     }
     return;
   }
@@ -67,7 +69,7 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
         });
         return;
       }
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as configurações" });
+      sendServerError(res, error, "Erro inesperado ao salvar as configurações");
     }
     return;
   }
@@ -104,7 +106,7 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
       const { value: reservations, version } = await getReservationsWithVersion(accountId);
       res.status(200).json({ reservations, version });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar as reservas" });
+      sendServerError(res, error, "Erro inesperado ao consultar as reservas");
     }
     return;
   }
@@ -132,7 +134,15 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
     // saveReservations/forceSet).
     try {
       // Só as novas: uma reserva antiga fora do padrão não pode travar as outras.
-      const { value: stored } = await getReservationsWithVersion(accountId);
+      const { value: stored, version: storedVersion } = await getReservationsWithVersion(accountId);
+      if (countMissing(stored, reservations) > MAX_REMOVALS_PER_SAVE) {
+        res.status(409).json({
+          error: "Lista de reservas desatualizada neste aparelho. Atualize a página e tente de novo.",
+          reservations: stored,
+          version: storedVersion,
+        });
+        return;
+      }
       const storedIds = new Set((stored as { id?: unknown }[]).map((item) => item?.id));
       const hasInvalidDate = (reservations as ({ id?: unknown; scheduledDate?: unknown } | null)[]).some(
         (item) => !storedIds.has(item?.id) && !isValidScheduledDate(item?.scheduledDate)
@@ -156,7 +166,7 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
         });
         return;
       }
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar as reservas" });
+      sendServerError(res, error, "Erro inesperado ao salvar as reservas");
     }
     return;
   }
@@ -196,7 +206,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { value: tickets, version } = await getTicketsWithVersion(accountId);
       res.status(200).json({ tickets, version });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar os veículos" });
+      sendServerError(res, error, "Erro inesperado ao consultar os veículos");
     }
     return;
   }
@@ -226,6 +236,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // forceSet). Sem isso, todo app já publicado pararia de registrar
     // entrada/saída até ser atualizado via loja.
     try {
+      const { value: stored, version: storedVersion } = await getTicketsWithVersion(accountId);
+      if (countMissing(stored, tickets) > MAX_REMOVALS_PER_SAVE) {
+        res.status(409).json({
+          error: "Lista de veículos desatualizada neste aparelho. Atualize a página e tente de novo.",
+          tickets: stored,
+          version: storedVersion,
+        });
+        return;
+      }
       const version = await saveTickets(
         accountId,
         tickets,
@@ -245,7 +264,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
         return;
       }
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao salvar os veículos" });
+      sendServerError(res, error, "Erro inesperado ao salvar os veículos");
     }
     return;
   }

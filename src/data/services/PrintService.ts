@@ -202,15 +202,14 @@ export class WebPrintAdapter implements IPrinterAdapter {
     }
 
     const printWindow = window.open("", "_blank", "width=380,height=600");
-    if (!printWindow) {
-      return {
-        success: false,
-        message: "Não foi possível abrir a janela de impressão. Verifique o bloqueador de pop-ups do navegador.",
-      };
-    }
+    // Pop-up bloqueado: imprime por um quadro invisível na própria página.
+    if (!printWindow) return this.printViaFrame(html);
 
     printWindow.document.write(html);
     printWindow.document.close();
+    // Antes do print(): ele trava até fechar o diálogo, então registrar depois
+    // perdia o evento e as janelas ficavam acumuladas abertas.
+    printWindow.onafterprint = () => printWindow.close();
 
     await new Promise<void>((resolve) => {
       let triggered = false;
@@ -232,9 +231,26 @@ export class WebPrintAdapter implements IPrinterAdapter {
       }
     });
 
-    printWindow.onafterprint = () => printWindow.close();
-
     return { success: true, message: "Comprovante enviado para impressão." };
+  }
+
+  private printViaFrame(html: string): Promise<PrintResult> {
+    return new Promise((resolve) => {
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+      frame.onload = () => {
+        try {
+          frame.contentWindow?.focus();
+          frame.contentWindow?.print();
+          resolve({ success: true, message: "Comprovante enviado para impressão." });
+        } catch {
+          resolve({ success: false, message: "Não foi possível imprimir. Verifique o bloqueador de pop-ups do navegador." });
+        }
+        setTimeout(() => frame.remove(), 60000);
+      };
+      frame.srcdoc = html;
+      document.body.appendChild(frame);
+    });
   }
 
   // O Expo Print não expõe printToFileAsync no web — não existe geração de
@@ -782,15 +798,13 @@ export function buildPeriodReportText(
           divider(columns),
           centerLine("SAÍDAS DO PERÍODO", columns),
           ...report.exits.flatMap((exit) => [
-            row("Placa: ", `${formatPlate(exit.plate)}  ${formatDateTime(exit.entryTime)}`, columns),
-            row(
-              "  → ",
-              `${formatDateTime(exit.exitTime)}  ${CURRENCY_FORMATTER.format(exit.amount)}  ${paymentMethodDisplay(
-                exit.paymentMethod,
-                exit.chargedViaCieloTerminal
-              )}`,
-              columns
-            ),
+            // Valor alinhado à direita: em 58mm a linha antiga cortava o preço.
+            rowAligned(formatPlate(exit.plate), CURRENCY_FORMATTER.format(exit.amount), columns),
+            rowAligned("  Entrada", shortDateTime(exit.entryTime), columns),
+            rowAligned("  Saída", shortDateTime(exit.exitTime), columns),
+            ...(exit.paymentMethod
+              ? [rowAligned("  Pgto", paymentMethodDisplay(exit.paymentMethod, exit.chargedViaCieloTerminal), columns)]
+              : []),
           ]),
         ]
       : []),

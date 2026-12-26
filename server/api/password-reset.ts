@@ -2,6 +2,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomInt, randomBytes, timingSafeEqual } from "crypto";
 import { getRedis } from "../lib/redis";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 import { sendEmail } from "../lib/email";
 import { getAccount, saveAccount } from "../lib/accountStore";
 import { generateSalt, hashPassword } from "../lib/passwordHash";
@@ -57,6 +59,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const { action } = (req.body ?? {}) as { action?: string };
+
+  if (await isRateLimited(res, { name: "pwreset-ip", id: clientIp(req), limit: 20, windowSeconds: 15 * 60 })) return;
 
   if (action === "request") {
     await handleRequest(req, res);
@@ -167,7 +171,7 @@ async function handleVerify(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ verified: true, resetTicket });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Erro ao verificar o código." });
+    sendServerError(res, error, "Erro ao verificar o código.");
   }
 }
 
@@ -224,6 +228,6 @@ async function handleReset(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível redefinir a senha agora." });
+    sendServerError(res, error, "Não foi possível redefinir a senha agora.");
   }
 }

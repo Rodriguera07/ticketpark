@@ -47,6 +47,10 @@ export class ParkingConfigApiDataSource {
     private readonly apiBaseUrl: string | undefined = process.env.EXPO_PUBLIC_PAYMENT_API_URL
   ) {}
 
+  // Sobe a cada gravação: uma leitura iniciada antes dela traz o valor antigo e
+  // não pode desfazer o que acabou de ser salvo.
+  private saveCount = 0;
+
   private requireBaseUrl(): string {
     if (!this.apiBaseUrl) {
       throw new Error("Servidor não configurado (EXPO_PUBLIC_PAYMENT_API_URL ausente).");
@@ -150,6 +154,7 @@ export class ParkingConfigApiDataSource {
       return cached.config;
     }
 
+    const savesBefore = this.saveCount;
     let response: Response;
     try {
       response = await fetch(
@@ -164,6 +169,10 @@ export class ParkingConfigApiDataSource {
     const data = (await response.json().catch(() => null)) as
       | ({ config?: Partial<ParkingConfig> | null; version?: number } & ApiErrorBody)
       | null;
+    if (savesBefore !== this.saveCount) {
+      const latest = await this.readCache();
+      if (latest) return latest.config;
+    }
     if (!response.ok) {
       if (cached) return cached.config;
       throw new Error(data?.error ?? "Não foi possível carregar as configurações agora.");
@@ -189,6 +198,7 @@ export class ParkingConfigApiDataSource {
   }
 
   async saveConfig(config: ParkingConfig): Promise<void> {
+    this.saveCount += 1;
     const cached = await this.readCache();
     const expectedVersion = cached?.version ?? 0;
     // Grava no aparelho primeiro: a alteração nunca se perde, mesmo se o

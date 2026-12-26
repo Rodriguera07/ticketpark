@@ -31,7 +31,23 @@ writeFileSync(path.join(dist, ".vercelignore"), "!assets/node_modules\n!assets/n
 // trocando de tela), mas sem cleanUrls a Vercel só serve esses arquivos no
 // caminho literal "/auth.html". Um F5 (carregamento direto do servidor) em
 // "/auth" dá 404 porque a Vercel nunca tenta completar com ".html" sozinha.
-writeFileSync(path.join(dist, "vercel.json"), JSON.stringify({ cleanUrls: true }));
+writeFileSync(path.join(dist, "vercel.json"), JSON.stringify({
+  cleanUrls: true,
+  // Proteções do navegador: contra a página ser embutida em outro site, HTTPS obrigatório etc.
+  headers: [
+    {
+      source: "/(.*)",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+      ],
+    },
+  ],
+}));
 
 // expo export recria dist/ do zero a cada vez, apagando o .vercel/project.json
 // que vincula ao projeto "ticketpark-web" — sem isso a Vercel cria um projeto

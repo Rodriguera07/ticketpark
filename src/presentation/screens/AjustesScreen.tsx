@@ -211,6 +211,8 @@ export function AjustesScreen() {
   const performSave = async () => {
     try {
       await updateConfig(draftConfig);
+      // Sem isso, a próxima alteração acusava "mudança em outro aparelho".
+      baselineConfigRef.current = draftConfig;
       setToastVisible(true);
       setTimeout(() => setToastVisible(false), 2200);
     } catch (error) {
@@ -218,6 +220,7 @@ export function AjustesScreen() {
         showAlert("Configurações não salvas", error instanceof Error ? error.message : "Tente novamente.");
         return;
       }
+      baselineConfigRef.current = draftConfig;
       showAlert(
         "Salvo só neste aparelho",
         `${error instanceof Error ? error.message : "Falha ao sincronizar."} As alterações continuam valendo aqui e serão reenviadas ao servidor automaticamente.`
@@ -226,6 +229,22 @@ export function AjustesScreen() {
   };
 
   const handleSave = async () => {
+    // Campo vazio seria gravado como R$ 0,00 e a saída sairia de graça.
+    const emptyField = (
+      [
+        ["Carro — 1ª hora", carRate],
+        ["Moto — 1ª hora", motorcycleRate],
+        ["Carro — período", carPeriodRate],
+        ["Moto — período", motorcyclePeriodRate],
+        ["Excedente — carro", carAdditionalRate],
+        ["Excedente — moto", motorcycleAdditionalRate],
+        ["Tempo de tolerância", toleranceMinutes],
+      ] as const
+    ).find(([, value]) => !/\d/.test(value));
+    if (emptyField) {
+      showAlert("Preencha o valor", `O campo "${emptyField[0]}" está vazio. Se for sem cobrança, digite 0.`);
+      return;
+    }
     // Se a config no servidor mudou desde que a edição atual começou (outro
     // dispositivo salvou nesse meio tempo), avisa antes de sobrescrever — sem
     // isso, "Salvar" aqui silenciosamente descartava a mudança concorrente,
@@ -243,7 +262,10 @@ export function AjustesScreen() {
     await performSave();
   };
 
-  const handleDiscard = () => resetFromConfig(config);
+  const handleDiscard = () => {
+    resetFromConfig(config);
+    baselineConfigRef.current = config;
+  };
 
   const handleLogout = () => setLogoutConfirmVisible(true);
 

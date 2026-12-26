@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError } from "../lib/errors";
 import { requireAuth } from "../lib/auth";
 import { getAccountById } from "../lib/accountStore";
 import { getSubscriptionRecord } from "../lib/subscriptionStore";
@@ -11,6 +12,7 @@ import { addNotificationIfAbsent, getNotifications, saveNotifications } from "..
 const TRIAL_DURATION_DAYS = 7;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const EXPIRING_SOON_DAYS = 3;
+const BILLING_NOTICES_ENABLED: boolean = false;
 
 /**
  * Gera (de forma idempotente, via addNotificationIfAbsent) os avisos
@@ -29,6 +31,10 @@ async function syncNotifications(accountId: string): Promise<void> {
       read: false,
     });
   }
+
+  // Sem cobrança de assinatura (uso pessoal, ver lib/entitlement.ts): não avisa
+  // que o "período grátis acabou".
+  if (!BILLING_NOTICES_ENABLED) return;
 
   const subscription = await getSubscriptionRecord(accountId);
   const now = Date.now();
@@ -103,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const notifications = await getNotifications(accountId);
       res.status(200).json({ notifications });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao consultar notificações" });
+      sendServerError(res, error, "Erro inesperado ao consultar notificações");
     }
     return;
   }
@@ -125,7 +131,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await saveNotifications(accountId, updated);
       res.status(200).json({ notifications: updated });
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : "Erro inesperado ao atualizar notificações" });
+      sendServerError(res, error, "Erro inesperado ao atualizar notificações");
     }
     return;
   }

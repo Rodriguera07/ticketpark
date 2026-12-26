@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors } from "../lib/cors";
+import { sendServerError, EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "../lib/errors";
+import { clientIp, isRateLimited } from "../lib/rateLimit";
 import { getAccount, saveAccount } from "../lib/accountStore";
 import { verifyPassword } from "../lib/passwordHash";
 import { createSessionToken } from "../lib/sessionToken";
@@ -20,6 +22,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: "Parâmetros 'email' e 'password' são obrigatórios." });
     return;
   }
+
+  if (email.length > EMAIL_MAX_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    res.status(400).json({ error: "E-mail ou senha inválidos." });
+    return;
+  }
+  // Barra quem testa muitas senhas/e-mails do mesmo lugar; folgado para vários
+  // aparelhos do pátio na mesma internet.
+  if (await isRateLimited(res, { name: "login-ip", id: clientIp(req), limit: 30, windowSeconds: 15 * 60 })) return;
 
   const normalizedEmail = email.trim().toLowerCase();
   // Mesma mensagem para conta inexistente e senha errada, para não revelar
@@ -66,6 +76,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       token: createSessionToken(account.id),
     });
   } catch (error) {
-    res.status(500).json({ error: error instanceof Error ? error.message : "Não foi possível entrar agora." });
+    sendServerError(res, error, "Não foi possível entrar agora.");
   }
 }

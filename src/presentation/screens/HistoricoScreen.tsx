@@ -22,7 +22,7 @@ import { useTickets } from "@/presentation/contexts/TicketsContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { paymentMethodDisplay } from "@/data/services/PrintService";
 import { CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { endOfDay, formatDateTimeShort, formatDurationBadge, startOfDay } from "@/shared/utils/formatters";
+import { endOfDay, formatDateTimeShort, formatDurationBadge, matchesVehicleQuery, startOfDay } from "@/shared/utils/formatters";
 import { showAlert } from "@/shared/utils/alert";
 import { bodyFont, monoFont, titleFont } from "@/presentation/theme/fonts";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
@@ -53,6 +53,16 @@ function resolvePeriodStart(filter: PeriodFilter): Date | null {
   if (filter === "7d") return startOfDay(new Date(now - 6 * 24 * 60 * 60 * 1000));
   if (filter === "30d") return startOfDay(new Date(now - 29 * 24 * 60 * 60 * 1000));
   return null;
+}
+
+// "Tudo" começa na primeira saída registrada — partir de 1970 imprimia uma
+// linha de faturamento para cada dia desde então (mais de 20 mil).
+function firstExitDay(tickets: Ticket[]): Date {
+  const first = tickets.reduce((min, ticket) => {
+    const time = ticket.exitTime ? new Date(ticket.exitTime).getTime() : Infinity;
+    return Math.min(min, time);
+  }, Date.now());
+  return startOfDay(new Date(first));
 }
 
 const VEHICLE_FILTERS: { key: VehicleFilter; label: string }[] = [
@@ -205,6 +215,8 @@ export function HistoricoScreen() {
     setLoading(true);
     try {
       setHistory(await getTicketHistory());
+    } catch (error) {
+      showAlert("Histórico não carregado", error instanceof Error ? error.message : "Tente novamente.");
     } finally {
       setLoading(false);
     }
@@ -233,17 +245,10 @@ export function HistoricoScreen() {
   const periodStartMs = useMemo(() => resolvePeriodStart(periodFilter)?.getTime() ?? null, [periodFilter]);
 
   const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().toUpperCase();
     return history.filter((ticket) => {
       if (vehicleFilter !== "all" && ticket.vehicleType !== vehicleFilter) return false;
       if (periodStartMs != null && (!ticket.exitTime || new Date(ticket.exitTime).getTime() < periodStartMs)) return false;
-      if (normalizedQuery) {
-        const matches =
-          ticket.plate.toUpperCase().includes(normalizedQuery) ||
-          ticket.vehicleModel?.toUpperCase().includes(normalizedQuery);
-        if (!matches) return false;
-      }
-      return true;
+      return matchesVehicleQuery(ticket, query);
     });
   }, [history, vehicleFilter, periodStartMs, query]);
 
@@ -304,12 +309,14 @@ export function HistoricoScreen() {
     setExporting(true);
     try {
       const end = endOfDay(new Date());
-      const start = resolvePeriodStart(periodFilter) ?? startOfDay(new Date(0));
+      const start = resolvePeriodStart(periodFilter) ?? firstExitDay(history);
 
       const report = await getPeriodReport(start, end);
       const label = PERIOD_FILTERS.find((filter) => filter.key === periodFilter)?.label ?? "Tudo";
       const result = await printPeriodReport(report, label);
       showAlert("Histórico", result.message);
+    } catch (error) {
+      showAlert("Não foi possível imprimir", error instanceof Error ? error.message : "Tente novamente.");
     } finally {
       setExporting(false);
     }

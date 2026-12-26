@@ -180,9 +180,12 @@ export function maskCardExpiry(input: string): string {
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
 }
 
-/** Aceita apenas dígitos e uma vírgula decimal, limitando a 2 casas. */
+/** Aceita dígitos e um separador decimal (vírgula ou ponto), limitando a 2 casas. */
 export function sanitizeCurrencyInput(text: string): string {
-  const cleaned = text.replace(/[^0-9,]/g, "");
+  // "85.50" (ponto do teclado numérico) é 85,50 — antes o ponto sumia e virava
+  // 8550. Com vírgula presente, ou no formato "1.234", ponto é milhar.
+  const dotIsThousands = text.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(text);
+  const cleaned = (dotIsThousands ? text : text.replace(/\./g, ",")).replace(/[^0-9,]/g, "");
   const [integerPart, ...rest] = cleaned.split(",");
   if (rest.length === 0) return integerPart;
   return `${integerPart},${rest.join("").slice(0, 2)}`;
@@ -231,6 +234,17 @@ export function shortMonthLabel(date: Date): string {
 export function dateOnlyToDate(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+/** Busca por placa (com ou sem hífen) ou modelo. */
+export function matchesVehicleQuery(ticket: { plate: string; vehicleModel?: string }, query: string): boolean {
+  const text = query.trim().toUpperCase();
+  if (!text) return true;
+  const plateQuery = normalizePlate(text);
+  return (
+    (plateQuery.length > 0 && normalizePlate(ticket.plate).includes(plateQuery)) ||
+    Boolean(ticket.vehicleModel?.toUpperCase().includes(text))
+  );
 }
 
 const BRAZIL_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;

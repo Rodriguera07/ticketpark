@@ -38,7 +38,7 @@ import { BrandLogo } from "@/presentation/components/BrandLogo";
 import { Ticket } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
 import { APP_NAME, CURRENCY_FORMATTER } from "@/shared/constants/app";
-import { formatDurationMinutes, formatElapsed, normalizePlate } from "@/shared/utils/formatters";
+import { formatDurationMinutes, formatElapsed, formatPlate, matchesVehicleQuery, normalizePlate } from "@/shared/utils/formatters";
 import { getMonthlyRevenueSeries, MonthlyRevenuePoint } from "@/shared/utils/monthlyRevenue";
 import { useToast } from "@/presentation/contexts/ToastContext";
 import { showAlert } from "@/shared/utils/alert";
@@ -62,6 +62,7 @@ export function DashboardScreen() {
     cancelEntry,
     reprintReceipt,
     printEntryReceipt,
+    printExitReceipt,
     getPeriodReport,
     refresh: refreshTickets,
   } = useTickets();
@@ -90,14 +91,7 @@ export function DashboardScreen() {
   // ordem física de chegada no pátio — evita confundir o operador sobre quem
   // chegou antes.
   const filteredTickets = useMemo(() => {
-    const normalized = query.trim().toUpperCase();
-    const base = normalized
-      ? tickets.filter(
-          (ticket) =>
-            ticket.plate.toUpperCase().includes(normalized) ||
-            ticket.vehicleModel?.toUpperCase().includes(normalized)
-        )
-      : tickets;
+    const base = tickets.filter((ticket) => matchesVehicleQuery(ticket, query));
 
     return [...base].sort((a, b) => new Date(a.entryTime).getTime() - new Date(b.entryTime).getTime());
   }, [tickets, query]);
@@ -169,7 +163,22 @@ export function DashboardScreen() {
   // A opção de cobrar na maquininha Cielo Smart saiu da tela de saída junto.
   const handleFinalize = async (ticket: Ticket) => {
     try {
-      await finalizeTicket(ticket.id, null);
+      const finalized = await finalizeTicket(ticket.id, null);
+      // Mostra o valor cobrado (antes o veículo só sumia) e oferece o comprovante.
+      showToast(
+        `Saída de ${formatPlate(finalized.plate)} · ${CURRENCY_FORMATTER.format(finalized.amount ?? 0)}`,
+        "success",
+        {
+          label: "Imprimir",
+          onPress: () => {
+            printExitReceipt(finalized)
+              .then((result) => {
+                if (!result.success) showToast(result.message, "error");
+              })
+              .catch(() => showToast("Não foi possível imprimir o comprovante de saída.", "error"));
+          },
+        }
+      );
     } catch (error) {
       showAlert("Não foi possível dar saída", error instanceof Error ? error.message : "Tente novamente.");
     }
@@ -265,7 +274,11 @@ export function DashboardScreen() {
   };
 
   const handleManualRefresh = async () => {
-    await Promise.all([refreshTickets(), refreshReservations()]);
+    try {
+      await Promise.all([refreshTickets(), refreshReservations()]);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Não foi possível atualizar agora.", "error");
+    }
   };
 
   const handleMobileRefreshPress = async () => {
