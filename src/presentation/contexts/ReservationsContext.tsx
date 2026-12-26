@@ -57,23 +57,30 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
 
   const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
 
-  const refresh = useCallback(async () => {
+  // Mesmo papel do `revision` em TicketsContext: descarta leituras iniciadas
+  // antes de uma reserva ser criada/cancelada aqui.
+  const revision = useRef(0);
+
+  const loadReservations = useCallback(async () => {
     if (!useCases) return;
+    const startedAt = revision.current;
     const list = await useCases.listReservationsUseCase.execute();
+    if (startedAt !== revision.current) return;
     setReservations(list);
+    setLoading(false);
+  }, [useCases]);
+
+  const refresh = useCallback(async () => {
+    await loadReservations();
     await refreshTickets();
-  }, [useCases, refreshTickets]);
+  }, [loadReservations, refreshTickets]);
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      if (useCases) {
-        const list = await useCases.listReservationsUseCase.execute();
-        setReservations(list);
-      }
-      setLoading(false);
-    })();
-  }, [useCases]);
+    setLoading(true);
+    // Se falhar, segue "carregando" até o poll conseguir, em vez de afirmar
+    // que não há nenhuma reserva.
+    loadReservations().catch(() => {});
+  }, [loadReservations]);
 
   // Poll em segundo plano — pega reservas criadas/canceladas em outro
   // dispositivo sem precisar de F5. Só a lista de reservas, sem cascatear
@@ -85,13 +92,10 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
     if (!useCases) return;
     const interval = setInterval(() => {
       if (appState.current !== "active") return;
-      useCases.listReservationsUseCase
-        .execute()
-        .then(setReservations)
-        .catch(() => {});
+      loadReservations().catch(() => {});
     }, RESERVATIONS_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [useCases]);
+  }, [useCases, loadReservations]);
 
   // Reconsulta ao voltar pro primeiro plano — mesmo padrão de TicketsContext/
   // ParkingConfigContext/NotificationsContext, pra trazer reservas criadas/
@@ -113,7 +117,15 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
       setCreating(true);
       try {
         const reservation = await useCases.createReservationUseCase.execute(input, reservations, tickets);
-        await refresh();
+        // Já está salva no servidor: aparece na hora, e uma falha só na releitura
+        // não pode virar "erro ao reservar" (o operador reservava de novo).
+        revision.current += 1;
+        setReservations((current) =>
+          [...current.filter((item) => item.id !== reservation.id), reservation].sort((a, b) =>
+            a.scheduledDate.localeCompare(b.scheduledDate)
+          )
+        );
+        await refresh().catch(() => {});
         return reservation;
       } finally {
         setCreating(false);
@@ -130,7 +142,9 @@ export function ReservationsProvider({ children }: PropsWithChildren) {
       setCancelingId(id);
       try {
         await useCases.cancelReservationUseCase.execute(id);
-        await refresh();
+        revision.current += 1;
+        setReservations((current) => current.filter((item) => item.id !== id));
+        await refresh().catch(() => {});
       } finally {
         setCancelingId(null);
       }

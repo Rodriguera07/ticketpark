@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -37,13 +37,18 @@ interface LastEntry {
 
 export function EntradaScreen() {
   const { registerEntry, printEntryReceipt, registering, tickets } = useTickets();
-  const { config } = useParkingConfig();
+  const { config, ready: configReady } = useParkingConfig();
   const { showToast } = useToast();
   const { width: windowWidth } = useWindowDimensions();
   const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   // Parte do padrão configurado em Ajustes, mas pode ser trocado por veículo
   // — permite atender um carro "por hora" e outro "por período" no mesmo pátio.
   const [billingMode, setBillingMode] = useState<BillingMode>(config.billingMode);
+  // Acompanha o padrão quando ele carrega/muda (a aba fica montada); não corre
+  // risco de desfazer a escolha do operador, só roda quando o padrão muda.
+  useEffect(() => {
+    setBillingMode(config.billingMode);
+  }, [config.billingMode]);
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
   const [spot, setSpot] = useState("");
@@ -64,6 +69,11 @@ export function EntradaScreen() {
   const isFull = config.totalSpots > 0 && tickets.length >= config.totalSpots;
 
   const handleRegister = async () => {
+    if (!configReady) {
+      // Sem as tarifas reais, o comprovante sairia com o preço padrão.
+      showToast("Carregando as tarifas do pátio. Tente de novo em instantes.", "error");
+      return;
+    }
     let ticket;
     try {
       ticket = await registerEntry({

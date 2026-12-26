@@ -143,7 +143,7 @@ interface TicketsContextValue {
 const TicketsContext = createContext<TicketsContextValue | undefined>(undefined);
 
 export function TicketsProvider({ children }: PropsWithChildren) {
-  const { config } = useParkingConfig();
+  const { config, ensureConfig } = useParkingConfig();
   const { user } = useAuth();
   const accountId = user?.id ?? null;
   const appState = useRef(AppState.currentState);
@@ -167,9 +167,16 @@ export function TicketsProvider({ children }: PropsWithChildren) {
   // só cobre o instante entre logout e o redirecionamento para /auth.
   const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
 
+  // Sobe a cada entrada/saída/cancelamento feito aqui. Uma leitura iniciada
+  // antes da mudança traz a lista velha: se fosse aplicada, o veículo que
+  // acabou de sair reaparecia no pátio (ou o que entrou sumia).
+  const revision = useRef(0);
+
   const refresh = useCallback(async () => {
     if (!useCases) return;
+    const startedAt = revision.current;
     const overview = await useCases.getDashboardOverviewUseCase.execute();
+    if (startedAt !== revision.current) return;
     setTickets(overview.tickets);
     setAccumulatedRevenue(overview.accumulatedRevenue);
     setTodayRevenue(overview.todayRevenue);
@@ -180,13 +187,15 @@ export function TicketsProvider({ children }: PropsWithChildren) {
     setLastExitAt(overview.lastExitAt);
     setRecentExits(overview.recentExits);
     setReturningPlates(overview.returningPlates);
+    setLoading(false);
   }, [useCases]);
 
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await refresh();
-      setLoading(false);
+      // Se falhar, segue "carregando" até o poll conseguir — mostrar pátio
+      // vazio numa queda de internet faria parecer que os veículos sumiram.
+      await refresh().catch(() => {});
     })();
   }, [refresh]);
 
@@ -198,7 +207,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       const cameToForeground = appState.current.match(/inactive|background/) && nextState === "active";
       appState.current = nextState;
       if (cameToForeground) {
-        refresh();
+        refresh().catch(() => {});
       }
     });
     return () => subscription.remove();
@@ -234,7 +243,8 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // finalizeTicket abaixo. As estatísticas agregadas (faturamento, contagem de
         // entradas etc.) sincronizam em segundo plano, sem bloquear o operador pra
         // iniciar a próxima entrada.
-        setTickets((current) => [...current, ticket]);
+        revision.current += 1;
+        setTickets((current) => (current.some((item) => item.id === ticket.id) ? current : [...current, ticket]));
         refresh().catch(() => {});
         return ticket;
       } finally {
@@ -263,6 +273,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       // meio da cobrança.
       setFinalizingIds((current) => (current.includes(id) ? current : [...current, id]));
       try {
+        const pricing = await ensureConfig();
         // Calculado uma única vez, antes de acionar a maquininha — chargeCieloSmartPayment
         // pode ficar até 2 minutos esperando o cliente inserir/aproximar o cartão
         // (NATIVE_PAYMENT_TIMEOUT_MS). Se cada lado recalculasse "agora" no seu próprio
@@ -287,7 +298,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
             throw new Error("Veículo não encontrado no pátio.");
           }
           const breakdown = calculateTicketAmount(
-            config,
+            pricing,
             ticket.vehicleType,
             ticket.entryTime,
             exitTime,
@@ -306,7 +317,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
           finalized = await finalizePersistWithRetry(
             useCases.finalizeTicketUseCase,
             id,
-            config,
+            pricing,
             paymentMethod,
             exitTime,
             cieloProof
@@ -322,6 +333,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
           }
           throw error;
         }
+        revision.current += 1;
         // Remove o ticket da lista local na hora, sem esperar o refresh —
         // as estatísticas agregadas (faturamento, saídas recentes etc.)
         // sincronizam em segundo plano logo abaixo.
@@ -332,7 +344,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         setFinalizingIds((current) => current.filter((finalizingId) => finalizingId !== id));
       }
     },
-    [useCases, refresh, config, tickets, finalizingIds]
+    [useCases, refresh, ensureConfig, tickets, finalizingIds]
   );
 
   const finalizeTickets = useCallback(
@@ -347,7 +359,8 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         // Forma de pagamento não é mais perguntada no checkout (decisão do
         // usuário, 2026-12-19 — ver [[ticketpark_payment_method_optional]]):
         // finaliza com paymentMethod null, só o valor é contabilizado normalmente.
-        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, config, null);
+        const finalized = await useCases.finalizeTicketsUseCase.execute(ids, await ensureConfig(), null);
+        revision.current += 1;
         const finalizedIds = new Set(finalized.map((ticket) => ticket.id));
         setTickets((current) => current.filter((ticket) => !finalizedIds.has(ticket.id)));
         refresh().catch(() => {});
@@ -356,7 +369,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
         setFinalizingIds((current) => current.filter((finalizingId) => !ids.includes(finalizingId)));
       }
     },
-    [useCases, refresh, config]
+    [useCases, refresh, ensureConfig]
   );
 
   const cancelEntry = useCallback(
@@ -367,6 +380,7 @@ export function TicketsProvider({ children }: PropsWithChildren) {
       setCancelingEntryId(id);
       try {
         await useCases.cancelTicketEntryUseCase.execute(id);
+        revision.current += 1;
         // Mesmo padrão do finalizeTicket/registerEntry: remove da lista local na
         // hora, sincroniza os agregados em segundo plano.
         setTickets((current) => current.filter((ticket) => ticket.id !== id));

@@ -82,6 +82,12 @@ export function RelatoriosScreen() {
       try {
         const result = await getPeriodReport(startDate, endDate);
         if (!cancelled) setReport(result);
+      } catch (error) {
+        // Não deixa na tela (nem imprime) os números do período anterior.
+        if (!cancelled) {
+          setReport(null);
+          showAlert("Relatório não carregado", error instanceof Error ? error.message : "Tente novamente.");
+        }
       } finally {
         if (!cancelled) setReportLoading(false);
       }

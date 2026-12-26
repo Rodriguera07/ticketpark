@@ -75,6 +75,14 @@ async function handleParkingConfig(req: VercelRequest, res: VercelResponse) {
   res.status(405).json({ error: "Método não permitido" });
 }
 
+// "yyyy-MM-dd" real, com ano >= 2000. Uma data quebrada (ex.: 1907-01-01, de
+// apps antigos) contava como "já chegou" e a reserva virava entrada na hora.
+function isValidScheduledDate(value: unknown): boolean {
+  if (typeof value !== "string" || !/^[2-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 // Reservas de vaga (server/lib/reservationStore) são atendidas pela mesma
 // função serverless que tickets (?resource=reservations), em vez de um
 // arquivo próprio em api/ — o plano Hobby da Vercel limita a 12 funções por
@@ -123,6 +131,16 @@ async function handleReservations(req: VercelRequest, res: VercelResponse) {
     // expectedVersion ausente = cliente legado — grava sem checar versão (ver
     // saveReservations/forceSet).
     try {
+      // Só as novas: uma reserva antiga fora do padrão não pode travar as outras.
+      const { value: stored } = await getReservationsWithVersion(accountId);
+      const storedIds = new Set((stored as { id?: unknown }[]).map((item) => item?.id));
+      const hasInvalidDate = (reservations as ({ id?: unknown; scheduledDate?: unknown } | null)[]).some(
+        (item) => !storedIds.has(item?.id) && !isValidScheduledDate(item?.scheduledDate)
+      );
+      if (hasInvalidDate) {
+        res.status(400).json({ error: "Data da reserva inválida. Escolha o dia novamente, com o ano completo." });
+        return;
+      }
       const version = await saveReservations(
         accountId,
         reservations,

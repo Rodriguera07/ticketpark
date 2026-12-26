@@ -13,6 +13,8 @@ import { useAuth } from "@/presentation/contexts/AuthContext";
 // imediatismo; só o suficiente pra um nome/tarifa trocado num dispositivo
 // aparecer no outro sem precisar fechar e abrir o app.
 const PARKING_CONFIG_POLL_INTERVAL_MS = 30000;
+// Enquanto as tarifas não carregaram nenhuma vez, tenta de novo bem mais rápido.
+const PARKING_CONFIG_RETRY_INTERVAL_MS = 5000;
 
 function buildUseCases(accountId: string) {
   const parkingConfigRepository = new ParkingConfigRepositoryImpl(new ParkingConfigApiDataSource(accountId));
@@ -25,6 +27,10 @@ function buildUseCases(accountId: string) {
 interface ParkingConfigContextValue {
   config: ParkingConfig;
   loading: boolean;
+  /** false até as tarifas reais da conta carregarem (até lá `config` é só o padrão de fábrica). */
+  ready: boolean;
+  /** Devolve as tarifas reais, buscando se ainda não carregaram; lança se não conseguir. */
+  ensureConfig: () => Promise<ParkingConfig>;
   saving: boolean;
   updateConfig: (config: ParkingConfig) => Promise<void>;
 }
@@ -44,16 +50,38 @@ export function ParkingConfigProvider({ children }: PropsWithChildren) {
   // só cobre o instante entre logout e o redirecionamento para /auth.
   const useCases = useMemo(() => (accountId ? buildUseCases(accountId) : null), [accountId]);
 
-  const refresh = useCallback(async () => {
-    if (!useCases) return;
+  // Conta cujas tarifas já foram carregadas de verdade. Sem isso, uma falha de
+  // rede ao abrir o app deixava o padrão de fábrica valendo como se fosse a
+  // tarifa da conta — e a saída era cobrada com o preço errado.
+  const [readyAccountId, setReadyAccountId] = useState<string | null>(null);
+  const ready = accountId !== null && readyAccountId === accountId;
+
+  const loadConfig = useCallback(async (): Promise<ParkingConfig> => {
+    if (!useCases) throw new Error("Nenhuma conta autenticada para carregar as tarifas.");
     const stored = await useCases.getParkingConfigUseCase.execute();
     setConfig(stored);
-  }, [useCases]);
+    setReadyAccountId(accountId);
+    return stored;
+  }, [useCases, accountId]);
+
+  const refresh = useCallback(async () => {
+    if (!useCases) return;
+    await loadConfig();
+  }, [useCases, loadConfig]);
+
+  const ensureConfig = useCallback(async () => {
+    if (ready) return config;
+    try {
+      return await loadConfig();
+    } catch {
+      throw new Error("As tarifas do pátio ainda não carregaram. Verifique a internet e tente de novo.");
+    }
+  }, [ready, config, loadConfig]);
 
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await refresh();
+      await refresh().catch(() => {});
       setLoading(false);
     })();
   }, [refresh]);
@@ -83,13 +111,17 @@ export function ParkingConfigProvider({ children }: PropsWithChildren) {
     const interval = setInterval(() => {
       if (appState.current !== "active") return;
       refresh().catch(() => {});
-    }, PARKING_CONFIG_POLL_INTERVAL_MS);
+    }, ready ? PARKING_CONFIG_POLL_INTERVAL_MS : PARKING_CONFIG_RETRY_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [useCases, refresh]);
+  }, [useCases, refresh, ready]);
 
   const updateConfig = useCallback(
     async (next: ParkingConfig) => {
       if (!useCases) return;
+      if (!ready) {
+        // Salvar agora gravaria o padrão de fábrica por cima das tarifas reais.
+        throw new Error("As configurações ainda não carregaram. Aguarde um instante e tente de novo.");
+      }
       setSaving(true);
       try {
         const saved = await useCases.updateParkingConfigUseCase.execute(next);
@@ -103,12 +135,12 @@ export function ParkingConfigProvider({ children }: PropsWithChildren) {
         setSaving(false);
       }
     },
-    [useCases]
+    [useCases, ready]
   );
 
   const value = useMemo<ParkingConfigContextValue>(
-    () => ({ config, loading, saving, updateConfig }),
-    [config, loading, saving, updateConfig]
+    () => ({ config, loading, ready, ensureConfig, saving, updateConfig }),
+    [config, loading, ready, ensureConfig, saving, updateConfig]
   );
 
   return <ParkingConfigContext.Provider value={value}>{children}</ParkingConfigContext.Provider>;

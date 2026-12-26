@@ -8,6 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "deploy:web": "node scripts/deploy-web.js",
+    "deploy:server": "node scripts/check-deploy-source.js && cd server && npx vercel deploy --prod --yes",
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "tsc --noEmit"
   },

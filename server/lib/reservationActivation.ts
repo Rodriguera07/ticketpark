@@ -72,6 +72,7 @@ export async function activateDueReservations(accountId: string): Promise<void> 
       // A reserva ainda é descartada abaixo: seu objetivo (veículo no pátio)
       // já foi cumprido por outro caminho.
       if (activePlates.has(normalizePlate(reservation.plate))) continue;
+      activePlates.add(normalizePlate(reservation.plate));
 
       nextTickets.push({
         id: randomUUID(),

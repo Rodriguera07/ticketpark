@@ -212,6 +212,9 @@ export class TicketApiDataSource {
       // recalcularia o valor por cima de um ticket que já tinha saído, mascarando o que
       // realmente foi cobrado.
       if (ticket.status !== "active") {
+        // Mesmo exitTime = a tentativa anterior desta MESMA saída gravou e só a
+        // resposta se perdeu na rede: já deu certo, não é erro.
+        if (ticket.exitTime === exitTime) return { tickets, result: ticket };
         throw new Error("Este veículo já teve a saída registrada.");
       }
 

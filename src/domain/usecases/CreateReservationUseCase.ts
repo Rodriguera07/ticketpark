@@ -1,7 +1,7 @@
 import { NewReservationInput, Reservation } from "@/domain/entities/Reservation";
 import { Ticket } from "@/domain/entities/Ticket";
 import { IReservationRepository } from "@/domain/repositories/IReservationRepository";
-import { normalizePlate } from "@/shared/utils/formatters";
+import { normalizePlate, todayInBrazil } from "@/shared/utils/formatters";
 
 export class CreateReservationUseCase {
   constructor(private readonly reservationRepository: IReservationRepository) {}
@@ -19,14 +19,14 @@ export class CreateReservationUseCase {
   ): Promise<Reservation> {
     const normalizedPlate = normalizePlate(input.plate);
 
-    // Sem isso, dava pra "reservar" um carro que já estava estacionado —
-    // a reserva nunca ia ser ativada (RegisterVehicleEntryUseCase já bloqueia
-    // entrada duplicada), só ficava pendurada na lista sem nunca se resolver.
-    const alreadyActive = activeTickets.some(
+    // Só bloqueia reserva para HOJE de um carro que já está no pátio. Para uma
+    // data futura é legítimo (cliente estacionado marcando a volta) — é o que
+    // o botão "Reservar para este veículo" do Painel faz.
+    const alreadyActive = input.scheduledDate <= todayInBrazil() && activeTickets.some(
       (ticket) => ticket.status === "active" && normalizePlate(ticket.plate) === normalizedPlate
     );
     if (alreadyActive) {
-      throw new Error("Este veículo já está ativo no pátio. Não é possível reservar uma placa que já entrou.");
+      throw new Error("Este veículo já está no pátio hoje. Escolha uma data futura para a reserva.");
     }
 
     // Sem isso, a mesma placa podia ser reservada duas vezes pro mesmo dia —

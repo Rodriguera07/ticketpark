@@ -237,7 +237,7 @@ const BRAZIL_UTC_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 // Mesmo deslocamento fixo usado no servidor (server/lib/reservationActivation.ts)
 // pra decidir "que dia é hoje" — Brasil não observa horário de verão desde 2019.
-function todayInBrazil(): string {
+export function todayInBrazil(): string {
   return new Date(Date.now() - BRAZIL_UTC_OFFSET_MS).toISOString().slice(0, 10);
 }
 
@@ -266,6 +266,12 @@ export function formatReservationDateLabel(scheduledDate: string): string {
   if (scheduledDate === today) return "HOJE";
   if (scheduledDate === tomorrow) return "AMANHÃ";
   return dateOnlyToDate(scheduledDate)
-    .toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
+    .toLocaleDateString("pt-BR", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      // Reserva de outro ano mostra o ano, senão "01 DE JAN." fica ambíguo.
+      ...(scheduledDate.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" as const } : {}),
+    })
     .toUpperCase();
 }

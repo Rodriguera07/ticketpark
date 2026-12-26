@@ -2,6 +2,8 @@ const { execFileSync } = require("node:child_process");
 const { writeFileSync, mkdirSync } = require("node:fs");
 const path = require("node:path");
 
+require("./check-deploy-source").assertDeployable();
+
 const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
 

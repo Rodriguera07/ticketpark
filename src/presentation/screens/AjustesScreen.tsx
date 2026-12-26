@@ -22,6 +22,7 @@ import { ComprovantePreviewCard } from "@/presentation/components/ajustes/Compro
 import { Toast } from "@/presentation/components/Toast";
 import { ConfirmDialog } from "@/presentation/components/ConfirmDialog";
 import { useParkingConfig } from "@/presentation/contexts/ParkingConfigContext";
+import { ParkingConfigSyncError } from "@/data/datasources/ParkingConfigApiDataSource";
 import { useAuth } from "@/presentation/contexts/AuthContext";
 import { useResponsiveLayout } from "@/presentation/contexts/ResponsiveLayoutContext";
 import { APP_NAME, CURRENCY_FORMATTER, SUPPORT_EMAIL, SUPPORT_WHATSAPP_DISPLAY } from "@/shared/constants/app";
@@ -213,6 +214,10 @@ export function AjustesScreen() {
       setToastVisible(true);
       setTimeout(() => setToastVisible(false), 2200);
     } catch (error) {
+      if (!(error instanceof ParkingConfigSyncError)) {
+        showAlert("Configurações não salvas", error instanceof Error ? error.message : "Tente novamente.");
+        return;
+      }
       showAlert(
         "Salvo só neste aparelho",
         `${error instanceof Error ? error.message : "Falha ao sincronizar."} As alterações continuam valendo aqui e serão reenviadas ao servidor automaticamente.`

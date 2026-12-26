@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleType } from "@/domain/entities/Ticket";
 import { Reservation } from "@/domain/entities/Reservation";
@@ -23,6 +23,7 @@ import {
   maskPlateInput,
   dateOnlyToDate,
   startOfDay,
+  todayInBrazil,
   vehicleTypeLabel,
 } from "@/shared/utils/formatters";
 import { useToast } from "@/presentation/contexts/ToastContext";
@@ -273,6 +274,18 @@ export function ReservasScreen() {
   const [cancelingReservation, setCancelingReservation] = useState<Reservation | null>(null);
   const [dayFilter, setDayFilter] = useState<string | null>(null);
 
+  // A aba fica montada: sem isso, só o primeiro "Reservar para este veículo"
+  // preenchia o formulário.
+  useEffect(() => {
+    if (!prefillPlate) return;
+    setPlate(maskPlateInput(prefillPlate));
+    setModel(prefillModel ?? "");
+    setVehicleType(prefillVehicleType === "motorcycle" ? "motorcycle" : "car");
+    setFormVisible(true);
+    // Consome os parâmetros, pra mesma placa poder ser enviada de novo depois.
+    router.setParams({ prefillPlate: "", prefillModel: "", prefillVehicleType: "" });
+  }, [prefillPlate, prefillModel, prefillVehicleType]);
+
   const plateIsValid = isValidPlate(plate);
 
   // Lembrete de chegadas iminentes — reservations já vem ordenada por data
@@ -314,14 +327,23 @@ export function ReservasScreen() {
   };
 
   const handleCreate = async () => {
+    const dateOnly = toDateOnly(scheduledDate);
     try {
       await createReservation({
         plate,
         vehicleModel: model.trim() || undefined,
         vehicleType,
-        scheduledDate: toDateOnly(scheduledDate),
+        scheduledDate: dateOnly,
       });
       resetForm();
+      // Filtro em outro dia esconderia a reserva recém-criada.
+      if (dayFilter && dayFilter !== dateOnly) setDayFilter(null);
+      showToast(
+        dateOnly <= todayInBrazil()
+          ? "Reserva para hoje: o veículo já entrou no pátio."
+          : `Reserva salva para ${dateOnlyToDate(dateOnly).toLocaleDateString("pt-BR")}`,
+        "success"
+      );
     } catch (error) {
       // Sem isso, uma reserva rejeitada (placa já ativa no pátio, ou já
       // reservada nesse dia — ver CreateReservationUseCase) falhava em
@@ -387,6 +409,10 @@ export function ReservasScreen() {
     setPickerOpen(false);
     setFormVisible(true);
   };
+
+  // Com um dia escolhido no calendário, "Nova reserva" usa esse dia — antes
+  // abria com a data de hoje e o carro ia direto para o pátio.
+  const openNewReservation = () => (dayFilter ? startReservationForDay() : setFormVisible(true));
 
   const formCard = (
     <TicketFormCard>
@@ -463,7 +489,7 @@ export function ReservasScreen() {
           <Text style={styles.subtitle}>Agende a chegada de um veículo para um dia futuro</Text>
         </View>
         {!formVisible && (
-          <Pressable style={styles.newButton} onPress={() => setFormVisible(true)}>
+          <Pressable style={styles.newButton} onPress={openNewReservation}>
             <Ionicons name="add" size={18} color={ticketColors.accentText} />
             <Text style={styles.newButtonLabel}>Nova reserva</Text>
           </Pressable>

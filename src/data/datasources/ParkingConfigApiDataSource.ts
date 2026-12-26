@@ -175,6 +175,11 @@ export class ParkingConfigApiDataSource {
     // padrão — era isso que "desfazia" os ajustes salvos.
     const serverConfig = data && typeof data.config === "object" && data.config !== null ? data.config : null;
     if (!serverConfig) {
+      // Resposta sem o campo `config` = servidor em versão antiga, não uma conta
+      // sem ajustes. Usar o padrão aqui cobraria o preço errado.
+      if (!cached && (!data || !("config" in data))) {
+        throw new Error("Não foi possível carregar as tarifas agora.");
+      }
       return cached?.config ?? { ...DEFAULT_PARKING_CONFIG };
     }
 
