@@ -375,6 +375,19 @@ export function ReservasScreen() {
     showToast(result.message, result.success ? "success" : "error");
   };
 
+  const handleCalendarSelect = (date: string | null) => {
+    setDayFilter(date);
+    // Com o formulário aberto, tocar num dia do calendário já define a data da reserva.
+    if (date && formVisible) setScheduledDate(dateOnlyToDate(date));
+  };
+
+  const startReservationForDay = () => {
+    if (!dayFilter) return;
+    setScheduledDate(dateOnlyToDate(dayFilter));
+    setPickerOpen(false);
+    setFormVisible(true);
+  };
+
   const formCard = (
     <TicketFormCard>
       <Text style={styles.sectionLabel}>Nova reserva</Text>
@@ -478,6 +491,14 @@ export function ReservasScreen() {
         </View>
       )}
 
+      {!formVisible && dayFilter && (
+        <TicketButton
+          label={`Reservar vaga em ${dateOnlyToDate(dayFilter).toLocaleDateString("pt-BR")}`}
+          icon="calendar-outline"
+          onPress={startReservationForDay}
+        />
+      )}
+
       {!loading && visibleReservations.length === 0 && !formVisible && (
         <View style={styles.emptyState}>
           <Ionicons name="calendar-outline" size={32} color={ticketColors.pageTitleMuted} />
@@ -510,13 +531,13 @@ export function ReservasScreen() {
           <View style={styles.wideCols}>
             <View style={styles.wideMain}>{listSection}</View>
             <View style={styles.wideSide}>
-              <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={setDayFilter} />
+              <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={handleCalendarSelect} />
             </View>
           </View>
         ) : (
           <>
             {listSection}
-            <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={setDayFilter} />
+            <ReservationCalendar reservations={reservations} selectedDate={dayFilter} onSelectDate={handleCalendarSelect} />
           </>
         )}
       </ScrollView>
