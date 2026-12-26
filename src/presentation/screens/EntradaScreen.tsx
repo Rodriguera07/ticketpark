@@ -36,7 +36,7 @@ interface LastEntry {
 }
 
 export function EntradaScreen() {
-  const { registerEntry, printEntryReceipt, registering, tickets } = useTickets();
+  const { registerEntry, printEntryReceipt, registering } = useTickets();
   const { config, ready: configReady } = useParkingConfig();
   const { showToast } = useToast();
   const { width: windowWidth } = useWindowDimensions();
@@ -62,12 +62,6 @@ export function EntradaScreen() {
   const spotRef = useRef<TextInput>(null);
 
   const plateIsValid = isValidPlate(plate);
-  // 0 = capacidade não configurada (ver ParkingConfig.ts) — nesse caso nunca
-  // bloqueia. Sem essa checagem, o Dashboard mostrava "0 vagas livres" com o
-  // anel de ocupação em 100%, mas a Entrada continuava aceitando veículos
-  // indefinidamente — o limite configurado era só decorativo.
-  const isFull = config.totalSpots > 0 && tickets.length >= config.totalSpots;
-
   const handleRegister = async () => {
     if (!configReady) {
       // Sem as tarifas reais, o comprovante sairia com o preço padrão.
@@ -134,16 +128,6 @@ export function EntradaScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>Nova entrada</Text>
           <Text style={styles.subtitle}>Registre a entrada de um veículo e imprima o comprovante</Text>
-
-          {isFull && (
-            <View style={styles.fullBanner}>
-              <Ionicons name="warning-outline" size={16} color={ticketColors.danger} />
-              <Text style={styles.fullBannerText}>
-                Pátio sem vagas livres ({tickets.length}/{config.totalSpots}). Dê saída em algum veículo antes de
-                registrar uma nova entrada.
-              </Text>
-            </View>
-          )}
 
           {lastEntry && (
             <EntryReceiptPreview
@@ -216,7 +200,7 @@ export function EntradaScreen() {
             label="Registrar Entrada e Imprimir"
             icon="print-outline"
             onPress={handleRegister}
-            disabled={!plateIsValid || isFull}
+            disabled={!plateIsValid}
             loading={registering}
           />
         </ScrollView>
@@ -371,23 +355,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily("medium"),
     color: ticketColors.pageTitleMuted,
     marginTop: -8,
-  },
-  fullBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: ticketColors.dangerBg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: ticketColors.danger,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  fullBannerText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: fontFamily("semibold"),
-    color: ticketColors.danger,
   },
   field: {
     gap: 8,

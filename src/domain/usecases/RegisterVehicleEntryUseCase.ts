@@ -5,20 +5,10 @@ import { normalizePlate } from "@/shared/utils/formatters";
 export class RegisterVehicleEntryUseCase {
   constructor(private readonly ticketRepository: ITicketRepository) {}
 
-  /**
-   * `totalSpots` vem de ParkingConfig — 0 significa "não configurado" (ver
-   * ParkingConfig.ts), então nesse caso a checagem de capacidade é pulada em
-   * vez de bloquear toda entrada.
-   */
-  async execute(input: NewTicketInput, totalSpots: number): Promise<Ticket> {
+  // Sem limite por número de vagas (decisão do usuário, 2026-12-26): o total
+  // configurado em Ajustes só alimenta os indicadores do Painel.
+  async execute(input: NewTicketInput): Promise<Ticket> {
     const activeTickets = await this.ticketRepository.getActiveTickets();
-
-    // Sem isso, o Dashboard mostrava "0 vagas livres" com o anel de ocupação
-    // em 100%, mas a Entrada continuava aceitando novas entradas
-    // indefinidamente — o limite configurado era só decorativo.
-    if (totalSpots > 0 && activeTickets.length >= totalSpots) {
-      throw new Error("Pátio sem vagas livres. Dê saída em algum veículo antes de registrar uma nova entrada.");
-    }
 
     // Sem isso, a mesma placa podia ser registrada duas vezes como ativa
     // (mesmo dispositivo ou outro operador) sem nenhum aviso — duplicava a
